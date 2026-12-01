@@ -16,13 +16,14 @@ import {
 import { resolveZatcaEnv } from '#/lib/zatca/egs-records'
 import { runZatcaSweep } from '#/lib/zatca/resubmit'
 import { r2XmlStore } from '#/lib/zatca/xml-store'
+import { handleFetch } from '#/lib/worker-fetch'
 
 const startHandler = createStartHandler((ctx) => {
   captureRouteErrors(ctx.router.state.matches)
   return defaultStreamHandler(ctx)
 })
 
-interface ScheduledContext {
+interface WorkerContext {
   waitUntil(promise: Promise<unknown>): void
 }
 
@@ -33,8 +34,9 @@ async function scheduledSweep(): Promise<void> {
 }
 
 const worker = {
-  fetch: (request: Request) => startHandler(request),
-  scheduled(_controller: unknown, _env: unknown, ctx: ScheduledContext) {
+  fetch: (request: Request, _env: unknown, ctx: WorkerContext) =>
+    handleFetch(request, ctx, startHandler),
+  scheduled(_controller: unknown, _env: unknown, ctx: WorkerContext) {
     ctx.waitUntil(
       scheduledSweep().catch((e: unknown) => {
         captureServerError(e, 'cron')
