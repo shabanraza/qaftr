@@ -81,3 +81,26 @@ describe('unknown API paths', () => {
     expect(server).toContain('handleFetch(request, ctx, startHandler)')
   })
 })
+
+describe('plain http', () => {
+  // Google listed http:// copies of pages that answered 200.
+  it.each([
+    ['http://qaftr.com/', 'https://qaftr.com/'],
+    ['http://qaftr.com/tools/vat-calculator?lang=en', 'https://qaftr.com/tools/vat-calculator?lang=en'],
+    ['http://www.qaftr.com/guides', 'https://www.qaftr.com/guides'],
+  ])('moves %s to https for good', async (from, to) => {
+    const handle = vi.fn(async () => new Response('app'))
+    const response = await handleFetch(new Request(from), context(), handle)
+    expect(response.status).toBe(308)
+    expect(response.headers.get('location')).toBe(to)
+    expect(handle).not.toHaveBeenCalled()
+  })
+
+  it.each(['https://qaftr.com/', 'http://localhost:9000/', 'http://127.0.0.1:9000/', 'http://qaftr.com.example/'])(
+    'leaves %s to the app',
+    async (url) => {
+      const response = await handleFetch(new Request(url), context(), async () => new Response('app'))
+      expect(await response.text()).toBe('app')
+    },
+  )
+})
