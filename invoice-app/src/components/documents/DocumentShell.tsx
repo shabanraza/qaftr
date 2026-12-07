@@ -268,6 +268,10 @@ const RELATED: Record<DocumentKind, Array<{ to: string; ar: string; en: string }
     { to: '/tools/receipt-voucher', ar: 'إصدار سند قبض', en: 'Create a receipt voucher' },
     { to: '/tools/quotation', ar: 'إعداد عرض سعر', en: 'Create a quotation' },
   ],
+  'salary-certificate': [
+    { to: '/tools/gosi-calculator', ar: 'حاسبة التأمينات والراتب الصافي', en: 'GOSI and net salary calculator' },
+    { to: '/tools/end-of-service-calculator', ar: 'حاسبة مكافأة نهاية الخدمة', en: 'End-of-service calculator' },
+  ],
 }
 
 type ShellProps = {

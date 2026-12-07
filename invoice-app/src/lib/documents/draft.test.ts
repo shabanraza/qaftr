@@ -24,6 +24,7 @@ describe('document drafts', () => {
       quotation: 'qaftr:quotation-draft:v1',
       'credit-note': 'qaftr:credit-note-draft:v1',
       'non-tax-invoice': 'qaftr:non-tax-invoice-draft:v1',
+      'salary-certificate': 'qaftr:salary-certificate-draft:v1',
     })
   })
 

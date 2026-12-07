@@ -609,4 +609,58 @@
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
   </url>
+  <url>
+    <loc>https://qaftr.com/tools/end-of-service-calculator</loc>
+    <lastmod>2026-12-07</lastmod>
+    <xhtml:link rel="alternate" hreflang="ar-SA" href="https://qaftr.com/tools/end-of-service-calculator"/>
+    <xhtml:link rel="alternate" hreflang="en-SA" href="https://qaftr.com/tools/end-of-service-calculator?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://qaftr.com/tools/end-of-service-calculator"/>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://qaftr.com/tools/end-of-service-calculator?lang=en</loc>
+    <lastmod>2026-12-07</lastmod>
+    <xhtml:link rel="alternate" hreflang="ar-SA" href="https://qaftr.com/tools/end-of-service-calculator"/>
+    <xhtml:link rel="alternate" hreflang="en-SA" href="https://qaftr.com/tools/end-of-service-calculator?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://qaftr.com/tools/end-of-service-calculator"/>
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+  </url>
+  <url>
+    <loc>https://qaftr.com/tools/gosi-calculator</loc>
+    <lastmod>2026-12-07</lastmod>
+    <xhtml:link rel="alternate" hreflang="ar-SA" href="https://qaftr.com/tools/gosi-calculator"/>
+    <xhtml:link rel="alternate" hreflang="en-SA" href="https://qaftr.com/tools/gosi-calculator?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://qaftr.com/tools/gosi-calculator"/>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://qaftr.com/tools/gosi-calculator?lang=en</loc>
+    <lastmod>2026-12-07</lastmod>
+    <xhtml:link rel="alternate" hreflang="ar-SA" href="https://qaftr.com/tools/gosi-calculator"/>
+    <xhtml:link rel="alternate" hreflang="en-SA" href="https://qaftr.com/tools/gosi-calculator?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://qaftr.com/tools/gosi-calculator"/>
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+  </url>
+  <url>
+    <loc>https://qaftr.com/tools/salary-certificate</loc>
+    <lastmod>2026-12-07</lastmod>
+    <xhtml:link rel="alternate" hreflang="ar-SA" href="https://qaftr.com/tools/salary-certificate"/>
+    <xhtml:link rel="alternate" hreflang="en-SA" href="https://qaftr.com/tools/salary-certificate?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://qaftr.com/tools/salary-certificate"/>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://qaftr.com/tools/salary-certificate?lang=en</loc>
+    <lastmod>2026-12-07</lastmod>
+    <xhtml:link rel="alternate" hreflang="ar-SA" href="https://qaftr.com/tools/salary-certificate"/>
+    <xhtml:link rel="alternate" hreflang="en-SA" href="https://qaftr.com/tools/salary-certificate?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://qaftr.com/tools/salary-certificate"/>
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+  </url>
 </urlset>
