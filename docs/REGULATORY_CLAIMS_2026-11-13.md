@@ -31,6 +31,22 @@ state the Arabic version prevails; the FTA consolidated regulation is an unoffic
 | 22 | The invoice may use another currency but the VAT amount must be stated in Saudi riyals | `/guides/saudi-tax-invoice-requirements` | Same guideline, §4.2.2 and §4.2.3 ("VAT amount in Saudi Riyals") | ✅ Verified 2026-11-15 |
 | 23 | In Phase 2, simplified invoices are reported to FATOORA within 24 hours of generation | `/guides/tax-invoice-vs-simplified-invoice` | *Detailed Guidelines for E-Invoicing* v2, Reporting section | ✅ Verified 2026-11-15 |
 | 24 | Clearance applies to tax invoices and their credit/debit notes; notes on simplified invoices are reported | `/guides/tax-invoice-vs-simplified-invoice` | Same guideline ("Clearance applies to all Tax Invoices and their associated credit/debit notes") | ✅ Verified 2026-11-15 |
+| 25 | End-of-service award: half a month's wage for each of the first five years, one month's wage for each later year, on the last wage; part years pro rata | `/tools/end-of-service-calculator` | Saudi Labor Law, HRSD text, Art. 84 | ✅ Verified 2026-12-07 |
+| 26 | Resignation: nothing before two years; one third from two to five years; two thirds for more than five and less than ten; full award from ten years | `/tools/end-of-service-calculator` | Saudi Labor Law, HRSD text, Art. 85 | ✅ Verified 2026-12-07 |
+| 27 | Full award when the worker leaves for force majeure, or a female worker ends the contract within six months of marriage or three months of giving birth | `/tools/end-of-service-calculator` | Saudi Labor Law, HRSD text, Art. 87 | ✅ Verified 2026-12-07 |
+| 28 | A worker who leaves for an Art. 81 case keeps all statutory rights (full award); in Art. 80 cases the employer may end the contract without the award | `/tools/end-of-service-calculator` | Saudi Labor Law, HRSD text, Arts. 80 and 81 | ✅ Verified 2026-12-07 |
+| 29 | Commissions, sales percentages and similar variable wage parts may be left out of the award wage by agreement | `/tools/end-of-service-calculator` | Saudi Labor Law, HRSD text, Art. 86 | ✅ Verified 2026-12-07 |
+| 30 | Part years are counted as months/12 and days/360 (30-day months) | `/tools/end-of-service-calculator` | Qaftr's own convention. Art. 84 only says "in proportion" | ⚠️ Not set by the law. The ministry calculator was unreachable on 2026-12-07 (old URL 404, laboreducation.hrsd.gov.sa did not load), so no sample case was compared. Shown on the page as the method used |
+| 31 | Arts. 84–87 are unchanged by the 2024 Labor Law amendments (Royal Decree M/44) | `/tools/end-of-service-calculator` | HRSD page (updated 2025-09-07) shows the text above; secondary summaries of M/44 list no change to these articles | ⚠️ Not confirmed against the decree text itself |
+| 32 | Maximum contributory wage is SAR 45,000 a month | `/tools/gosi-calculator` | Social Insurance Law 1445H, Art. 8(2) | ✅ Verified 2026-12-07 |
+| 33 | Contributory wage = basic wage (commission and sales/profit percentage count as basic) plus cash housing allowance; other allowances excluded | `/tools/gosi-calculator` | Executive regulations of the 1445H law, Art. 17 | ✅ Verified 2026-12-07 |
+| 34 | Old-law contributors (registered before 3 July 2024): pension 9% employee + 9% employer; occupational hazards 2% employer | `/tools/gosi-calculator` | Social Insurance Law 1421H, Art. 18 | ✅ Verified 2026-12-07 |
+| 35 | New entrants (no earlier contribution periods): pension 18% → 19% → 20% → 21% → 22% in twelve-month steps from the law taking effect, split equally; the new law took effect 3 July 2024 and does not apply to contributors with earlier periods | `/tools/gosi-calculator` | Royal Decree M/273, clauses 2 and 3; 1445H law, Art. 63 | ✅ Verified 2026-12-07 |
+| 36 | Each pension step starts on 1 July (2025: 9.5% a side, 2026: 10%, 2027: 10.5%, 2028: 11%) | `/tools/gosi-calculator` | GOSI statement as reported by Aleqtisadiah and PwC | ⚠️ Secondary sources only. The decree gives twelve-month steps from 3 July 2024, which would put each step on 3 July; the calculator uses 1 July |
+| 37 | Unemployment insurance (SANED) for new-law contributors: 1.5%, half each | `/tools/gosi-calculator` | Council of Ministers Resolution 1022, clause 6 | ✅ Verified 2026-12-07 |
+| 38 | SANED is also 0.75% + 0.75% for Saudis on the old law (since 1 January 2022) and does not apply to non-Saudis | `/tools/gosi-calculator` | Secondary reports of GOSI announcements | ⚠️ Not found on a GOSI page |
+| 39 | Non-Saudis: occupational hazards only, 2% paid by the employer, nothing deducted from the salary | `/tools/gosi-calculator` | 1421H law, Arts. 4 and 18; 1445H law, Art. 29 | ✅ Verified 2026-12-07 |
+| 40 | No minimum contributory wage is applied; GCC nationals and in-kind housing (two months' basic wage, regs Art. 17) are not handled | `/tools/gosi-calculator` | — | ⚠️ Known limits of the calculator. No official GOSI calculator was found to compare sample cases |
 
 ## Sources
 
@@ -43,3 +59,6 @@ state the Arabic version prevails; the FTA consolidated regulation is an unoffic
 - FTA — [VAT11 Tax invoices guide](https://tax.gov.ae/Datafolder/Files/Pdf/2023/Knowledge%20Center%20Page/VAT11%20-%20Tax%20invoices%20En.pdf)
 
 Re-check this register when ZATCA or the FTA publishes a new guideline version.
+- HRSD — [Labor Law (نظام العمل)](https://www.hrsd.gov.sa/node/5576001), read 2026-12-07
+- GOSI — [Social Insurance Law 1445H, Royal Decree M/273, Council of Ministers Resolution 1022 and executive regulations](https://www.gosi.gov.sa/ar/SystemsAndRegulations/newSystem), read 2026-12-07
+- GOSI — [Social Insurance Law 1421H](https://www.gosi.gov.sa/ar/SystemsAndRegulations/SocialInsurance), read 2026-12-07

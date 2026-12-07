@@ -9,6 +9,9 @@ Arabic-first free utilities for Saudi freelancers and small businesses. Each too
 | Instant invoice | `/` `#invoice-tool`, `/tools/fatora` | فاتورة ضريبية · برنامج فواتير مجاني |
 | VAT calculator | `/tools/vat-calculator` | حاسبة ضريبة 15٪ · VAT calculator KSA |
 | TRN checker | `/tools/trn-checker` | التحقق من الرقم الضريبي · TRN format |
+| End-of-service calculator | `/tools/end-of-service-calculator` | حاسبة نهاية الخدمة · حاسبة مكافأة نهاية الخدمة |
+| GOSI and net salary calculator | `/tools/gosi-calculator` | حاسبة التأمينات · حاسبة الراتب |
+| Salary certificate letter | `/tools/salary-certificate` | خطاب تعريف بالراتب |
 | Tools hub | `/tools` | أدوات مجانية · free Saudi invoicing tools |
 
 **Model:** Create + PDF free without login. Save/manage requires signup (3 invoices/month on free plan).
