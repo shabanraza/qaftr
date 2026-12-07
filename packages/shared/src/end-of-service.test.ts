@@ -124,4 +124,17 @@ describe("calculateEndOfService: input checks and rounding", () => {
     expect(Number(r.firstFiveYearsAward) + Number(r.laterYearsAward)).toBeCloseTo(Number(r.fullAward), 2);
     expect(r.monthlyWage).toBe("7333.33");
   });
+
+  it("does not round a 30-day remainder up to the next resignation threshold", () => {
+    const resignBetween = (start: string, end: string) =>
+      calculateEndOfService(input({ reason: "resignation", service: servicePeriodBetween(start, end)! }))!;
+    // one day short of two years: last working day is the 30th of a 31-day month
+    const short2 = resignBetween("2020-01-01", "2021-12-30");
+    expect(short2.service).toEqual({ years: 1, months: 11, days: 30 });
+    expect(short2.share).toBe("none");
+    expect(short2.payable).toBe("0.00");
+    expect(resignBetween("2020-01-01", "2021-12-31").share).toBe("third");
+    expect(resignBetween("2020-01-01", "2029-12-30").share).toBe("two_thirds");
+    expect(resignBetween("2020-01-01", "2029-12-31").share).toBe("full");
+  });
 });

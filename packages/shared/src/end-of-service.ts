@@ -50,7 +50,7 @@ export type EndOfServiceShare = "none" | "third" | "two_thirds" | "full";
 
 export interface EndOfServiceResult {
   monthlyWage: string;
-  /** Service period after carrying days into months and months into years. */
+  /** Service period after carrying months into years, and days beyond 30 into months. */
   service: ServicePeriod;
   /** Award for the first five years (half a month's wage per year). */
   firstFiveYearsAward: string;
@@ -130,8 +130,15 @@ export function calculateEndOfService(input: EndOfServiceInput): EndOfServiceRes
   if (!Number.isFinite(monthlyWage) || monthlyWage <= 0 || monthlyWage > MAX_END_OF_SERVICE_WAGE) return null;
   if (![service.years, service.months, service.days].every(wholeNonNegative)) return null;
 
-  const serviceDays = service.years * DAYS_PER_YEAR + service.months * DAYS_PER_MONTH + service.days;
+  // Days carry into months only beyond 30: between two dates a remainder of
+  // exactly 30 days (in a 31-day month) is still short of a whole month.
+  const carryDays = service.days > DAYS_PER_MONTH;
+  const totalMonths = service.years * 12 + service.months + (carryDays ? Math.floor(service.days / DAYS_PER_MONTH) : 0);
+  const restDays = carryDays ? service.days % DAYS_PER_MONTH : service.days;
+  const serviceDays = totalMonths * DAYS_PER_MONTH + restDays;
   if (serviceDays === 0 || serviceDays > MAX_SERVICE_YEARS * DAYS_PER_YEAR) return null;
+  // for the article 85 thresholds a part month never counts as a whole one
+  const thresholdDays = totalMonths * DAYS_PER_MONTH + Math.min(restDays, DAYS_PER_MONTH - 1);
 
   const wage = toHalalas(monthlyWage);
   if (wage === 0n) return null;
@@ -142,16 +149,16 @@ export function calculateEndOfService(input: EndOfServiceInput): EndOfServiceRes
   const later = divRoundHalfUp(wage * laterDays, BigInt(DAYS_PER_YEAR));
   const full = first + later;
 
-  const share = shareFor(reason, serviceDays);
+  const share = shareFor(reason, thresholdDays);
   const payable =
     share === "full" ? full : share === "two_thirds" ? divRoundHalfUp(full * 2n, 3n) : share === "third" ? divRoundHalfUp(full, 3n) : 0n;
 
   return {
     monthlyWage: formatHalalas(wage),
     service: {
-      years: Math.floor(serviceDays / DAYS_PER_YEAR),
-      months: Math.floor((serviceDays % DAYS_PER_YEAR) / DAYS_PER_MONTH),
-      days: serviceDays % DAYS_PER_MONTH,
+      years: Math.floor(totalMonths / 12),
+      months: totalMonths % 12,
+      days: restDays,
     },
     firstFiveYearsAward: formatHalalas(first),
     laterYearsAward: formatHalalas(later),
