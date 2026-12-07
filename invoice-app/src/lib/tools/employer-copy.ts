@@ -159,7 +159,7 @@ const ar: EmployerToolsCopy = {
         "تُستحق المكافأة كاملة إذا ترك العامل العمل لقوة قاهرة خارجة عن إرادته، أو أنهت العاملة العقد خلال ستة أشهر من عقد زواجها أو ثلاثة أشهر من وضعها (المادة ٨٧).",
       article_81: "يحتفظ العامل بحقوقه النظامية كلها إذا ترك العمل لإحدى حالات المادة ٨١، فتُستحق المكافأة كاملة.",
       article_80:
-        "تجيز المادة ٨٠ لصاحب العمل فسخ العقد دون مكافأة في الحالات التي تعددها.",
+        "تجيز المادة ٨٠ لصاحب العمل فسخ العقد دون مكافأة في الحالات التي تعددها، بشرط أن يتيح للعامل الفرصة لكي يبدي أسباب معارضته للفسخ.",
       resignation: {
         none: "الاستقالة قبل إتمام سنتين من الخدمة لا تُستحق عنها مكافأة (المادة ٨٥).",
         third: "الاستقالة بعد خدمة من سنتين إلى خمس سنوات: ثلث المكافأة (المادة ٨٥).",
@@ -198,6 +198,11 @@ const ar: EmployerToolsCopy = {
         question: "ما الأجر الذي تُحسب عليه المكافأة؟",
         answer:
           "الأجر الأخير. ويجيز نظام العمل في المادة ٨٦ الاتفاق على ألا تدخل في أجر المكافأة العمولات والنسب المئوية من المبيعات وما يشبهها من عناصر الأجر القابلة للزيادة والنقص. راجع عقد العمل لمعرفة ما يدخل في أجرك.",
+      },
+      {
+        question: "متى تُدفع مكافأة نهاية الخدمة؟",
+        answer:
+          "وفق المادة ٨٨: يدفع صاحب العمل أجر العامل ويصفّي حقوقه خلال أسبوع على الأكثر من تاريخ انتهاء العلاقة العقدية، وخلال مدة لا تزيد على أسبوعين إذا كان العامل هو الذي أنهى العقد.",
       },
       {
         question: "هل هذه الحاسبة رسمية؟",
@@ -277,7 +282,7 @@ const ar: EmployerToolsCopy = {
       {
         question: "كيف يُحسب الراتب الصافي؟",
         answer:
-          "الراتب الصافي في هذه الحاسبة هو إجمالي الراتب (الأساسي مع بدل السكن والبدلات الأخرى) مطروحاً منه حصة الموظف في التأمينات. لا تشمل الحاسبة أي خصومات أخرى مثل السلف أو الغياب.",
+          "الراتب الصافي في هذه الحاسبة هو إجمالي الراتب (الأساسي مع بدل السكن والبدلات الأخرى) مطروحاً منه حصة الموظف في التأمينات. لا تشمل الحاسبة أي خصومات أخرى مثل السلف أو الغياب، ولا تراعي توقف اشتراك ساند عند بلوغ المشترك سن الستين.",
       },
       {
         question: "هل هذه الحاسبة رسمية؟",
@@ -337,7 +342,7 @@ const en: EmployerToolsCopy = {
       article_81:
         "A worker who leaves for one of the Article 81 cases keeps all statutory rights, so the full award is due.",
       article_80:
-        "Article 80 lets the employer end the contract without the award in the cases it lists.",
+        "Article 80 lets the employer end the contract without the award in the cases it lists, provided the worker is given the chance to state their objection.",
       resignation: {
         none: "No award is due on resignation before two years of service (Article 85).",
         third: "Resignation after two to five years of service: one third of the award (Article 85).",
@@ -376,6 +381,11 @@ const en: EmployerToolsCopy = {
         question: "Which wage is the award based on?",
         answer:
           "The last wage. Article 86 allows the parties to agree that commissions, sales percentages and similar variable parts of the wage are left out of the wage used for the award. Check the employment contract to see what counts.",
+      },
+      {
+        question: "When must the award be paid?",
+        answer:
+          "Under Article 88: the employer pays the wage and settles the worker's entitlements within one week of the end of the contract, or within two weeks if the worker ended it.",
       },
       {
         question: "Is this an official calculator?",
@@ -457,7 +467,7 @@ const en: EmployerToolsCopy = {
       {
         question: "How is the net salary calculated?",
         answer:
-          "Net salary here is the gross salary (basic, housing and other allowances) minus the employee's GOSI share. The calculator does not include other deductions such as advances or absence.",
+          "Net salary here is the gross salary (basic, housing and other allowances) minus the employee's GOSI share. The calculator does not include other deductions such as advances or absence, and it does not stop the SANED contribution at age sixty.",
       },
       {
         question: "Is this an official calculator?",

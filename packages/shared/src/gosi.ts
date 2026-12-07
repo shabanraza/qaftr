@@ -24,10 +24,18 @@
  *   - Art. 4: occupational hazards cover every worker of any nationality; the
  *     pension branch covers Saudi workers.
  *
- * From secondary reports of GOSI announcements, not from a GOSI page:
- * - each pension step starts on 1 July (2025, 2026, 2027, 2028);
- * - unemployment insurance (SANED) is 0.75% + 0.75% for Saudis on the 1421H
- *   law as well, since 1 January 2022, and does not apply to non-Saudis.
+ * - GOSI awareness platform for employers
+ *   (https://awareness.gosi.gov.sa/businessJourney.html): the first pension
+ *   step was on 1 July 2025, then 0.5% a side each year up to the fifth year
+ *   (11%); SANED is 0.75% employer + 0.75% contributor.
+ * - Unemployment Insurance Law (https://www.gosi.gov.sa/ar/SystemsAndRegulations/Saned):
+ *   art. 3: mandatory for all Saudi workers who are in the pension branch, so
+ *   the rate is the same under the 1421H and 1445H laws and non-Saudis are
+ *   outside it; the contribution stops when the contributor reaches sixty
+ *   (not handled here). Art. 7: half paid by each side.
+ *
+ * Inferred, not stated by GOSI as dates: the 2026, 2027 and 2028 steps are
+ * taken on 1 July, one year after the first.
  * No minimum contributory wage is applied: the law leaves the figure to the
  * competent authority and no current GOSI figure was found.
  * See docs/REGULATORY_CLAIMS_2026-11-13.md.

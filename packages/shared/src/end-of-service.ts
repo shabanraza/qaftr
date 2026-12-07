@@ -17,9 +17,15 @@
  * - Article 80: in the listed cases the employer may end the contract
  *   "without award, notice or compensation" (no award).
  *
+ * The same text is in the ministry's PDF of the law (title page lists Royal
+ * Decree M/44 of 8/2/1446), where articles 84 to 88 carry no amendment note:
+ * https://www.hrsd.gov.sa/sites/default/files/2025-11/labor-law.pdf
+ *
  * Not set by the law: how a part year is counted. This file uses whole months
  * as twelfths of a year and days as 1/360 of a year (30-day months). The
- * ministry's own calculator was not reachable on 2026-12-07 to compare.
+ * ministry's calculator took years, months and days as separate inputs (user
+ * guide, 2021), but its page was gone on 2026-12-07 and Qiwa's calculator
+ * refused the request, so no result was compared.
  * See docs/REGULATORY_CLAIMS_2026-11-13.md.
  */
 
