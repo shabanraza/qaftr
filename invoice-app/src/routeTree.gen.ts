@@ -42,10 +42,13 @@ import { Route as ToolsZatcaWaveCheckerRouteImport } from './routes/tools/zatca-
 import { Route as ToolsZatcaQrRouteImport } from './routes/tools/zatca-qr'
 import { Route as ToolsVatCalculatorRouteImport } from './routes/tools/vat-calculator'
 import { Route as ToolsTrnCheckerRouteImport } from './routes/tools/trn-checker'
+import { Route as ToolsSalaryCertificateRouteImport } from './routes/tools/salary-certificate'
 import { Route as ToolsReceiptVoucherRouteImport } from './routes/tools/receipt-voucher'
 import { Route as ToolsQuotationRouteImport } from './routes/tools/quotation'
 import { Route as ToolsNonTaxInvoiceRouteImport } from './routes/tools/non-tax-invoice'
+import { Route as ToolsGosiCalculatorRouteImport } from './routes/tools/gosi-calculator'
 import { Route as ToolsFatoraRouteImport } from './routes/tools/fatora'
+import { Route as ToolsEndOfServiceCalculatorRouteImport } from './routes/tools/end-of-service-calculator'
 import { Route as ToolsCreditNoteRouteImport } from './routes/tools/credit-note'
 import { Route as InvoicesIdRouteImport } from './routes/invoices/$id'
 import { Route as GuidesZatcaWave25RouteImport } from './routes/guides/zatca-wave-25'
@@ -238,6 +241,11 @@ const ToolsTrnCheckerRoute = ToolsTrnCheckerRouteImport.update({
   path: '/tools/trn-checker',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ToolsSalaryCertificateRoute = ToolsSalaryCertificateRouteImport.update({
+  id: '/tools/salary-certificate',
+  path: '/tools/salary-certificate',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ToolsReceiptVoucherRoute = ToolsReceiptVoucherRouteImport.update({
   id: '/tools/receipt-voucher',
   path: '/tools/receipt-voucher',
@@ -253,11 +261,22 @@ const ToolsNonTaxInvoiceRoute = ToolsNonTaxInvoiceRouteImport.update({
   path: '/tools/non-tax-invoice',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ToolsGosiCalculatorRoute = ToolsGosiCalculatorRouteImport.update({
+  id: '/tools/gosi-calculator',
+  path: '/tools/gosi-calculator',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ToolsFatoraRoute = ToolsFatoraRouteImport.update({
   id: '/tools/fatora',
   path: '/tools/fatora',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ToolsEndOfServiceCalculatorRoute =
+  ToolsEndOfServiceCalculatorRouteImport.update({
+    id: '/tools/end-of-service-calculator',
+    path: '/tools/end-of-service-calculator',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ToolsCreditNoteRoute = ToolsCreditNoteRouteImport.update({
   id: '/tools/credit-note',
   path: '/tools/credit-note',
@@ -389,10 +408,13 @@ export interface FileRoutesByFullPath {
   '/guides/zatca-wave-25': typeof GuidesZatcaWave25Route
   '/invoices/$id': typeof InvoicesIdRoute
   '/tools/credit-note': typeof ToolsCreditNoteRoute
+  '/tools/end-of-service-calculator': typeof ToolsEndOfServiceCalculatorRoute
   '/tools/fatora': typeof ToolsFatoraRoute
+  '/tools/gosi-calculator': typeof ToolsGosiCalculatorRoute
   '/tools/non-tax-invoice': typeof ToolsNonTaxInvoiceRoute
   '/tools/quotation': typeof ToolsQuotationRoute
   '/tools/receipt-voucher': typeof ToolsReceiptVoucherRoute
+  '/tools/salary-certificate': typeof ToolsSalaryCertificateRoute
   '/tools/trn-checker': typeof ToolsTrnCheckerRoute
   '/tools/vat-calculator': typeof ToolsVatCalculatorRoute
   '/tools/zatca-qr': typeof ToolsZatcaQrRoute
@@ -448,10 +470,13 @@ export interface FileRoutesByTo {
   '/guides/zatca-wave-25': typeof GuidesZatcaWave25Route
   '/invoices/$id': typeof InvoicesIdRoute
   '/tools/credit-note': typeof ToolsCreditNoteRoute
+  '/tools/end-of-service-calculator': typeof ToolsEndOfServiceCalculatorRoute
   '/tools/fatora': typeof ToolsFatoraRoute
+  '/tools/gosi-calculator': typeof ToolsGosiCalculatorRoute
   '/tools/non-tax-invoice': typeof ToolsNonTaxInvoiceRoute
   '/tools/quotation': typeof ToolsQuotationRoute
   '/tools/receipt-voucher': typeof ToolsReceiptVoucherRoute
+  '/tools/salary-certificate': typeof ToolsSalaryCertificateRoute
   '/tools/trn-checker': typeof ToolsTrnCheckerRoute
   '/tools/vat-calculator': typeof ToolsVatCalculatorRoute
   '/tools/zatca-qr': typeof ToolsZatcaQrRoute
@@ -507,10 +532,13 @@ export interface FileRoutesById {
   '/guides/zatca-wave-25': typeof GuidesZatcaWave25Route
   '/invoices/$id': typeof InvoicesIdRoute
   '/tools/credit-note': typeof ToolsCreditNoteRoute
+  '/tools/end-of-service-calculator': typeof ToolsEndOfServiceCalculatorRoute
   '/tools/fatora': typeof ToolsFatoraRoute
+  '/tools/gosi-calculator': typeof ToolsGosiCalculatorRoute
   '/tools/non-tax-invoice': typeof ToolsNonTaxInvoiceRoute
   '/tools/quotation': typeof ToolsQuotationRoute
   '/tools/receipt-voucher': typeof ToolsReceiptVoucherRoute
+  '/tools/salary-certificate': typeof ToolsSalaryCertificateRoute
   '/tools/trn-checker': typeof ToolsTrnCheckerRoute
   '/tools/vat-calculator': typeof ToolsVatCalculatorRoute
   '/tools/zatca-qr': typeof ToolsZatcaQrRoute
@@ -569,10 +597,13 @@ export interface FileRouteTypes {
     | '/guides/zatca-wave-25'
     | '/invoices/$id'
     | '/tools/credit-note'
+    | '/tools/end-of-service-calculator'
     | '/tools/fatora'
+    | '/tools/gosi-calculator'
     | '/tools/non-tax-invoice'
     | '/tools/quotation'
     | '/tools/receipt-voucher'
+    | '/tools/salary-certificate'
     | '/tools/trn-checker'
     | '/tools/vat-calculator'
     | '/tools/zatca-qr'
@@ -628,10 +659,13 @@ export interface FileRouteTypes {
     | '/guides/zatca-wave-25'
     | '/invoices/$id'
     | '/tools/credit-note'
+    | '/tools/end-of-service-calculator'
     | '/tools/fatora'
+    | '/tools/gosi-calculator'
     | '/tools/non-tax-invoice'
     | '/tools/quotation'
     | '/tools/receipt-voucher'
+    | '/tools/salary-certificate'
     | '/tools/trn-checker'
     | '/tools/vat-calculator'
     | '/tools/zatca-qr'
@@ -686,10 +720,13 @@ export interface FileRouteTypes {
     | '/guides/zatca-wave-25'
     | '/invoices/$id'
     | '/tools/credit-note'
+    | '/tools/end-of-service-calculator'
     | '/tools/fatora'
+    | '/tools/gosi-calculator'
     | '/tools/non-tax-invoice'
     | '/tools/quotation'
     | '/tools/receipt-voucher'
+    | '/tools/salary-certificate'
     | '/tools/trn-checker'
     | '/tools/vat-calculator'
     | '/tools/zatca-qr'
@@ -747,10 +784,13 @@ export interface RootRouteChildren {
   GuidesZatcaWave25Route: typeof GuidesZatcaWave25Route
   InvoicesIdRoute: typeof InvoicesIdRoute
   ToolsCreditNoteRoute: typeof ToolsCreditNoteRoute
+  ToolsEndOfServiceCalculatorRoute: typeof ToolsEndOfServiceCalculatorRoute
   ToolsFatoraRoute: typeof ToolsFatoraRoute
+  ToolsGosiCalculatorRoute: typeof ToolsGosiCalculatorRoute
   ToolsNonTaxInvoiceRoute: typeof ToolsNonTaxInvoiceRoute
   ToolsQuotationRoute: typeof ToolsQuotationRoute
   ToolsReceiptVoucherRoute: typeof ToolsReceiptVoucherRoute
+  ToolsSalaryCertificateRoute: typeof ToolsSalaryCertificateRoute
   ToolsTrnCheckerRoute: typeof ToolsTrnCheckerRoute
   ToolsVatCalculatorRoute: typeof ToolsVatCalculatorRoute
   ToolsZatcaQrRoute: typeof ToolsZatcaQrRoute
@@ -1004,6 +1044,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ToolsTrnCheckerRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tools/salary-certificate': {
+      id: '/tools/salary-certificate'
+      path: '/tools/salary-certificate'
+      fullPath: '/tools/salary-certificate'
+      preLoaderRoute: typeof ToolsSalaryCertificateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tools/receipt-voucher': {
       id: '/tools/receipt-voucher'
       path: '/tools/receipt-voucher'
@@ -1025,11 +1072,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ToolsNonTaxInvoiceRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tools/gosi-calculator': {
+      id: '/tools/gosi-calculator'
+      path: '/tools/gosi-calculator'
+      fullPath: '/tools/gosi-calculator'
+      preLoaderRoute: typeof ToolsGosiCalculatorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tools/fatora': {
       id: '/tools/fatora'
       path: '/tools/fatora'
       fullPath: '/tools/fatora'
       preLoaderRoute: typeof ToolsFatoraRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tools/end-of-service-calculator': {
+      id: '/tools/end-of-service-calculator'
+      path: '/tools/end-of-service-calculator'
+      fullPath: '/tools/end-of-service-calculator'
+      preLoaderRoute: typeof ToolsEndOfServiceCalculatorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/tools/credit-note': {
@@ -1268,10 +1329,13 @@ const rootRouteChildren: RootRouteChildren = {
   GuidesZatcaWave25Route: GuidesZatcaWave25Route,
   InvoicesIdRoute: InvoicesIdRoute,
   ToolsCreditNoteRoute: ToolsCreditNoteRoute,
+  ToolsEndOfServiceCalculatorRoute: ToolsEndOfServiceCalculatorRoute,
   ToolsFatoraRoute: ToolsFatoraRoute,
+  ToolsGosiCalculatorRoute: ToolsGosiCalculatorRoute,
   ToolsNonTaxInvoiceRoute: ToolsNonTaxInvoiceRoute,
   ToolsQuotationRoute: ToolsQuotationRoute,
   ToolsReceiptVoucherRoute: ToolsReceiptVoucherRoute,
+  ToolsSalaryCertificateRoute: ToolsSalaryCertificateRoute,
   ToolsTrnCheckerRoute: ToolsTrnCheckerRoute,
   ToolsVatCalculatorRoute: ToolsVatCalculatorRoute,
   ToolsZatcaQrRoute: ToolsZatcaQrRoute,

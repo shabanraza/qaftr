@@ -29,7 +29,8 @@ function contentFiles(path) {
   if (path === '/tools/zatca-wave-checker') return ['src/lib/sa/wave-copy.ts']
   if (path === '/tools/zatca-qr') return ['src/lib/sa/qr-copy.ts']
   if (path === '/tools/zatca-xml-validator') return ['src/lib/sa/xml-validator-copy.ts']
-  if (['/tools/quotation', '/tools/receipt-voucher', '/tools/credit-note', '/tools/non-tax-invoice'].includes(path)) return docs
+  if (['/tools/quotation', '/tools/receipt-voucher', '/tools/credit-note', '/tools/non-tax-invoice', '/tools/salary-certificate'].includes(path)) return docs
+  if (['/tools/end-of-service-calculator', '/tools/gosi-calculator'].includes(path)) return ['src/lib/tools/employer-copy.ts']
   if (path === '/tools/fatora') return ['src/lib/tools/copy.ts', 'src/lib/tools/fatora-faq.ts']
   if (path.startsWith('/tools')) return ['src/lib/tools/copy.ts']
   return ['src/lib/sa/pages.ts']

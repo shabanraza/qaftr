@@ -13,12 +13,14 @@ export type ToolName =
   | 'zatca_wave_checker'
   | 'zatca_qr_decoder'
   | 'zatca_xml_validator'
+  | 'end_of_service_calculator'
+  | 'gosi_calculator'
   | 'uae_vat_calculator'
   | 'uae_trn_checker'
   | 'uae_readiness_quiz'
 
-/** Free Saudi document generators (receipt voucher, quotation, credit note). */
-export const DOCUMENT_TOOLS = ['receipt_voucher', 'quotation', 'credit_note', 'non_tax_invoice'] as const
+/** Free Saudi document generators (receipt voucher, quotation, credit note, salary certificate). */
+export const DOCUMENT_TOOLS = ['receipt_voucher', 'quotation', 'credit_note', 'non_tax_invoice', 'salary_certificate'] as const
 export type DocumentToolName = (typeof DOCUMENT_TOOLS)[number]
 
 export type InvoiceToolName = 'fatora' | 'home_instant' | 'workspace' | 'uae_invoice_generator'

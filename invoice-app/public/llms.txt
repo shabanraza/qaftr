@@ -16,6 +16,9 @@ Qaftr is Arabic-first invoicing software for small and medium-sized businesses i
 - Free non-tax invoice generator (فاتورة غير ضريبية / Non-Tax Invoice; for businesses not registered for VAT: no VAT, no VAT number, optional CR number; PDF in Arabic, English or bilingual): https://qaftr.com/tools/non-tax-invoice
 - Free ZATCA QR code decoder (قارئ رمز QR للفاتورة; paste the QR text or upload an image; reads Phase 1 and Phase 2 TLV fields and checks their format in the browser; not an official verification, which is done with ZATCA's VAT app): https://qaftr.com/tools/zatca-qr
 - Free ZATCA e-invoice XML validator (مدقق ملف XML للفاتورة; paste or upload a UBL 2.1 invoice, credit or debit note; checks mandatory fields, business rules, totals, QR fields and the cryptographic stamp against the embedded certificate, in the browser; not an official validation, which is done with ZATCA's SDK, web-based validator and the FATOORA platform): https://qaftr.com/tools/zatca-xml-validator
+- Free Saudi end-of-service award calculator (حاسبة مكافأة نهاية الخدمة; last wage, service period and reason for leaving; applies Articles 84, 85 and 87 of the Saudi Labor Law with the steps shown; an estimate, not legal advice, not affiliated with the Ministry of Human Resources and Social Development): https://qaftr.com/tools/end-of-service-calculator
+- Free GOSI and net salary calculator (حاسبة التأمينات والراتب الصافي; basic salary, housing allowance, nationality and registration date; employee deduction, employer contribution and net salary with the rates shown; an estimate, not affiliated with GOSI): https://qaftr.com/tools/gosi-calculator
+- Free salary certificate letter generator (خطاب تعريف بالراتب; employee details, basic salary and allowances, total in words, stamp and signature lines; PDF in Arabic or English): https://qaftr.com/tools/salary-certificate
 
 ## SEO and Answer Pages
 

@@ -11,6 +11,7 @@ import type {
   NonTaxInvoiceInput,
   QuotationInput,
   ReceiptVoucherInput,
+  SalaryCertificateInput,
 } from '@zatca/shared'
 import type { DocumentKind } from './copy'
 
@@ -35,11 +36,23 @@ export interface NonTaxInvoiceDraft extends NonTaxInvoiceInput {
   outputLang: DocumentOutputLang
 }
 
+export interface SalaryCertificateDraft extends SalaryCertificateInput {
+  outputLang: DocumentOutputLang
+  reference: string
+  companyAddress: string
+  crNumber: string
+  /** Blank prints "To whom it may concern". */
+  addressedTo: string
+  signatoryName: string
+  signatoryRole: string
+}
+
 export type DocumentDrafts = {
   'receipt-voucher': ReceiptDraft
   quotation: QuotationDraft
   'credit-note': CreditNoteDraft
   'non-tax-invoice': NonTaxInvoiceDraft
+  'salary-certificate': SalaryCertificateDraft
 }
 
 export const DOCUMENT_DRAFT_KEYS: Record<DocumentKind, string> = {
@@ -47,6 +60,7 @@ export const DOCUMENT_DRAFT_KEYS: Record<DocumentKind, string> = {
   quotation: 'qaftr:quotation-draft:v1',
   'credit-note': 'qaftr:credit-note-draft:v1',
   'non-tax-invoice': 'qaftr:non-tax-invoice-draft:v1',
+  'salary-certificate': 'qaftr:salary-certificate-draft:v1',
 }
 
 const MAX_LINES = 50
@@ -114,6 +128,29 @@ export function createEmptyNonTaxInvoiceDraft(today: string, outputLang: Documen
     buyer: { name: '', address: '' },
     lines: [createEmptyDocumentLine()],
     notes: '',
+  }
+}
+
+export function createEmptySalaryCertificateDraft(today: string, outputLang: DocumentOutputLang): SalaryCertificateDraft {
+  return {
+    outputLang,
+    reference: '',
+    date: today,
+    companyName: '',
+    companyAddress: '',
+    crNumber: '',
+    addressedTo: '',
+    employeeName: '',
+    idNumber: '',
+    nationality: '',
+    jobTitle: '',
+    joiningDate: '',
+    basicSalary: '',
+    housingAllowance: '',
+    transportAllowance: '',
+    otherAllowances: '',
+    signatoryName: '',
+    signatoryRole: '',
   }
 }
 
@@ -218,11 +255,37 @@ export function parseNonTaxInvoiceDraft(raw: string | null): NonTaxInvoiceDraft 
   }
 }
 
+export function parseSalaryCertificateDraft(raw: string | null): SalaryCertificateDraft | null {
+  const d = parseJson(raw)
+  if (!d) return null
+  return {
+    outputLang: oneOf(d.outputLang, OUTPUT_LANGS, 'ar'),
+    reference: str(d.reference),
+    date: str(d.date),
+    companyName: str(d.companyName),
+    companyAddress: str(d.companyAddress),
+    crNumber: str(d.crNumber),
+    addressedTo: str(d.addressedTo),
+    employeeName: str(d.employeeName),
+    idNumber: str(d.idNumber),
+    nationality: str(d.nationality),
+    jobTitle: str(d.jobTitle),
+    joiningDate: str(d.joiningDate),
+    basicSalary: str(d.basicSalary),
+    housingAllowance: str(d.housingAllowance),
+    transportAllowance: str(d.transportAllowance),
+    otherAllowances: str(d.otherAllowances),
+    signatoryName: str(d.signatoryName),
+    signatoryRole: str(d.signatoryRole),
+  }
+}
+
 const PARSERS: { [TKind in DocumentKind]: (raw: string | null) => DocumentDrafts[TKind] | null } = {
   'receipt-voucher': parseReceiptDraft,
   quotation: parseQuotationDraft,
   'credit-note': parseCreditNoteDraft,
   'non-tax-invoice': parseNonTaxInvoiceDraft,
+  'salary-certificate': parseSalaryCertificateDraft,
 }
 
 export function loadDocumentDraft<TKind extends DocumentKind>(kind: TKind): DocumentDrafts[TKind] | null {

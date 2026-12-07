@@ -5,6 +5,7 @@ import type {
   QuotationIssueCode,
   ReceiptIssueCode,
   ReceiptPaymentMethod,
+  SalaryCertificateIssueCode,
 } from '@zatca/shared'
 import type { MarketingLang } from '#/lib/marketing/lang'
 
@@ -14,7 +15,7 @@ import type { MarketingLang } from '#/lib/marketing/lang'
  * Glossary: docs/COMPETITOR_UX_SPEC_2026-11-09.md §2.1 (البائع / المشتري,
  * الرقم الضريبي, إشعار دائن / Credit Note).
  */
-export const DOCUMENT_KINDS = ['receipt-voucher', 'quotation', 'credit-note', 'non-tax-invoice'] as const
+export const DOCUMENT_KINDS = ['receipt-voucher', 'quotation', 'credit-note', 'non-tax-invoice', 'salary-certificate'] as const
 export type DocumentKind = (typeof DOCUMENT_KINDS)[number]
 
 export const DOCUMENT_PATHS: Record<DocumentKind, `/tools/${DocumentKind}`> = {
@@ -22,6 +23,7 @@ export const DOCUMENT_PATHS: Record<DocumentKind, `/tools/${DocumentKind}`> = {
   quotation: '/tools/quotation',
   'credit-note': '/tools/credit-note',
   'non-tax-invoice': '/tools/non-tax-invoice',
+  'salary-certificate': '/tools/salary-certificate',
 }
 
 type Seo = { title: string; description: string }
@@ -168,12 +170,51 @@ export type NonTaxInvoiceCopy = PageCopy &
     issues: Record<NonTaxInvoiceIssueCode, string>
   }
 
+export type SalaryCertificateCopy = PageCopy & {
+  companyTitle: string
+  companyName: string
+  companyAddress: string
+  companyAddressHint: string
+  crNumber: string
+  crHint: string
+  letterTitle: string
+  reference: string
+  referenceHint: string
+  date: string
+  addressedTo: string
+  addressedToHint: string
+  employeeTitle: string
+  employeeName: string
+  idNumber: string
+  idHint: string
+  nationality: string
+  jobTitle: string
+  joiningDate: string
+  salaryTitle: string
+  basicSalary: string
+  housingAllowance: string
+  transportAllowance: string
+  otherAllowances: string
+  signatoryTitle: string
+  signatoryName: string
+  signatoryRole: string
+  signatoryHint: string
+  total: string
+  amountInWords: string
+  amountInWordsEn: string
+  amountWordsEmpty: string
+  /** Shown under the preview: the letter is the employer's own statement. */
+  notice: string
+  issues: Record<SalaryCertificateIssueCode, string>
+}
+
 export type DocumentCopy = {
   common: CommonDocumentCopy
   'receipt-voucher': ReceiptCopy
   quotation: QuotationCopy
   'credit-note': CreditNoteCopy
   'non-tax-invoice': NonTaxInvoiceCopy
+  'salary-certificate': SalaryCertificateCopy
 }
 
 const linesAr: LinesCopy = {
@@ -555,6 +596,100 @@ const ar: DocumentCopy = {
       ],
     },
   },
+  'salary-certificate': {
+    seo: {
+      title: 'خطاب تعريف بالراتب PDF مجاناً — نموذج جاهز | قافتر',
+      description:
+        'أنشئ خطاب تعريف بالراتب لموظفك ببيانات المنشأة والموظف وتفصيل الراتب ومكان التوقيع والختم، ونزّله PDF بالعربية أو الإنجليزية مجاناً ودون تسجيل.',
+    },
+    title: 'خطاب تعريف بالراتب مجاني بصيغة PDF',
+    subtitle:
+      'جهّز خطاب تعريف بالراتب لموظفك موجّهاً إلى بنك أو سفارة أو أي جهة أخرى: بيانات المنشأة والموظف، وتفصيل الراتب والإجمالي كتابةً، ومكان التوقيع والختم.',
+    formTitle: 'بيانات خطاب التعريف بالراتب',
+    companyTitle: 'بيانات المنشأة',
+    companyName: 'اسم المنشأة',
+    companyAddress: 'عنوان المنشأة',
+    companyAddressHint: 'اختياري: يظهر في رأس الخطاب.',
+    crNumber: 'رقم السجل التجاري',
+    crHint: 'اختياري: يظهر في رأس الخطاب.',
+    letterTitle: 'بيانات الخطاب',
+    reference: 'رقم الخطاب',
+    referenceHint: 'اختياري.',
+    date: 'تاريخ الخطاب',
+    addressedTo: 'موجّه إلى',
+    addressedToHint: 'اتركه فارغاً ليُكتب «إلى من يهمه الأمر».',
+    employeeTitle: 'بيانات الموظف',
+    employeeName: 'اسم الموظف',
+    idNumber: 'رقم الهوية أو الإقامة',
+    idHint: '١٠ أرقام تبدأ بـ ١ للهوية الوطنية أو بـ ٢ للإقامة.',
+    nationality: 'الجنسية',
+    jobTitle: 'المسمى الوظيفي',
+    joiningDate: 'تاريخ الالتحاق بالعمل',
+    salaryTitle: 'تفصيل الراتب الشهري (ريال سعودي)',
+    basicSalary: 'الراتب الأساسي',
+    housingAllowance: 'بدل السكن',
+    transportAllowance: 'بدل النقل',
+    otherAllowances: 'بدلات أخرى',
+    signatoryTitle: 'التوقيع',
+    signatoryName: 'اسم المفوّض بالتوقيع',
+    signatoryRole: 'صفة المفوّض',
+    signatoryHint: 'اختياري: يظهر فوق سطر التوقيع.',
+    total: 'إجمالي الراتب الشهري',
+    amountInWords: 'الإجمالي كتابةً',
+    amountInWordsEn: 'الإجمالي كتابةً بالإنجليزية',
+    amountWordsEmpty: 'أدخل الراتب لعرض الإجمالي كتابةً.',
+    notice:
+      'الخطاب يصدر باسم منشأتك وعلى مسؤوليتها. اطبعه على الورق الرسمي للمنشأة ثم وقّعه واختمه، وقد تطلب بعض الجهات تصديقه من الغرفة التجارية.',
+    issues: {
+      DATE_REQUIRED: 'اختر تاريخ الخطاب.',
+      COMPANY_NAME_REQUIRED: 'أدخل اسم المنشأة.',
+      EMPLOYEE_NAME_REQUIRED: 'أدخل اسم الموظف.',
+      ID_NUMBER_INVALID: 'أدخل رقم هوية أو إقامة من ١٠ أرقام يبدأ بـ ١ أو ٢.',
+      NATIONALITY_REQUIRED: 'أدخل جنسية الموظف.',
+      JOB_TITLE_REQUIRED: 'أدخل المسمى الوظيفي.',
+      JOINING_DATE_REQUIRED: 'اختر تاريخ الالتحاق بالعمل.',
+      JOINING_DATE_AFTER_DATE: 'تاريخ الالتحاق بالعمل يجب ألا يكون بعد تاريخ الخطاب.',
+      BASIC_SALARY_INVALID: 'أدخل الراتب الأساسي.',
+      ALLOWANCE_INVALID: 'أدخل البدلات أرقاماً صحيحة، أو اتركها فارغة.',
+      AMOUNT_TOO_LARGE: 'المبلغ أكبر من الحد المسموح.',
+    },
+    faq: [
+      {
+        question: 'ما هو خطاب التعريف بالراتب؟',
+        answer:
+          'خطاب تصدره المنشأة لموظفها يثبت أنه يعمل لديها، ويذكر مسماه الوظيفي وتاريخ التحاقه بالعمل وراتبه الشهري. يُطلب عادةً عند فتح حساب بنكي أو طلب تمويل أو تأشيرة أو استئجار سكن.',
+      },
+      {
+        question: 'ما البيانات التي يتضمنها خطاب تعريف بالراتب؟',
+        answer:
+          'اسم المنشأة وعنوانها، والجهة الموجّه إليها الخطاب، واسم الموظف وجنسيته ورقم هويته أو إقامته، والمسمى الوظيفي، وتاريخ الالتحاق بالعمل، وتفصيل الراتب من أساسي وبدلات مع الإجمالي، ثم التاريخ والتوقيع والختم.',
+      },
+      {
+        question: 'هل يُقبل الخطاب دون توقيع وختم؟',
+        answer:
+          'لا تقبله الجهات عادةً إلا موقّعاً من المفوّض ومختوماً بختم المنشأة، وقد تطلب بعض الجهات تصديقه من الغرفة التجارية. تُجهّز الأداة نص الخطاب ومكان التوقيع والختم، والتوقيع والختم على المنشأة.',
+      },
+      {
+        question: 'هل يمكن إصدار الخطاب بالإنجليزية؟',
+        answer:
+          'نعم. اختر لغة المستند: العربية أو الإنجليزية أو ثنائي اللغة. الخطاب بالعربية هو الافتراضي، والإنجليزية مناسبة للسفارات والجهات خارج المملكة.',
+      },
+      {
+        question: 'هل تُحفظ بيانات الموظف لديكم؟',
+        answer:
+          'لا. يُنشأ الخطاب في متصفحك، وتُحفظ المسودة في متصفحك فقط، ولا تُرسل بيانات الموظف أو الراتب إلى خوادمنا. التنزيل مجاني ودون تسجيل.',
+      },
+    ],
+    howTo: {
+      name: 'كيف تُصدر خطاب تعريف بالراتب PDF',
+      steps: [
+        { name: 'أدخل بيانات المنشأة والخطاب', text: 'اكتب اسم المنشأة وتاريخ الخطاب والجهة الموجّه إليها.' },
+        { name: 'أدخل بيانات الموظف', text: 'اكتب اسم الموظف وجنسيته ورقم هويته أو إقامته ومسماه الوظيفي وتاريخ التحاقه بالعمل.' },
+        { name: 'أدخل تفصيل الراتب', text: 'اكتب الراتب الأساسي والبدلات، وسيُحسب الإجمالي ويُكتب بالحروف تلقائياً.' },
+        { name: 'نزّل الخطاب ووقّعه', text: 'اختر لغة الخطاب، ثم اضغط «تنزيل PDF» واطبعه ووقّعه واختمه.' },
+      ],
+    },
+  },
 }
 
 const en: DocumentCopy = {
@@ -870,6 +1005,100 @@ const en: DocumentCopy = {
         { name: 'Enter your business', text: 'Type your business name and address, and the CR number if you have one.' },
         { name: 'Enter the customer and items', text: 'Optionally add the customer, then the description, quantity and unit price of each item.' },
         { name: 'Download', text: 'Check the total without VAT, download the PDF and send it to the customer.' },
+      ],
+    },
+  },
+  'salary-certificate': {
+    seo: {
+      title: 'Free Salary Certificate Letter — Arabic & English PDF',
+      description:
+        'Create a salary certificate letter for an employee in Saudi Arabia: company and employee details, salary breakdown, signature and stamp space. Free PDF.',
+    },
+    title: 'Free Salary Certificate Letter (PDF)',
+    subtitle:
+      'Prepare a salary certificate for an employee, addressed to a bank, an embassy or anyone else: company and employee details, the salary breakdown with the total in words, and space for the signature and stamp.',
+    formTitle: 'Salary certificate details',
+    companyTitle: 'Company',
+    companyName: 'Company name',
+    companyAddress: 'Company address',
+    companyAddressHint: 'Optional: shown in the letter header.',
+    crNumber: 'CR number',
+    crHint: 'Optional: shown in the letter header.',
+    letterTitle: 'Letter',
+    reference: 'Reference no.',
+    referenceHint: 'Optional.',
+    date: 'Letter date',
+    addressedTo: 'Addressed to',
+    addressedToHint: 'Leave empty to print “To whom it may concern”.',
+    employeeTitle: 'Employee',
+    employeeName: 'Employee name',
+    idNumber: 'National ID or iqama number',
+    idHint: '10 digits, starting with 1 for a national ID or 2 for an iqama.',
+    nationality: 'Nationality',
+    jobTitle: 'Job title',
+    joiningDate: 'Joining date',
+    salaryTitle: 'Monthly salary breakdown (SAR)',
+    basicSalary: 'Basic salary',
+    housingAllowance: 'Housing allowance',
+    transportAllowance: 'Transport allowance',
+    otherAllowances: 'Other allowances',
+    signatoryTitle: 'Signature',
+    signatoryName: 'Authorized signatory',
+    signatoryRole: 'Signatory position',
+    signatoryHint: 'Optional: shown above the signature line.',
+    total: 'Total monthly salary',
+    amountInWords: 'Total in words (Arabic)',
+    amountInWordsEn: 'Total in words',
+    amountWordsEmpty: 'Enter the salary to see the total in words.',
+    notice:
+      'The letter is issued in your company’s name and on its responsibility. Print it on the company letterhead, then sign and stamp it. Some recipients also ask for Chamber of Commerce attestation.',
+    issues: {
+      DATE_REQUIRED: 'Choose the letter date.',
+      COMPANY_NAME_REQUIRED: 'Enter the company name.',
+      EMPLOYEE_NAME_REQUIRED: 'Enter the employee name.',
+      ID_NUMBER_INVALID: 'Enter a 10-digit national ID or iqama number that starts with 1 or 2.',
+      NATIONALITY_REQUIRED: 'Enter the employee’s nationality.',
+      JOB_TITLE_REQUIRED: 'Enter the job title.',
+      JOINING_DATE_REQUIRED: 'Choose the joining date.',
+      JOINING_DATE_AFTER_DATE: 'The joining date cannot be after the letter date.',
+      BASIC_SALARY_INVALID: 'Enter the basic salary.',
+      ALLOWANCE_INVALID: 'Enter the allowances as valid numbers, or leave them empty.',
+      AMOUNT_TOO_LARGE: 'The amount is too large.',
+    },
+    faq: [
+      {
+        question: 'What is a salary certificate?',
+        answer:
+          'A letter (خطاب تعريف بالراتب) an employer issues to confirm that a person works for it, with the job title, joining date and monthly salary. It is usually requested to open a bank account or apply for financing, a visa or a lease.',
+      },
+      {
+        question: 'What does a salary certificate include?',
+        answer:
+          'The company name and address, who the letter is addressed to, the employee’s name, nationality and ID or iqama number, job title, joining date, the salary breakdown (basic and allowances) with the total, then the date, signature and stamp.',
+      },
+      {
+        question: 'Is the letter accepted without a signature and stamp?',
+        answer:
+          'Usually not. Recipients expect it signed by an authorized person and stamped with the company stamp, and some ask for Chamber of Commerce attestation. The tool prepares the text and the signature and stamp space; signing and stamping are done by the company.',
+      },
+      {
+        question: 'Can I issue the letter in English?',
+        answer:
+          'Yes. Choose the document language: Arabic, English or bilingual. Arabic is the default, and English suits embassies and recipients outside Saudi Arabia.',
+      },
+      {
+        question: 'Do you store the employee’s details?',
+        answer:
+          'No. The letter is created in your browser and the draft stays in your browser. Employee and salary details are not sent to our servers. Downloading is free with no sign-up.',
+      },
+    ],
+    howTo: {
+      name: 'How to create a salary certificate PDF',
+      steps: [
+        { name: 'Enter the company and letter details', text: 'Type the company name, the letter date and who the letter is addressed to.' },
+        { name: 'Enter the employee', text: 'Type the employee’s name, nationality, ID or iqama number, job title and joining date.' },
+        { name: 'Enter the salary breakdown', text: 'Type the basic salary and allowances. The total is added up and written in words automatically.' },
+        { name: 'Download and sign', text: 'Choose the letter language, click “Download PDF”, then print, sign and stamp it.' },
       ],
     },
   },

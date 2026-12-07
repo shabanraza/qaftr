@@ -2,15 +2,24 @@ import {
   amountInArabicWords,
   amountInEnglishWords,
   computeNonTaxDocumentTotals,
+  computeSalaryCertificateTotals,
   computeSaudiDocumentTotals,
   normalizeCrNumber,
+  normalizeSaudiIdNumber,
   normalizeSaudiVatNumber,
   parseLocaleDecimal,
 } from '@zatca/shared'
 import { formatAeDate } from '#/lib/ae/format'
 import { documentFontFaceCss } from '#/lib/fonts/document-fonts'
 import { getDocumentCopy } from './copy'
-import type { CreditNoteDraft, DocumentOutputLang, NonTaxInvoiceDraft, QuotationDraft, ReceiptDraft } from './draft'
+import type {
+  CreditNoteDraft,
+  DocumentOutputLang,
+  NonTaxInvoiceDraft,
+  QuotationDraft,
+  ReceiptDraft,
+  SalaryCertificateDraft,
+} from './draft'
 
 /**
  * Printable HTML for the Saudi document generators (preview iframe and PDF via
@@ -73,6 +82,27 @@ const DOC = {
     ar: 'يرتبط هذا الإشعار الدائن بالفاتورة الضريبية الأصلية المذكورة أعلاه ويعدّل قيمتها.',
     en: 'This credit note is linked to and amends the original tax invoice stated above.',
   },
+  salaryCertificate: { ar: 'خطاب تعريف بالراتب', en: 'Salary Certificate' },
+  refNo: { ar: 'الرقم', en: 'Ref. no.' },
+  toWhom: { ar: 'إلى من يهمه الأمر', en: 'To whom it may concern' },
+  salutation: { ar: 'السلام عليكم ورحمة الله وبركاته،', en: 'Greetings,' },
+  employeeName: { ar: 'اسم الموظف', en: 'Employee name' },
+  nationality: { ar: 'الجنسية', en: 'Nationality' },
+  idNumber: { ar: 'رقم الهوية / الإقامة', en: 'ID / Iqama no.' },
+  jobTitle: { ar: 'المسمى الوظيفي', en: 'Job title' },
+  joiningDate: { ar: 'تاريخ الالتحاق بالعمل', en: 'Joining date' },
+  salaryItem: { ar: 'البيان', en: 'Item' },
+  monthlyAmount: { ar: 'المبلغ الشهري', en: 'Monthly amount' },
+  basicSalary: { ar: 'الراتب الأساسي', en: 'Basic salary' },
+  housingAllowance: { ar: 'بدل السكن', en: 'Housing allowance' },
+  transportAllowance: { ar: 'بدل النقل', en: 'Transport allowance' },
+  otherAllowances: { ar: 'بدلات أخرى', en: 'Other allowances' },
+  totalSalary: { ar: 'إجمالي الراتب الشهري', en: 'Total monthly salary' },
+  certificateClosing: {
+    ar: 'أُعطي هذا الخطاب بناءً على طلب الموظف لتقديمه إلى الجهة الموجّه إليها، دون أدنى مسؤولية على المنشأة.',
+    en: 'This letter is issued at the employee’s request for submission to the addressee, without any liability on the company.',
+  },
+  authorizedSignature: { ar: 'التوقيع المعتمد', en: 'Authorized signature' },
   createdWith: { ar: 'أُنشئ عبر قافتر · qaftr.com', en: 'Created with Qaftr · qaftr.com' },
 } as const satisfies Record<string, Label>
 
@@ -442,4 +472,69 @@ ${Number(totals.total) > 0 ? `<div class="box" style="margin-top:12px"><div clas
 ${draft.notes.trim() ? `<div class="section"><div class="muted">${p.label(DOC.notes)}</div>${text(draft.notes)}</div>` : ''}
 ${foot(p, note)}`
   return page(p, DOC.nonTaxInvoice, draft.number, body, Boolean(options.forPdf))
+}
+
+export function buildSalaryCertificateHtml(draft: SalaryCertificateDraft, options: { forPdf?: boolean } = {}): string {
+  const p = new Printer(draft.outputLang)
+  const company = draft.companyName.trim()
+  const cr = normalizeCrNumber(draft.crNumber)
+  const meta = [
+    draft.reference.trim() ? p.field(DOC.refNo, ltr(draft.reference.trim())) : '',
+    p.field(DOC.date, p.date(draft.date)),
+  ].join('')
+  const header = `<div class="head">
+  <div>
+    ${company ? `<div class="issuer">${text(company)}</div>` : ''}
+    ${draft.companyAddress.trim() ? `<div>${text(draft.companyAddress)}</div>` : ''}
+    ${cr ? p.field(DOC.crNo, ltr(cr)) : ''}
+  </div>
+  <div class="meta">${meta}</div>
+</div>
+<div style="text-align:center;margin-bottom:18px">${p.title(DOC.salaryCertificate).replace('<h1>', '<h1 style="justify-content:center">')}</div>`
+  const addressee = draft.addressedTo.trim()
+    ? `<div class="b">${text(draft.addressedTo)}</div>`
+    : `<div class="b">${p.label(DOC.toWhom)}</div>`
+  const intro: Label = {
+    ar: `تشهد ${company || 'المنشأة'} بأن الموظف الموضحة بياناته أدناه يعمل لديها، وما زال على رأس العمل حتى تاريخ هذا الخطاب، ويتقاضى الراتب الشهري المبيّن أدناه.`,
+    en: `${company || 'The company'} certifies that the employee named below works for it, is still employed as of the date of this letter, and receives the monthly salary shown below.`,
+  }
+  const totals = computeSalaryCertificateTotals(draft)
+  const row = (label: Label, value: string) =>
+    `<tr><td>${p.label(label)}</td><td class="n">${ltr(money(value))}</td></tr>`
+  const rows = [
+    row(DOC.basicSalary, totals.basicSalary),
+    Number(totals.housingAllowance) > 0 ? row(DOC.housingAllowance, totals.housingAllowance) : '',
+    Number(totals.transportAllowance) > 0 ? row(DOC.transportAllowance, totals.transportAllowance) : '',
+    Number(totals.otherAllowances) > 0 ? row(DOC.otherAllowances, totals.otherAllowances) : '',
+  ].join('')
+  const id = normalizeSaudiIdNumber(draft.idNumber) || draft.idNumber.trim()
+  const body = `${header}
+${addressee}
+<div style="margin:6px 0 12px">${p.sentence(DOC.salutation)}</div>
+<div style="margin-bottom:14px">${p.sentence(intro)}</div>
+<div class="box">
+  ${p.field(DOC.employeeName, text(draft.employeeName))}
+  ${p.field(DOC.nationality, text(draft.nationality))}
+  ${p.field(DOC.idNumber, ltr(id))}
+  ${p.field(DOC.jobTitle, text(draft.jobTitle))}
+  ${p.field(DOC.joiningDate, p.date(draft.joiningDate))}
+</div>
+<table class="items">
+  <thead><tr>
+    <th>${p.header(DOC.salaryItem)}</th>
+    <th class="n">${p.header(DOC.monthlyAmount)}</th>
+  </tr></thead>
+  <tbody>${rows}</tbody>
+</table>
+<table class="totals">
+  <tr class="grand"><td>${p.label(DOC.totalSalary)}</td><td class="n">${p.amount(totals.total)}</td></tr>
+</table>
+${Number(totals.total) > 0 ? `<div class="box" style="margin-top:12px"><div class="muted">${p.label(DOC.totalInWords)}</div>${p.words(totals.total)}</div>` : ''}
+<div style="margin-top:14px">${p.sentence(DOC.certificateClosing)}</div>
+<div class="signatures">
+  <div class="sign"><div class="line">${p.label(DOC.stamp)}</div></div>
+  <div class="sign">${draft.signatoryName.trim() ? `<div>${text(draft.signatoryName)}</div>` : ''}${draft.signatoryRole.trim() ? `<div class="muted">${text(draft.signatoryRole)}</div>` : ''}<div class="line">${p.label(DOC.authorizedSignature)}</div></div>
+</div>
+<div class="foot"><div>${p.label(DOC.createdWith)}</div></div>`
+  return page(p, DOC.salaryCertificate, draft.reference, body, Boolean(options.forPdf))
 }

@@ -11,7 +11,10 @@ export type ToolId =
   | "credit-note"
   | "non-tax-invoice"
   | "zatca-qr"
-  | "zatca-xml-validator";
+  | "zatca-xml-validator"
+  | "end-of-service-calculator"
+  | "gosi-calculator"
+  | "salary-certificate";
 
 export type ToolDefinition = {
   id: ToolId;
@@ -31,6 +34,9 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
   { id: "non-tax-invoice", href: "/tools/non-tax-invoice", accent: "sage", live: true },
   { id: "zatca-qr", href: "/tools/zatca-qr", accent: "green", live: true },
   { id: "zatca-xml-validator", href: "/tools/zatca-xml-validator", accent: "gold", live: true },
+  { id: "end-of-service-calculator", href: "/tools/end-of-service-calculator", accent: "sage", live: true },
+  { id: "gosi-calculator", href: "/tools/gosi-calculator", accent: "green", live: true },
+  { id: "salary-certificate", href: "/tools/salary-certificate", accent: "gold", live: true },
 ];
 
 type ToolCopyEntry = {
@@ -188,6 +194,24 @@ const toolsCopyAr: ToolsCopy = {
       badge: "جديد",
       keywords: "XML · UBL · فحص الفاتورة",
     },
+    "end-of-service-calculator": {
+      title: "حاسبة مكافأة نهاية الخدمة",
+      subtitle: "احسب مكافأة نهاية الخدمة وفق نظام العمل السعودي من آخر أجر ومدة الخدمة وسبب انتهاء العلاقة، مع خطوات الحساب.",
+      badge: "جديد",
+      keywords: "حاسبة نهاية الخدمة · مكافأة نهاية الخدمة · نظام العمل",
+    },
+    "gosi-calculator": {
+      title: "حاسبة التأمينات والراتب الصافي",
+      subtitle: "احسب خصم التأمينات الاجتماعية من راتب الموظف وحصة صاحب العمل والراتب الصافي، مع بيان النسب.",
+      badge: "جديد",
+      keywords: "حاسبة التأمينات · حاسبة الراتب · الراتب الصافي",
+    },
+    "salary-certificate": {
+      title: "خطاب تعريف بالراتب PDF",
+      subtitle: "أصدر خطاب تعريف بالراتب لموظفك مع تفصيل الأساسي والبدلات والإجمالي كتابةً، بالعربية أو الإنجليزية.",
+      badge: "جديد",
+      keywords: "خطاب تعريف بالراتب · تعريف بالراتب · PDF",
+    },
   },
   vatCalculator: {
     amountLabel: "المبلغ (ر.س)",
@@ -341,6 +365,24 @@ const toolsCopyEn: ToolsCopy = {
       subtitle: "Check a ZATCA invoice XML: mandatory fields, rules, totals, QR code and signature.",
       badge: "New",
       keywords: "XML · UBL · Invoice check",
+    },
+    "end-of-service-calculator": {
+      title: "End-of-service calculator",
+      subtitle: "Calculate the end-of-service award under the Saudi Labor Law from the last wage, service period and reason for leaving, with the steps.",
+      badge: "New",
+      keywords: "End-of-service award · ESB · Labor Law",
+    },
+    "gosi-calculator": {
+      title: "GOSI and net salary calculator",
+      subtitle: "Calculate the GOSI deduction from an employee's salary, the employer contribution and the net salary, with the rates shown.",
+      badge: "New",
+      keywords: "GOSI · Net salary · Employer cost",
+    },
+    "salary-certificate": {
+      title: "Salary certificate letter (PDF)",
+      subtitle: "Issue a salary certificate for an employee with basic salary, allowances and the total in words, in Arabic or English.",
+      badge: "New",
+      keywords: "Salary certificate · Salary letter · PDF",
     },
   },
   vatCalculator: {
