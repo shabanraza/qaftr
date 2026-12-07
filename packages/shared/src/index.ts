@@ -147,4 +147,29 @@ export type {
   ReceiptPaymentMethod,
   ReceiptVoucherInput,
 } from "./sa-documents";
+export {
+  computeSalaryCertificateTotals,
+  normalizeSaudiIdNumber,
+  validateSalaryCertificate,
+} from "./salary-certificate";
+export type {
+  SalaryCertificateInput,
+  SalaryCertificateIssueCode,
+  SalaryCertificateTotals,
+} from "./salary-certificate";
+export {
+  END_OF_SERVICE_REASONS,
+  MAX_END_OF_SERVICE_WAGE,
+  calculateEndOfService,
+  servicePeriodBetween,
+} from "./end-of-service";
+export type {
+  EndOfServiceInput,
+  EndOfServiceReason,
+  EndOfServiceResult,
+  EndOfServiceShare,
+  ServicePeriod,
+} from "./end-of-service";
+export { GOSI_MAX_CONTRIBUTORY_WAGE, MAX_GOSI_AMOUNT, calculateGosi, gosiPensionRateBp } from "./gosi";
+export type { GosiInput, GosiNationality, GosiRates, GosiResult, GosiScheme } from "./gosi";
 export * from "./zatca-party";
