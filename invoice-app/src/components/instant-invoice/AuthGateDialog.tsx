@@ -40,7 +40,8 @@ export function AuthGateDialog({
   context = "invoice",
 }: AuthGateDialogProps) {
   const copy = getInstantInvoiceCopy(lang);
-  const [mode, setMode] = useState<"signup" | "signin">(initialMode);
+  const [mode, setMode] = useState<"signup" | "signin" | "forgot">(initialMode);
+  const [resetSent, setResetSent] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -55,7 +56,10 @@ export function AuthGateDialog({
     setPassword("");
     setError(null);
     setLoading(false);
+    setResetSent(false);
   }, [initialMode, open]);
+
+  const langSuffix = lang === "en" ? "?lang=en" : "";
 
   const generalCopy =
     lang === "ar"
@@ -85,8 +89,14 @@ export function AuthGateDialog({
           continueWithout: generalCopy.continueWithout,
       }
       : copy.auth;
+  const headerCopy =
+    mode === "forgot"
+      ? { title: copy.auth.forgotTitle, body: copy.auth.forgotBody }
+      : { title: dialogCopy.title, body: dialogCopy.body };
   const loadingCopy =
-    mode === "signup"
+    mode === "forgot"
+      ? copy.auth.sending
+      : mode === "signup"
       ? copy.auth.saving
       : lang === "ar"
         ? "جاري الدخول…"
@@ -97,11 +107,22 @@ export function AuthGateDialog({
     setError(null);
     setLoading(true);
     try {
+      if (mode === "forgot") {
+        // Same message whatever the result, so the form never reveals
+        // whether an address has an account.
+        await authClient
+          .requestPasswordReset({ email, redirectTo: `/reset-password${langSuffix}` })
+          .catch(() => null);
+        setResetSent(true);
+        return;
+      }
       if (mode === "signup") {
         const result = await authClient.signUp.email({
           email,
           password,
           name: name || email.split("@")[0] || "User",
+          // Where the welcome email's verify link lands.
+          callbackURL: `/workspace${langSuffix}`,
         });
         if (result.error) {
           setError(result.error.message ?? copy.errors.INTERNAL_ERROR);
@@ -138,13 +159,18 @@ export function AuthGateDialog({
       >
         <DialogHeader className="text-start sm:text-start">
           <DialogTitle className="font-[family-name:var(--font-qaftr-display)] text-xl leading-snug text-foreground">
-            {dialogCopy.title}
+            {headerCopy.title}
           </DialogTitle>
           <DialogDescription className="leading-6 text-muted-foreground">
-            {dialogCopy.body}
+            {headerCopy.body}
           </DialogDescription>
         </DialogHeader>
 
+        {mode === "forgot" && resetSent ? (
+          <p role="status" className="leading-6 text-foreground">
+            {copy.auth.forgotSent}
+          </p>
+        ) : (
         <form onSubmit={handleSubmit}>
           <FieldGroup className="gap-4">
             {mode === "signup" ? (
@@ -177,6 +203,7 @@ export function AuthGateDialog({
               />
             </Field>
 
+            {mode !== "forgot" ? (
             <Field>
               <FieldLabel htmlFor="auth-password" className="text-sm font-medium text-foreground">
                 {dialogCopy.password}
@@ -191,7 +218,22 @@ export function AuthGateDialog({
                 autoComplete={mode === "signup" ? "new-password" : "current-password"}
                 dir="ltr"
               />
+              {mode === "signin" ? (
+                <Button
+                  type="button"
+                  variant="link"
+                  className="h-auto self-start p-0 text-sm"
+                  onClick={() => {
+                    setError(null);
+                    setResetSent(false);
+                    setMode("forgot");
+                  }}
+                >
+                  {copy.auth.forgot}
+                </Button>
+              ) : null}
             </Field>
+            ) : null}
 
             {error ? <FieldError>{error}</FieldError> : null}
 
@@ -199,22 +241,38 @@ export function AuthGateDialog({
               {loading ? <Spinner data-icon="inline-start" /> : null}
               {loading
                 ? loadingCopy
-                : mode === "signup"
-                  ? dialogCopy.signUp
-                  : dialogCopy.signIn}
+                : mode === "forgot"
+                  ? copy.auth.sendLink
+                  : mode === "signup"
+                    ? dialogCopy.signUp
+                    : dialogCopy.signIn}
             </Button>
           </FieldGroup>
         </form>
+        )}
 
         <DialogFooter className="flex-col gap-2 sm:flex-col">
-          <Button
-            type="button"
-            variant="link"
-            onClick={() => setMode(mode === "signup" ? "signin" : "signup")}
-          >
-            {mode === "signup" ? dialogCopy.haveAccount : dialogCopy.noAccount}{" "}
-            {mode === "signup" ? dialogCopy.signIn : dialogCopy.signUp}
-          </Button>
+          {mode === "forgot" ? (
+            <Button
+              type="button"
+              variant="link"
+              onClick={() => {
+                setError(null);
+                setMode("signin");
+              }}
+            >
+              {copy.auth.backToSignIn}
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              variant="link"
+              onClick={() => setMode(mode === "signup" ? "signin" : "signup")}
+            >
+              {mode === "signup" ? dialogCopy.haveAccount : dialogCopy.noAccount}{" "}
+              {mode === "signup" ? dialogCopy.signIn : dialogCopy.signUp}
+            </Button>
+          )}
           <Button type="button" variant="ghost" onClick={onClose}>
             {dialogCopy.continueWithout}
           </Button>
