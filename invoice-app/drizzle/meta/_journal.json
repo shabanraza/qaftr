@@ -36,6 +36,13 @@
       "when": 1794859718570,
       "tag": "0004_polar_billing",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797510758035,
+      "tag": "0005_email_prefs",
+      "breakpoints": true
     }
   ]
 }

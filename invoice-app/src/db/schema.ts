@@ -447,3 +447,16 @@ export const businessMembers = pgTable(
     index("business_members_accountant_idx").on(t.accountantUserId),
   ],
 );
+
+// ---------------------------------------------------------------------------
+// Email preferences: one reminder per user, and one-click unsubscribe
+// (src/lib/email/nudge.ts, src/routes/api/email/unsubscribe.ts).
+// ---------------------------------------------------------------------------
+
+export const emailPrefs = pgTable("email_prefs", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  nudgeSentAt: timestamp("nudge_sent_at"),
+  unsubscribedAt: timestamp("unsubscribed_at"),
+});
