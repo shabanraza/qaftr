@@ -4,6 +4,7 @@ import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { bearer } from "better-auth/plugins";
 import { db } from "../db";
 import * as schema from "../db/schema";
+import { sendResetPassword, sendWelcome } from "./email/auth-hooks";
 
 export const auth = betterAuth({
   baseURL: process.env.BETTER_AUTH_URL ?? "http://localhost:9000",
@@ -28,6 +29,17 @@ export const auth = betterAuth({
   }),
   emailAndPassword: {
     enabled: true,
+    // Login never waits on verification: the welcome email carries the verify
+    // link, and an unverified address can still sign in.
+    requireEmailVerification: false,
+    sendResetPassword: ({ user, url }) => sendResetPassword({ user, url }),
+    resetPasswordTokenExpiresIn: 60 * 60,
+    revokeSessionsOnPasswordReset: true,
+  },
+  emailVerification: {
+    sendOnSignUp: true,
+    autoSignInAfterVerification: true,
+    sendVerificationEmail: ({ user, url }) => sendWelcome({ user, url }),
   },
   session: {
     // Signed session cookie (5 min): get-session and every tRPC call skip the
