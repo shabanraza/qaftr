@@ -5,6 +5,10 @@
   "compatibility_flags": ["nodejs_compat"],
   "main": "src/server.ts",
   // Signed and cleared ZATCA invoice XML (kept 6+ years under the VAT law).
+  // Transactional email (password reset, welcome/verify, one 7-day nudge).
+  // qaftr.com must be onboarded for Email Sending; until then sends are skipped
+  // with a log line (src/lib/email/send.ts). See docs/EMAIL.md.
+  "send_email": [{ "name": "EMAIL" }],
   "r2_buckets": [{ "binding": "ZATCA_XML", "bucket_name": "qaftr-zatca-xml" }],
   // Resend signed invoices ZATCA has not accepted yet (src/server.ts scheduled handler).
   // Hourly: each run wakes the database, and Neon only suspends it after 5 idle
