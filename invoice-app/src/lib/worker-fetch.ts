@@ -6,7 +6,7 @@ interface RequestContext {
 }
 
 /** The server routes under src/routes/api. Add new ones here. */
-const API_ROUTES = /^\/api\/(auth|trpc|webhooks\/(polar|revenuecat))(\/|$)/i
+const API_ROUTES = /^\/api\/(auth|trpc|email\/unsubscribe|webhooks\/(polar|revenuecat))(\/|$)/i
 
 /** Production hosts only, so local and preview servers keep plain http. */
 const HTTPS_HOSTS = new Set(['qaftr.com', 'www.qaftr.com'])

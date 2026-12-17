@@ -5,6 +5,7 @@ import { bearer } from "better-auth/plugins";
 import { db } from "../db";
 import * as schema from "../db/schema";
 import { sendResetPassword, sendWelcome } from "./email/auth-hooks";
+import { runInBackground } from "./email/background";
 
 export const auth = betterAuth({
   baseURL: process.env.BETTER_AUTH_URL ?? "http://localhost:9000",
@@ -17,6 +18,9 @@ export const auth = betterAuth({
   advanced: {
     // Mobile and Expo web clients don't always send Origin / Sec-Fetch headers.
     disableCSRFCheck: true,
+    // Emails go out after the response (Worker waitUntil), so reset and signup
+    // answer at the same speed whether or not an email is sent.
+    backgroundTasks: { handler: (promise) => void runInBackground(promise) },
   },
   database: drizzleAdapter(db, {
     provider: "pg",

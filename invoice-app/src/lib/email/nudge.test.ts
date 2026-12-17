@@ -55,6 +55,15 @@ describe('runNudge', () => {
     await expect(verifyUnsubscribe('u1', url.searchParams.get('s')!, secret)).resolves.toBe(true)
   })
 
+  it('keeps going when one user throws', async () => {
+    const d = deps({
+      markSent: vi.fn().mockRejectedValueOnce(new Error('db blip')).mockResolvedValueOnce(undefined),
+    })
+    const summary = await runNudge(d)
+    expect(summary).toEqual({ sent: 1, failed: 1 })
+    expect(d.send).toHaveBeenCalledTimes(2)
+  })
+
   it('does not mark a user whose send was skipped or failed', async () => {
     const d = deps({
       send: vi

@@ -21,8 +21,8 @@ export interface NudgeCandidate {
 
 export interface NudgeDeps {
   /** Users with exactly one invoice created at or before `before`, never nudged, not unsubscribed. */
-  findCandidates(before: Date, limit: number): Promise<NudgeCandidate[]>
-  markSent(userId: string, at: Date): Promise<void>
+  findCandidates: (before: Date, limit: number) => Promise<NudgeCandidate[]>
+  markSent: (userId: string, at: Date) => Promise<void>
   send: typeof sendEmail
   siteUrl: string
   secret: string
@@ -39,21 +39,28 @@ export async function runNudge(deps: NudgeDeps): Promise<{ sent: number; failed:
   let sent = 0
   let failed = 0
   for (const user of candidates) {
-    const link = await unsubscribeUrl(deps.siteUrl, user.userId, deps.secret)
-    const result = await deps.send(
-      user.email,
-      nudgeEmail({ name: user.name, siteUrl: deps.siteUrl, unsubscribeUrl: link }),
-      {
-        headers: {
-          'List-Unsubscribe': `<${link}>`,
-          'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+    try {
+      const link = await unsubscribeUrl(deps.siteUrl, user.userId, deps.secret)
+      const result = await deps.send(
+        user.email,
+        nudgeEmail({ name: user.name, siteUrl: deps.siteUrl, unsubscribeUrl: link }),
+        {
+          headers: {
+            'List-Unsubscribe': `<${link}>`,
+            'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+          },
         },
-      },
-    )
-    if (result.sent) {
+      )
+      if (!result.sent) {
+        failed++
+        continue
+      }
       await deps.markSent(user.userId, deps.now)
       sent++
-    } else {
+    } catch (e) {
+      // One user's failure never stops the run. If the send went out but
+      // marking failed, that user can get the reminder again the next day.
+      console.error('[email] nudge failed for one user', (e as Error).message)
       failed++
     }
   }

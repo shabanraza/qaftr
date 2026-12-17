@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 
+import { sendEmail } from './send'
+
 vi.mock('#/lib/observability/server', () => ({ captureServerError: vi.fn() }))
 vi.mock('./binding', () => ({ envEmailBinding: vi.fn().mockResolvedValue(null) }))
-
-import { sendEmail } from './send'
 
 const content = { subject: 'Hi', html: '<p>Hi</p>', text: 'Hi' }
 

@@ -1,7 +1,7 @@
 /**
- * better-auth email callbacks (src/lib/auth.ts). Awaited so the Worker does not
- * drop the send, and they never throw, so signup and reset requests never fail
- * because of email.
+ * better-auth email callbacks (src/lib/auth.ts). better-auth runs them through
+ * advanced.backgroundTasks (Worker waitUntil), and they never throw, so signup
+ * and reset requests never fail or slow down because of email.
  */
 import { sendEmail } from './send'
 import { resetPasswordEmail, welcomeEmail } from './templates'

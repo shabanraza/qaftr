@@ -6,7 +6,8 @@
  */
 import { captureServerError } from '#/lib/observability/server'
 import type { EmailContent } from './templates'
-import { envEmailBinding, type EmailBinding } from './binding'
+import { envEmailBinding  } from './binding'
+import type {EmailBinding} from './binding';
 
 export type { EmailBinding }
 

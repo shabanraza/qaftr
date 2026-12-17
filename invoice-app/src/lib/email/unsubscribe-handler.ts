@@ -8,7 +8,7 @@ import { verifyUnsubscribe } from './unsubscribe'
 export interface UnsubscribeDeps {
   secret: string
   now: Date
-  markUnsubscribed(userId: string, at: Date): Promise<boolean>
+  markUnsubscribed: (userId: string, at: Date) => Promise<boolean>
 }
 
 function page(body: { ar: string; en: string }, form = ''): string {
@@ -47,14 +47,22 @@ export async function handleUnsubscribe(request: Request, deps: UnsubscribeDeps)
     )
   }
 
-  const action = `${url.pathname}${url.search}`.replace(/"/g, '&quot;')
+  // Built from the verified values only, never the raw query string.
+  const action = new URL(url.pathname, url.origin)
+  action.searchParams.set('u', userId)
+  action.searchParams.set('s', sig)
+  const actionAttr = `${action.pathname}${action.search}`
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
   return html(
     page(
       {
         ar: 'هل تريد إيقاف رسائل التذكير من قافتر؟',
         en: 'Stop reminder emails from Qaftr?',
       },
-      `<form method="post" action="${action}"><button type="submit" style="background:#0f5132;color:#fff;border:none;padding:10px 18px;border-radius:6px;font-size:15px;cursor:pointer">إيقاف التذكيرات · Stop reminders</button></form>`,
+      `<form method="post" action="${actionAttr}"><button type="submit" style="background:#0f5132;color:#fff;border:none;padding:10px 18px;border-radius:6px;font-size:15px;cursor:pointer">إيقاف التذكيرات · Stop reminders</button></form>`,
     ),
   )
 }

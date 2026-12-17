@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const sendEmail = vi.fn()
-vi.mock('./send', () => ({ sendEmail: (...args: unknown[]) => sendEmail(...args) }))
-
 import { sendResetPassword, sendWelcome } from './auth-hooks'
 import { resetPasswordEmail, welcomeEmail } from './templates'
+
+const sendEmail = vi.fn()
+vi.mock('./send', () => ({ sendEmail: (...args: unknown[]) => sendEmail(...args) }))
 
 const user = { email: 'sara@example.com', name: 'Sara' }
 
