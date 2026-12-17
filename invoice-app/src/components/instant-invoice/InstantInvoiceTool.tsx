@@ -179,7 +179,12 @@ export function InstantInvoiceTool({
       void navigate({
         to: variant === "workspace" ? "/workspace/invoices/$id" : "/invoices/$id",
         params: { id: result.id },
-        search: lang === "en" ? { lang: "en" } : {},
+        search:
+          variant === "workspace"
+            ? lang === "en"
+              ? { lang: "en" }
+              : {}
+            : { ...(lang === "en" ? { lang: "en" as const } : {}), saved: 1 },
       });
       return true;
     } catch (err) {

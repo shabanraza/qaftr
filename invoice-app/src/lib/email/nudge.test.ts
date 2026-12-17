@@ -38,12 +38,13 @@ describe('runNudge', () => {
   })
 
   it('sends with one-click unsubscribe headers and marks sent users', async () => {
-    const d = deps()
+    const send = vi.fn().mockResolvedValue({ sent: true })
+    const d = deps({ send })
     const summary = await runNudge(d)
     expect(summary).toEqual({ sent: 2, failed: 0 })
     expect(d.markSent).toHaveBeenCalledWith('u1', now)
     expect(d.markSent).toHaveBeenCalledWith('u2', now)
-    const [to, content, opts] = d.send.mock.calls[0]
+    const [to, content, opts] = send.mock.calls[0]
     expect(to).toBe('a@example.com')
     expect(content.text).toContain('/workspace/new-invoice')
     expect(opts.headers['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click')

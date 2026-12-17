@@ -23,10 +23,17 @@ import {
   CardTitle,
 } from '#/components/ui/card'
 import { Separator } from '#/components/ui/separator'
+import { SavedInvoiceNotice } from '#/components/instant-invoice/SavedInvoiceNotice'
+import { z } from 'zod'
 import { Skeleton } from '#/components/ui/skeleton'
 
+const searchSchema = marketingSearchSchema.extend({
+  // Set by the instant invoice tool right after a save.
+  saved: z.coerce.number().int().optional().catch(undefined),
+})
+
 export const Route = createFileRoute('/invoices/$id')({
-  validateSearch: marketingSearchSchema,
+  validateSearch: searchSchema,
   beforeLoad: async ({ search }) => {
     if (typeof window === 'undefined') return
 
@@ -56,7 +63,7 @@ export const Route = createFileRoute('/invoices/$id')({
 
 function InvoiceDetailPage() {
   const { id } = Route.useParams()
-  const { lang: searchLang } = Route.useSearch()
+  const { lang: searchLang, saved } = Route.useSearch()
   const lang = resolveLang({ lang: searchLang })
   const dir = langDir(lang)
   const toolCopy = getInstantInvoiceCopy(lang)
@@ -135,6 +142,8 @@ function InvoiceDetailPage() {
             {copy.back}
           </Link>
         </Button>
+
+        {saved === 1 ? <SavedInvoiceNotice lang={lang} /> : null}
 
         {isLoading || !invoice ? (
           <div className="mt-8 flex flex-col gap-3">

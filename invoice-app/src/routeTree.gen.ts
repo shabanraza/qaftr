@@ -15,6 +15,7 @@ import { Route as VatInvoiceGeneratorSaudiArabiaRouteImport } from './routes/vat
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as SupportRouteImport } from './routes/support'
 import { Route as SmallBusinessInvoicingSaudiArabiaRouteImport } from './routes/small-business-invoicing-saudi-arabia'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RefundRouteImport } from './routes/refund'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as InvoicingSoftwareSaudiArabiaRouteImport } from './routes/invoicing-software-saudi-arabia'
@@ -64,6 +65,7 @@ import { Route as WorkspaceFirmBusinessIdRouteImport } from './routes/workspace/
 import { Route as ApiWebhooksRevenuecatRouteImport } from './routes/api/webhooks/revenuecat'
 import { Route as ApiWebhooksPolarRouteImport } from './routes/api/webhooks/polar'
 import { Route as ApiTrpcSplatRouteImport } from './routes/api.trpc.$'
+import { Route as ApiEmailUnsubscribeRouteImport } from './routes/api/email/unsubscribe'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as AeToolsVatCalculatorRouteImport } from './routes/ae/tools/vat-calculator'
 import { Route as AeToolsTrnCheckerRouteImport } from './routes/ae/tools/trn-checker'
@@ -103,6 +105,11 @@ const SmallBusinessInvoicingSaudiArabiaRoute =
     path: '/small-business-invoicing-saudi-arabia',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RefundRoute = RefundRouteImport.update({
   id: '/refund',
   path: '/refund',
@@ -354,6 +361,11 @@ const ApiTrpcSplatRoute = ApiTrpcSplatRouteImport.update({
   path: '/api/trpc/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiEmailUnsubscribeRoute = ApiEmailUnsubscribeRouteImport.update({
+  id: '/api/email/unsubscribe',
+  path: '/api/email/unsubscribe',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -397,6 +409,7 @@ export interface FileRoutesByFullPath {
   '/invoicing-software-saudi-arabia': typeof InvoicingSoftwareSaudiArabiaRoute
   '/privacy': typeof PrivacyRoute
   '/refund': typeof RefundRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/small-business-invoicing-saudi-arabia': typeof SmallBusinessInvoicingSaudiArabiaRoute
   '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
@@ -439,6 +452,7 @@ export interface FileRoutesByFullPath {
   '/ae/tools/trn-checker': typeof AeToolsTrnCheckerRoute
   '/ae/tools/vat-calculator': typeof AeToolsVatCalculatorRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/email/unsubscribe': typeof ApiEmailUnsubscribeRoute
   '/api/trpc/$': typeof ApiTrpcSplatRoute
   '/api/webhooks/polar': typeof ApiWebhooksPolarRoute
   '/api/webhooks/revenuecat': typeof ApiWebhooksRevenuecatRoute
@@ -460,6 +474,7 @@ export interface FileRoutesByTo {
   '/invoicing-software-saudi-arabia': typeof InvoicingSoftwareSaudiArabiaRoute
   '/privacy': typeof PrivacyRoute
   '/refund': typeof RefundRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/small-business-invoicing-saudi-arabia': typeof SmallBusinessInvoicingSaudiArabiaRoute
   '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
@@ -499,6 +514,7 @@ export interface FileRoutesByTo {
   '/ae/tools/trn-checker': typeof AeToolsTrnCheckerRoute
   '/ae/tools/vat-calculator': typeof AeToolsVatCalculatorRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/email/unsubscribe': typeof ApiEmailUnsubscribeRoute
   '/api/trpc/$': typeof ApiTrpcSplatRoute
   '/api/webhooks/polar': typeof ApiWebhooksPolarRoute
   '/api/webhooks/revenuecat': typeof ApiWebhooksRevenuecatRoute
@@ -521,6 +537,7 @@ export interface FileRoutesById {
   '/invoicing-software-saudi-arabia': typeof InvoicingSoftwareSaudiArabiaRoute
   '/privacy': typeof PrivacyRoute
   '/refund': typeof RefundRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/small-business-invoicing-saudi-arabia': typeof SmallBusinessInvoicingSaudiArabiaRoute
   '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
@@ -563,6 +580,7 @@ export interface FileRoutesById {
   '/ae/tools/trn-checker': typeof AeToolsTrnCheckerRoute
   '/ae/tools/vat-calculator': typeof AeToolsVatCalculatorRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/email/unsubscribe': typeof ApiEmailUnsubscribeRoute
   '/api/trpc/$': typeof ApiTrpcSplatRoute
   '/api/webhooks/polar': typeof ApiWebhooksPolarRoute
   '/api/webhooks/revenuecat': typeof ApiWebhooksRevenuecatRoute
@@ -586,6 +604,7 @@ export interface FileRouteTypes {
     | '/invoicing-software-saudi-arabia'
     | '/privacy'
     | '/refund'
+    | '/reset-password'
     | '/small-business-invoicing-saudi-arabia'
     | '/support'
     | '/terms'
@@ -628,6 +647,7 @@ export interface FileRouteTypes {
     | '/ae/tools/trn-checker'
     | '/ae/tools/vat-calculator'
     | '/api/auth/$'
+    | '/api/email/unsubscribe'
     | '/api/trpc/$'
     | '/api/webhooks/polar'
     | '/api/webhooks/revenuecat'
@@ -649,6 +669,7 @@ export interface FileRouteTypes {
     | '/invoicing-software-saudi-arabia'
     | '/privacy'
     | '/refund'
+    | '/reset-password'
     | '/small-business-invoicing-saudi-arabia'
     | '/support'
     | '/terms'
@@ -688,6 +709,7 @@ export interface FileRouteTypes {
     | '/ae/tools/trn-checker'
     | '/ae/tools/vat-calculator'
     | '/api/auth/$'
+    | '/api/email/unsubscribe'
     | '/api/trpc/$'
     | '/api/webhooks/polar'
     | '/api/webhooks/revenuecat'
@@ -709,6 +731,7 @@ export interface FileRouteTypes {
     | '/invoicing-software-saudi-arabia'
     | '/privacy'
     | '/refund'
+    | '/reset-password'
     | '/small-business-invoicing-saudi-arabia'
     | '/support'
     | '/terms'
@@ -751,6 +774,7 @@ export interface FileRouteTypes {
     | '/ae/tools/trn-checker'
     | '/ae/tools/vat-calculator'
     | '/api/auth/$'
+    | '/api/email/unsubscribe'
     | '/api/trpc/$'
     | '/api/webhooks/polar'
     | '/api/webhooks/revenuecat'
@@ -773,6 +797,7 @@ export interface RootRouteChildren {
   InvoicingSoftwareSaudiArabiaRoute: typeof InvoicingSoftwareSaudiArabiaRoute
   PrivacyRoute: typeof PrivacyRoute
   RefundRoute: typeof RefundRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   SmallBusinessInvoicingSaudiArabiaRoute: typeof SmallBusinessInvoicingSaudiArabiaRoute
   SupportRoute: typeof SupportRoute
   TermsRoute: typeof TermsRoute
@@ -806,6 +831,7 @@ export interface RootRouteChildren {
   AeToolsTrnCheckerRoute: typeof AeToolsTrnCheckerRoute
   AeToolsVatCalculatorRoute: typeof AeToolsVatCalculatorRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiEmailUnsubscribeRoute: typeof ApiEmailUnsubscribeRoute
   ApiTrpcSplatRoute: typeof ApiTrpcSplatRoute
   ApiWebhooksPolarRoute: typeof ApiWebhooksPolarRoute
   ApiWebhooksRevenuecatRoute: typeof ApiWebhooksRevenuecatRoute
@@ -853,6 +879,13 @@ declare module '@tanstack/react-router' {
       path: '/small-business-invoicing-saudi-arabia'
       fullPath: '/small-business-invoicing-saudi-arabia'
       preLoaderRoute: typeof SmallBusinessInvoicingSaudiArabiaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/refund': {
@@ -1198,6 +1231,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiTrpcSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/email/unsubscribe': {
+      id: '/api/email/unsubscribe'
+      path: '/api/email/unsubscribe'
+      fullPath: '/api/email/unsubscribe'
+      preLoaderRoute: typeof ApiEmailUnsubscribeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -1315,6 +1355,7 @@ const rootRouteChildren: RootRouteChildren = {
   InvoicingSoftwareSaudiArabiaRoute: InvoicingSoftwareSaudiArabiaRoute,
   PrivacyRoute: PrivacyRoute,
   RefundRoute: RefundRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   SmallBusinessInvoicingSaudiArabiaRoute:
     SmallBusinessInvoicingSaudiArabiaRoute,
   SupportRoute: SupportRoute,
@@ -1351,6 +1392,7 @@ const rootRouteChildren: RootRouteChildren = {
   AeToolsTrnCheckerRoute: AeToolsTrnCheckerRoute,
   AeToolsVatCalculatorRoute: AeToolsVatCalculatorRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiEmailUnsubscribeRoute: ApiEmailUnsubscribeRoute,
   ApiTrpcSplatRoute: ApiTrpcSplatRoute,
   ApiWebhooksPolarRoute: ApiWebhooksPolarRoute,
   ApiWebhooksRevenuecatRoute: ApiWebhooksRevenuecatRoute,
