@@ -34,9 +34,15 @@ If the `EMAIL` binding is missing (tests, `vite dev`), or qaftr.com is not onboa
 
 ## Owner setup (before email works in production)
 
-1. **Onboard qaftr.com for Email Sending**, in the Cloudflare dashboard (Email → Email
-   Sending) or with `wrangler email sending enable qaftr.com`. This adds the SPF and DKIM DNS
-   records.
+1. **Put the Cloudflare account on the Workers Paid plan.** On Workers Free, Email Sending only
+   delivers to verified destination addresses in the account, so no customer gets a welcome,
+   reset or reminder email. The send fails with "destination address is not a verified
+   address". Confirmed with a real send on 2026-12-18.
+   [Pricing](https://developers.cloudflare.com/email-service/platform/pricing/).
+   - Done on 2026-12-18: qaftr.com is onboarded for Email Sending. It added MX, SPF and DKIM
+     records on `cf-bounce.qaftr.com`, and `_dmarc.qaftr.com` with `p=reject`. Any other tool
+     that sends as @qaftr.com must pass DMARC, or its mail is rejected.
+   - The project's Wrangler 4.98 gets a 404 from `email sending enable`; use `wrangler@latest`.
 2. **Create the `email_prefs` table on production** (`drizzle/0005_email_prefs.sql`).
    - Migration `0004_polar_billing` was applied to both production and dev, but never recorded
      in `drizzle.__drizzle_migrations`, so `scripts/migrate.ts` would fail on 0004.
