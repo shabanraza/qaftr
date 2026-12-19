@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { runInBackground } from './background'
 
-vi.mock('./binding', () => ({ workerContext: vi.fn().mockResolvedValue({}) }))
+vi.mock('./worker-context', () => ({ workerContext: vi.fn().mockResolvedValue({}) }))
 
 describe('runInBackground', () => {
   it("hands the promise to the Worker's waitUntil without waiting for it", async () => {

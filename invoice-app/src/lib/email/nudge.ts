@@ -2,8 +2,8 @@
  * One reminder email for users whose only invoice is a week old. Runs from the
  * hourly cron (src/server.ts), but only in the 06:00 UTC run (09:00 Riyadh), so
  * it never wakes the database more often than the ZATCA sweep already does.
- * A user is marked only after a successful send, so a skipped send (no EMAIL
- * binding yet) leaves them for the next day.
+ * A user is marked only after a successful send, so a skipped send (no Resend
+ * key yet) leaves them for the next day.
  */
 import type { sendEmail } from './send'
 import { nudgeEmail } from './templates'

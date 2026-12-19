@@ -1,7 +1,9 @@
 # Qaftr email
 
-Code: `invoice-app/src/lib/email/`, sent through the Cloudflare Email Sending binding
-`EMAIL` (`invoice-app/wrangler.jsonc`). Design: `docs/superpowers/specs/2026-12-17-retention-emails-design.md`.
+Code: `invoice-app/src/lib/email/`, sent through the Resend API with the
+`RESEND_API_KEY` secret. Design: `docs/superpowers/specs/2026-12-17-retention-emails-design.md`
+(it planned Cloudflare Email Sending; switched to Resend on 2026-12-19, because Cloudflare's free
+plan only delivers to verified addresses in the account).
 
 Every email:
 - is from `Qaftr <noreply@qaftr.com>`, with replies going to `support@qaftr.com`;
@@ -27,22 +29,25 @@ Every email:
 
 ## When email is not set up
 
-If the `EMAIL` binding is missing (tests, `vite dev`), or qaftr.com is not onboarded yet:
+If `RESEND_API_KEY` is missing (tests, local dev without a key), or Resend refuses the email
+(domain not verified, quota reached):
 - `sendEmail()` logs and returns `{ sent: false }` (errors also go to Sentry). Signup, reset
   and save carry on.
 - A reminder that wasn't sent isn't marked, so it is retried the next day.
 
 ## Owner setup (before email works in production)
 
-1. **Put the Cloudflare account on the Workers Paid plan.** On Workers Free, Email Sending only
-   delivers to verified destination addresses in the account, so no customer gets a welcome,
-   reset or reminder email. The send fails with "destination address is not a verified
-   address". Confirmed with a real send on 2026-12-18.
-   [Pricing](https://developers.cloudflare.com/email-service/platform/pricing/).
-   - Done on 2026-12-18: qaftr.com is onboarded for Email Sending. It added MX, SPF and DKIM
-     records on `cf-bounce.qaftr.com`, and `_dmarc.qaftr.com` with `p=reject`. Any other tool
-     that sends as @qaftr.com must pass DMARC, or its mail is rejected.
-   - The project's Wrangler 4.98 gets a 404 from `email sending enable`; use `wrangler@latest`.
+1. **Set up Resend.**
+   - Verify `qaftr.com` (the root domain, because the sender is `noreply@qaftr.com`) in Resend
+     under Domains. "Sign in to Cloudflare" adds the DNS records.
+   - Create an API key with sending access only. Store it as the Worker secret
+     `RESEND_API_KEY`, and in `invoice-app/.env` to send for real from local dev.
+   - Free plan: 100 emails a day (resets at midnight UTC) and 3,000 a month. Over the limit,
+     Resend refuses emails, password resets included.
+     [Limits](https://resend.com/docs/knowledge-base/account-quotas-and-limits).
+   - DNS left from the Cloudflare Email Sending trial (2026-12-18): records on
+     `cf-bounce.qaftr.com`, which nothing uses now, and `_dmarc.qaftr.com` with `p=reject`.
+     Any tool that sends as @qaftr.com must pass DMARC, or its mail is rejected.
 2. **Create the `email_prefs` table on production** (`drizzle/0005_email_prefs.sql`).
    - Migration `0004_polar_billing` was applied to both production and dev, but never recorded
      in `drizzle.__drizzle_migrations`, so `scripts/migrate.ts` would fail on 0004.

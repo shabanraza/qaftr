@@ -3,7 +3,7 @@
  * sent after the response, through the Worker's waitUntil, so a reset request
  * for a known address answers as fast as one for an unknown address.
  */
-import { workerContext } from './binding'
+import { workerContext } from './worker-context'
 
 type ContextLoader = () => Promise<{ waitUntil?: (promise: Promise<unknown>) => void }>
 
