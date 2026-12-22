@@ -43,6 +43,8 @@ export const auth = betterAuth({
   emailVerification: {
     sendOnSignUp: true,
     autoSignInAfterVerification: true,
+    // People often open a welcome email hours later; the default is 1 hour.
+    expiresIn: 24 * 60 * 60,
     sendVerificationEmail: ({ user, url }) => sendWelcome({ user, url }),
   },
   session: {

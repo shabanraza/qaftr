@@ -99,24 +99,24 @@ export function welcomeEmail({
     {
       greeting: `مرحباً ${name}،`,
       paragraphs: [
-        'حسابك في قافتر جاهز، وفاتورتك محفوظة. بيانات نشاطك التجاري محفوظة أيضاً، فالفاتورة القادمة تأخذ أقل من دقيقة.',
+        'حسابك في قافتر جاهز. أنشئ فواتير ضريبية مع رمز QR، وتبقى بيانات نشاطك التجاري وعملائك محفوظة لتوفّر عليك الوقت في كل مرة.',
         'أكّد بريدك الإلكتروني بالضغط على الزر، حتى تتمكن من استعادة حسابك إذا نسيت كلمة المرور.',
       ],
       links: [
         ['تأكيد البريد وفتح حسابي', verifyUrl],
-        ['إنشاء الفاتورة التالية', newInvoice],
+        ['إنشاء فاتورة', newInvoice],
         ['فواتيري', workspace],
       ],
     },
     {
       greeting: `Hi ${name},`,
       paragraphs: [
-        'Your Qaftr account is ready and your invoice is saved. Your business details are kept too, so the next invoice takes less than a minute.',
+        'Your Qaftr account is ready. Create tax invoices with a QR code, and your business and customer details stay saved, so each one is quicker.',
         'Confirm your email with the button below, so you can get back in if you forget your password.',
       ],
       links: [
         ['Confirm email and open my account', verifyUrl],
-        ['Create your next invoice', newInvoice],
+        ['Create an invoice', newInvoice],
         ['My invoices', workspace],
       ],
     },

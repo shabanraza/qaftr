@@ -30,6 +30,14 @@ describe('email templates', () => {
     expect(content.text).toContain('https://qaftr.com/workspace')
   })
 
+  it('welcome does not claim an invoice is saved, since people also sign up without one', () => {
+    const content = welcomeEmail({ name: 'Sara', verifyUrl: 'https://x/v', siteUrl: site })
+    expect(content.text).not.toContain('your invoice is saved')
+    expect(content.text).not.toContain('وفاتورتك محفوظة')
+    expect(content.text).not.toContain('next invoice')
+    expect(content.text).not.toContain('الفاتورة التالية')
+  })
+
   it('nudge links to a new invoice', () => {
     const content = nudgeEmail({ name: 'Sara', siteUrl: site, unsubscribeUrl: 'https://x/u' })
     expect(content.html).toContain('https://qaftr.com/workspace/new-invoice')
