@@ -6,14 +6,14 @@ import { formatMoney } from '#/lib/instant-invoice/copy'
 import { getHomeContent } from '#/lib/marketing/home-content'
 import type { MarketingLang } from '#/lib/marketing/lang'
 import { cn } from '#/lib/utils'
-import { formatDocDate, formatQty } from '#/lib/workspace/document-display'
+import { formatQty } from '#/lib/workspace/document-display'
 import { documentBadge } from '#/lib/workspace/money-totals'
 
 const INVOICES = [
-  { number: 'INV-011', status: 'overdue', due: '2026-12-20T09:00:00Z', total: 5290 },
-  { number: 'INV-012', status: 'unpaid', due: '2026-12-30T09:00:00Z', total: 2070 },
-  { number: 'INV-014', status: 'unpaid', due: '2027-01-02T09:00:00Z', total: 3450 },
-  { number: 'INV-013', status: 'paid', due: '2026-12-24T09:00:00Z', total: 8625 },
+  { number: 'INV-011', status: 'overdue', total: 5290 },
+  { number: 'INV-012', status: 'unpaid', total: 2070 },
+  { number: 'INV-014', status: 'unpaid', total: 3450 },
+  { number: 'INV-013', status: 'paid', total: 8625 },
 ] as const
 
 /**
@@ -72,7 +72,7 @@ export function SampleDashboard({ lang, className }: { lang: MarketingLang; clas
                     <td className="hidden px-3 py-2.5 sm:table-cell">
                       {customers[i]}
                       <p className="text-xs text-muted-foreground">
-                        {w.due} {formatDocDate(invoice.due, lang)}
+                        {w.dueText[i]}
                       </p>
                     </td>
                     <td className="whitespace-nowrap px-3 py-3 text-end font-medium tabular-nums">{formatMoney(invoice.total, lang)}</td>

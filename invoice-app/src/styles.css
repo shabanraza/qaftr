@@ -271,6 +271,11 @@ body,
   min-height: 100%;
 }
 
+/* The public header is sticky: keep focused controls and anchors clear of it. */
+html:not(:has(.qaftr-workspace)) {
+  scroll-padding-top: 4rem;
+}
+
 body {
   margin: 0;
   color: var(--sea-ink);

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { decodeZatcaQrPayload } from '@zatca/shared'
+import { SampleDashboard } from './SampleDashboard'
 import { SampleInvoice, sampleInvoice } from './SampleInvoice'
+import { getComparison } from '#/lib/marketing/comparison'
 
 describe('sample invoice on the home page', () => {
   for (const lang of ['ar', 'en'] as const) {
@@ -35,5 +37,26 @@ describe('sample invoice on the home page', () => {
     expect(text).toContain('٥٬٢٩٠٫٠٠')
     expect(text).toContain('INV-014')
     expect(text).toContain('300000000000003')
+  })
+
+  it('keeps the seller VAT number on a company invoice at phone width', () => {
+    render(<SampleInvoice lang="en" />)
+    expect(screen.getByText('300000000000003').closest('[class*="hidden"]')).toBeNull()
+  })
+})
+
+describe('sample dashboard', () => {
+  it('says when invoices are due in words, so the example never goes out of date', () => {
+    const { container } = render(<SampleDashboard lang="en" />)
+    expect(container.textContent).toContain('10 days late')
+    expect(container.textContent).toContain('Due in 3 days')
+    expect(container.textContent).not.toMatch(/20\d\d/)
+  })
+})
+
+describe('competitor price range', () => {
+  it('quotes entry plans only (69 to about 100), before VAT', () => {
+    expect(JSON.stringify(getComparison('en'))).toContain('From about SAR 69–100/month, most before VAT')
+    expect(JSON.stringify(getComparison('ar'))).toContain('٦٩–١٠٠')
   })
 })

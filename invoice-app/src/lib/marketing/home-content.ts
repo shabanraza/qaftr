@@ -102,7 +102,7 @@ const en = {
     window: {
       month: 'This month', awaiting: 'Awaiting collection', paid: 'Collected',
       invoices: (n: string) => `${n} invoices`, unpaid: (n: string) => `${n} unpaid`, paidCount: (n: string) => `${n} paid`,
-      followUps: 'Follow up today', invoice: 'Invoice', customer: 'Customer', due: 'Due', amount: 'Amount', status: 'Status',
+      followUps: 'Follow up today', invoice: 'Invoice', customer: 'Customer', dueText: ['10 days late', 'Due today', 'Due in 3 days'], amount: 'Amount', status: 'Status',
     },
     customers: ['Example Contracting Co.', 'Example Hotel', 'Example Clinic', 'Example Trading Est.'],
     list: [
@@ -189,7 +189,7 @@ const ar: typeof en = {
     window: {
       month: 'إجمالي هذا الشهر', awaiting: 'بانتظار التحصيل', paid: 'تم تحصيله',
       invoices: (n: string) => `${n} فواتير`, unpaid: (n: string) => `${n} غير مدفوعة`, paidCount: (n: string) => `${n} مدفوعة`,
-      followUps: 'المتابعة اليوم', invoice: 'الفاتورة', customer: 'العميل', due: 'تستحق في', amount: 'المبلغ', status: 'الحالة',
+      followUps: 'المتابعة اليوم', invoice: 'الفاتورة', customer: 'العميل', dueText: ['متأخرة ١٠ أيام', 'تستحق اليوم', 'تستحق خلال ٣ أيام'], amount: 'المبلغ', status: 'الحالة',
     },
     customers: ['شركة مثال للمقاولات', 'فندق مثال', 'عيادة مثال', 'مؤسسة مثال التجارية'],
     list: [
