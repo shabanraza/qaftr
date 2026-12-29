@@ -81,14 +81,11 @@ describe('WorkspaceInvoiceEditor', () => {
     expect(screen.queryByText('Trade name')).toBeNull()
   })
 
-  it('explains that the default is a walk-in sale and how to pick or add a customer', () => {
+  it('starts as a walk-in sale, without instructions under the field', () => {
     setup()
     const select = screen.getByLabelText('Customer') as HTMLSelectElement
     expect(select.options[select.selectedIndex]!.text).toBe('Walk-in sale (no customer)')
-    const hint = screen.getByTestId('customer-hint')
-    expect(hint.textContent).toMatch(/choose a saved customer/i)
-    expect(hint.textContent).toMatch(/\+/)
-    expect(select.getAttribute('aria-describedby')).toBe(hint.id)
+    expect(screen.queryByText(/choose a saved customer/i)).toBeNull()
   })
 
   it('uses business-style example placeholders in the item rows and notes', () => {
@@ -98,13 +95,6 @@ describe('WorkspaceInvoiceEditor', () => {
     expect((screen.getByLabelText('Price 1') as HTMLInputElement).placeholder).toBe('1,500.00')
     fireEvent.click(screen.getByText('More options'))
     expect((screen.getByLabelText('Notes') as HTMLTextAreaElement).placeholder).toMatch(/payment terms.*PO number/i)
-  })
-
-  it('drops the customer hint once a customer is chosen', () => {
-    setup()
-    fireEvent.change(screen.getByLabelText('Customer'), { target: { value: 'c1' } })
-    expect(screen.queryByTestId('customer-hint')).toBeNull()
-    expect(screen.getByLabelText('Customer').getAttribute('aria-describedby')).toBeNull()
   })
 
   it('switches to a tax invoice when a customer with a VAT number is picked', () => {

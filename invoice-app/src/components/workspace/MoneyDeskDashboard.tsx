@@ -94,8 +94,6 @@ export function MoneyDeskDashboard({ lang, invoices, clientCount }: MoneyDeskDas
 
   const copy = isArabic
     ? {
-        title: 'مكتب المال',
-        subtitle: 'الفواتير، العملاء، والتحصيل في لوحة واحدة.',
         overview: 'نظرة عامة',
         followUps: 'المتابعة اليوم',
         recentInvoices: 'آخر الفواتير',
@@ -119,8 +117,6 @@ export function MoneyDeskDashboard({ lang, invoices, clientCount }: MoneyDeskDas
         },
       }
     : {
-        title: 'Money desk',
-        subtitle: 'Invoices, customers, and collections in one workspace.',
         overview: 'Overview',
         followUps: 'Follow up today',
         recentInvoices: 'Recent invoices',

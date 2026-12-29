@@ -21,7 +21,6 @@ export type BusinessProfileValues = Record<(typeof ALL)[number], string | null>
 const TEXT = {
   ar: {
     identityTitle: 'بيانات المنشأة',
-    identityHint: 'تظهر هذه البيانات في كل فاتورة تصدرها.',
     save: 'حفظ',
     saving: 'جارٍ الحفظ…',
     saved: 'تم الحفظ',
@@ -32,7 +31,6 @@ const TEXT = {
   },
   en: {
     identityTitle: 'Business details',
-    identityHint: 'These details appear on every invoice you issue.',
     save: 'Save',
     saving: 'Saving…',
     saved: 'Saved',
@@ -98,10 +96,10 @@ export function BusinessProfileForm({
     <form onSubmit={submit} noValidate className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
       <div className="flex min-w-0 flex-col gap-6">
         <div className="flex flex-col">
-          <FormSection title={t.identityTitle} description={t.identityHint}>
+          <FormSection label={t.identityTitle}>
             <PartyFields idPrefix="biz" keys={IDENTITY} values={values} onChange={onChange} issues={shownIssues} copy={copy} />
           </FormSection>
-          <FormSection title={copy.addressTitle} description={copy.addressHint}>
+          <FormSection label={copy.addressTitle}>
             <PartyFields idPrefix="biz" keys={ADDRESS} values={values} onChange={onChange} issues={shownIssues} copy={copy} />
           </FormSection>
         </div>

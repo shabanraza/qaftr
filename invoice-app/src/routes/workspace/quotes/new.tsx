@@ -11,7 +11,7 @@ import { Textarea } from '#/components/ui/textarea'
 import { FormSection } from '#/components/workspace/FormSection'
 import { Field, FieldLabel, FieldGroup } from '#/components/ui/field'
 import { Alert, AlertDescription } from '#/components/ui/alert'
-import { Plus, Trash2, ArrowLeft, ArrowRight } from 'lucide-react'
+import { Plus, Trash2 } from 'lucide-react'
 import { marketingSearchSchema, resolveLang } from '#/lib/marketing/lang'
 import { buildMarketingHead } from '#/lib/marketing/seo'
 import { formatMoney } from '#/lib/instant-invoice/copy'
@@ -200,9 +200,6 @@ function WorkspaceNewQuotePage() {
   const copy = isArabic
     ? {
         title: 'عرض سعر جديد',
-        subtitle: 'إنشاء وحفظ عروض الأسعار داخل مساحة العمل.',
-        back: 'العودة',
-        businessTitle: 'بيانات المنشأة (البائع)',
         clientTitle: 'بيانات العميل',
         selectClient: 'اختر عميلاً سابقاً',
         manualClient: 'كتابة بيانات العميل يدوياً',
@@ -227,9 +224,6 @@ function WorkspaceNewQuotePage() {
       }
     : {
         title: 'New Quote',
-        subtitle: 'Create and save quotes inside the workspace.',
-        back: 'Back',
-        businessTitle: 'Seller Business Details',
         clientTitle: 'Customer Details',
         selectClient: 'Select saved customer',
         manualClient: 'Manual entry',
@@ -258,15 +252,6 @@ function WorkspaceNewQuotePage() {
       lang={lang}
       active="quotes"
       title={copy.title}
-      subtitle={copy.subtitle}
-      actions={
-        <Button asChild variant="ghost" size="sm" className="gap-1.5">
-          <Link to="/workspace/quotes" search={search}>
-            {isArabic ? <ArrowRight className="size-4" /> : <ArrowLeft className="size-4" />}
-            {copy.back}
-          </Link>
-        </Button>
-      }
     >
       <form onSubmit={handleSave} className="flex max-w-4xl flex-col px-5 py-6">
         {errorMsg ? (
@@ -275,28 +260,25 @@ function WorkspaceNewQuotePage() {
           </Alert>
         ) : null}
 
-        {/* 1. Business Profile Readonly info */}
-        <FormSection title={copy.businessTitle}>
-            {business ? (
-              <div className="grid gap-2 sm:grid-cols-2 text-sm">
-                <div>
-                  <span className="font-semibold text-muted-foreground">{isArabic ? 'الاسم: ' : 'Name: '}</span>
-                  <span className="text-foreground">{business.nameAr}</span>
-                </div>
-                <div>
-                  <span className="font-semibold text-muted-foreground">{isArabic ? 'الرقم الضريبي: ' : 'VAT Number: '}</span>
-                  <span className="text-foreground">{business.vatNumber || '—'}</span>
-                </div>
-              </div>
-            ) : (
-              <p className="text-sm text-destructive">
-                {isArabic ? 'لم يتم العثور على منشأة مفعلة. يرجى تهيئة الملف الشخصي.' : 'No active business setup found.'}
-              </p>
-            )}
-        </FormSection>
+        {/* 1. Seller */}
+        <div className="pb-5 text-sm">
+          {business ? (
+            <span className="text-muted-foreground">
+              {isArabic ? 'من' : 'From'}:{' '}
+              <span className="font-medium text-foreground">{isArabic ? business.nameAr : business.nameEn || business.nameAr}</span>{' '}
+              <Link to="/workspace/business" search={search} className="ms-2 text-xs !text-primary !underline underline-offset-2">
+                {isArabic ? 'تعديل' : 'Edit'}
+              </Link>
+            </span>
+          ) : (
+            <p className="text-destructive">
+              {isArabic ? 'لم يتم العثور على منشأة مفعلة. يرجى تهيئة الملف الشخصي.' : 'No active business setup found.'}
+            </p>
+          )}
+        </div>
 
         {/* 2. Client Selection & Details */}
-        <FormSection title={copy.clientTitle}>
+        <FormSection label={copy.clientTitle}>
             {clients.length ? (
               <Field>
                 <FieldLabel htmlFor="client-select">{copy.selectClient}</FieldLabel>
@@ -342,7 +324,7 @@ function WorkspaceNewQuotePage() {
         </FormSection>
 
         {/* 3. Line Items */}
-        <FormSection title={copy.itemsTitle}>
+        <FormSection label={copy.itemsTitle}>
           <div className="divide-y divide-border border-y border-border">
             {lineItems.map((item, index) => (
               <div key={item.id} className="py-3">
@@ -404,7 +386,7 @@ function WorkspaceNewQuotePage() {
         </FormSection>
 
         {/* 4. Dates & Notes */}
-        <FormSection title={isArabic ? 'تفاصيل إضافية' : 'More details'}>
+        <FormSection label={isArabic ? 'تفاصيل إضافية' : 'More details'}>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field>
             <FieldLabel htmlFor="valid-until">{copy.validUntil}</FieldLabel>

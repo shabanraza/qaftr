@@ -58,7 +58,6 @@ function getCopy(lang: MarketingLang) {
     ? {
         customer: 'العميل',
         cash: 'بيع مباشر (بدون عميل)',
-        customerHint: 'اختر عميلاً محفوظاً، أو اضغط + لإضافة عميل جديد. اتركها على «بيع مباشر» للأفراد.',
         addCustomer: 'إضافة عميل جديد',
         typeStandard: 'فاتورة ضريبية',
         typeSimplified: 'فاتورة ضريبية مبسطة',
@@ -107,7 +106,6 @@ function getCopy(lang: MarketingLang) {
     : {
         customer: 'Customer',
         cash: 'Walk-in sale (no customer)',
-        customerHint: 'Choose a saved customer, or tap + to add a new one. Leave on walk-in sale for individuals.',
         addCustomer: 'Add a new customer',
         typeStandard: 'Tax invoice',
         typeSimplified: 'Simplified tax invoice',
@@ -306,7 +304,6 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
                 id="invoice-customer"
                 value={clientId}
                 onChange={(e) => setClientId(e.target.value)}
-                aria-describedby={client ? undefined : 'invoice-customer-hint'}
                 className="h-10 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-sm"
               >
                 <option value={CASH}>{copy.cash}</option>
@@ -328,11 +325,6 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
                 <Plus className="size-4" />
               </Button>
             </div>
-            {client ? null : (
-              <p id="invoice-customer-hint" data-testid="customer-hint" className="text-xs text-muted-foreground">
-                {copy.customerHint}
-              </p>
-            )}
           </div>
           <label className="flex min-w-0 flex-col gap-1.5 text-sm font-medium">
             {copy.dueDate}
@@ -365,7 +357,7 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
       </section>
 
       <section className="flex flex-col gap-2" ref={tableRef}>
-        <h2 className="text-sm font-semibold text-foreground @2xl:sr-only">{copy.items}</h2>
+        <h2 className="sr-only">{copy.items}</h2>
         <div className="overflow-hidden rounded-md border border-border">
           <div
             data-testid="item-columns"

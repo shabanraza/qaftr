@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { buyerStandardReadiness } from '@zatca/shared'
 import type { PartyIssue } from '@zatca/shared'
 import { Button } from '#/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '#/components/ui/dialog'
+import { Dialog, DialogContent, DialogFooter, DialogTitle } from '#/components/ui/dialog'
 import { Spinner } from '#/components/ui/spinner'
 import { langDir } from '#/lib/marketing/lang'
 import type { MarketingLang } from '#/lib/marketing/lang'
@@ -52,14 +52,13 @@ export function CustomerDialog({ lang, client, onSave, onClose }: Props) {
         dir={langDir(lang)}
         lang={lang}
         showCloseButton={false}
+        aria-describedby={undefined}
         // A stray click outside must not throw away what was typed.
         onInteractOutside={(e) => e.preventDefault()}
         className="qaftr-marketing flex max-h-[calc(100dvh-2rem)] flex-col gap-0 border-border bg-card p-0 font-[family-name:var(--font-qaftr-body)] text-foreground sm:max-w-2xl"
       >
-        <DialogHeader className="border-b border-border px-5 py-4 text-start sm:text-start">
-          <DialogTitle className="text-base">{client ? `${copy.editTitle}: ${client.name}` : copy.createTitle}</DialogTitle>
-          <DialogDescription>{client ? copy.editHint : copy.createHint}</DialogDescription>
-        </DialogHeader>
+        {/* Named for screen readers; the fields and the button say the rest. */}
+        <DialogTitle className="sr-only">{client ? copy.editTitle : copy.createTitle}</DialogTitle>
         <form noValidate onSubmit={(e) => void submit(e)} className="flex min-h-0 flex-col">
           <div className="flex min-h-0 flex-col gap-5 overflow-y-auto px-5 py-4">
             <ClientFormFields

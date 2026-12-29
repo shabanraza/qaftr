@@ -67,7 +67,6 @@ const en = {
     stop: 'Stop access',
     readOnly: 'Read-only',
     back: 'All clients',
-    detailSubtitle: (name: string) => `Invoices and VAT totals for ${name}. Read-only.`,
     noAccess: 'You do not have access to this business, or it was removed.',
   },
 }
@@ -134,7 +133,6 @@ const ar: typeof en = {
     stop: 'إيقاف الوصول',
     readOnly: 'قراءة فقط',
     back: 'كل العملاء',
-    detailSubtitle: (name: string) => `فواتير ${name} وإجماليات ضريبتها. للقراءة فقط.`,
     noAccess: 'ليس لديك وصول إلى هذه المنشأة أو أُزيل وصولك.',
   },
 }

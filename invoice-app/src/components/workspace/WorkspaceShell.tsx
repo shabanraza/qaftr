@@ -13,10 +13,9 @@ import { cn } from '#/lib/utils'
 import { getWorkspaceNav, workspaceSectionForPath } from './workspace-nav'
 
 /**
- * The persistent workspace frame (top bar + sidebar + scrolling main area).
+ * The persistent workspace frame (sidebar + scrolling main area).
  * Rendered once by the `/workspace` layout route so it stays mounted while
- * the user moves between pages; pages render `WorkspaceShell` for their own
- * header and body inside it.
+ * the user moves between pages; pages render `WorkspaceShell` inside it.
  */
 export function WorkspaceLayout({ lang, children }: { lang: MarketingLang; children: React.ReactNode }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname })
@@ -62,23 +61,17 @@ export function WorkspaceLayout({ lang, children }: { lang: MarketingLang; child
         </div>
       ) : null}
 
-      <header className="flex h-14 shrink-0 items-center justify-between border-b border-border bg-card/80 px-4 backdrop-blur-sm">
-        <Link to="/" search={search} className="flex items-center gap-2 no-underline" aria-label={copy.home}>
-          <img src="/logo192.png" alt="" width={28} height={28} className="size-7 rounded-lg shadow-sm" aria-hidden />
-          <span className="text-base font-bold tracking-tight text-primary">{copy.brand}</span>
-        </Link>
-        <div className="flex items-center gap-2">
-          <NewMenu lang={lang} />
-          <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => void signOut()}>
-            <LogOut className="size-4" />
-            <span className="hidden sm:inline">{copy.signOut}</span>
-          </Button>
-        </div>
-      </header>
-
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:grid lg:grid-cols-[208px_1fr]">
-        <aside className="border-b border-border bg-background/60 lg:overflow-y-auto lg:border-b-0 lg:border-e">
-          <nav ref={navRef} aria-label={copy.menu} className="relative flex gap-1 overflow-x-auto px-3 py-2 lg:flex-col lg:overflow-visible lg:pt-4">
+        {/* Phones: logo, New and Sign out share one row above the menu. */}
+        <aside className="flex shrink-0 flex-wrap items-center gap-x-2 border-b border-border bg-background/60 pt-2 lg:min-h-0 lg:flex-col lg:flex-nowrap lg:items-stretch lg:overflow-y-auto lg:border-b-0 lg:border-e lg:pt-0">
+          <Link to="/" search={search} className="me-auto flex items-center gap-2 ps-4 no-underline lg:me-0 lg:px-6 lg:py-4" aria-label={copy.home}>
+            <img src="/logo192.png" alt="" width={28} height={28} className="size-7 rounded-lg shadow-sm" aria-hidden />
+            <span className="text-base font-bold tracking-tight text-primary">{copy.brand}</span>
+          </Link>
+          <div className="lg:px-3 lg:pb-2">
+            <NewMenu lang={lang} />
+          </div>
+          <nav ref={navRef} aria-label={copy.menu} className="relative order-last flex w-full gap-1 overflow-x-auto px-3 py-2 lg:order-none lg:flex-col lg:overflow-visible">
             {nav.map((item) => {
               const Icon = item.icon
               const isActive = active === item.id
@@ -100,6 +93,18 @@ export function WorkspaceLayout({ lang, children }: { lang: MarketingLang; child
               )
             })}
           </nav>
+          <div className="pe-3 lg:mt-auto lg:border-t lg:border-border lg:p-3">
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label={copy.signOut}
+              className="h-9 gap-2.5 text-muted-foreground lg:w-full lg:justify-start lg:px-3"
+              onClick={() => void signOut()}
+            >
+              <LogOut className="size-4 rtl:rotate-180" />
+              <span className="hidden sm:inline">{copy.signOut}</span>
+            </Button>
+          </div>
         </aside>
 
         <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-card">{children}</main>
@@ -120,14 +125,14 @@ function NewMenu({ lang }: { lang: MarketingLang }) {
   return (
     <DropdownMenuPrimitive.Root dir={lang === 'ar' ? 'rtl' : 'ltr'}>
       <DropdownMenuPrimitive.Trigger asChild>
-        <Button size="sm" className="qaftr-btn-primary gap-1.5">
+        <Button size="sm" className="qaftr-btn-primary gap-1.5 lg:w-full">
           <Plus className="size-3.5" />
           {copy.label}
         </Button>
       </DropdownMenuPrimitive.Trigger>
       <DropdownMenuPrimitive.Portal>
         <DropdownMenuPrimitive.Content
-          align="end"
+          align="start"
           sideOffset={6}
           className="z-50 min-w-44 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md"
         >
@@ -159,23 +164,30 @@ type WorkspaceShellProps = {
   lang: MarketingLang
   /** Kept for call-site compatibility; the active nav item comes from the URL. */
   active?: string
+  /** The page name; screen readers only, since the menu already shows where you are. */
   title: string
-  subtitle?: string
+  /** Show it when it is information, e.g. an invoice number. */
+  showTitle?: boolean
   actions?: React.ReactNode
   children: React.ReactNode
 }
 
-/** A workspace page: its header bar (title, subtitle, actions) and body. */
-export function WorkspaceShell({ title, subtitle, actions, children }: WorkspaceShellProps) {
+/** A workspace page: no header, only a slim toolbar when it has actions. */
+export function WorkspaceShell({ title, showTitle = false, actions, children }: WorkspaceShellProps) {
+  const heading = <h1 className={showTitle ? 'text-base font-semibold text-foreground' : 'sr-only'}>{title}</h1>
   return (
     <>
-      <div className="flex min-h-12 shrink-0 flex-col gap-3 border-b border-border px-5 py-2 md:flex-row md:items-center md:justify-between">
-        <div>
-          <h1 className="text-base font-semibold text-foreground">{title}</h1>
-          {subtitle ? <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p> : null}
+      {actions ? (
+        <div
+          data-slot="page-toolbar"
+          className="flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border px-5 py-2"
+        >
+          {heading}
+          <div className="ms-auto flex flex-wrap items-center gap-2">{actions}</div>
         </div>
-        {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
-      </div>
+      ) : (
+        heading
+      )}
       {children}
     </>
   )

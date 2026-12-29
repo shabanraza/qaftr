@@ -10,8 +10,7 @@ import { Skeleton } from '#/components/ui/skeleton'
 import {
   Empty,
   EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
+    EmptyHeader,
   EmptyTitle,
 } from '#/components/ui/empty'
 import { Button } from '#/components/ui/button'
@@ -52,14 +51,10 @@ function WorkspacePageIndex() {
     lang === 'ar'
       ? {
           emptyTitle: 'ابدأ بأول فاتورة محفوظة',
-          emptyBody:
-            'بمجرد حفظ أول فاتورة ستظهر هنا لوحة المتابعة، والتحصيل، والعملاء المحفوظين.',
           emptyCta: 'أنشئ فاتورة الآن',
         }
       : {
           emptyTitle: 'Start with your first saved invoice',
-          emptyBody:
-            'Once you save your first invoice, this workspace will show collections, follow-ups, and saved customers.',
           emptyCta: 'Create an invoice',
         }
 
@@ -101,7 +96,6 @@ function WorkspacePageIndex() {
           <Empty className="mx-auto my-10 max-w-3xl border-border bg-card/80">
             <EmptyHeader>
               <EmptyTitle>{copy.emptyTitle}</EmptyTitle>
-              <EmptyDescription>{copy.emptyBody}</EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
               <Button asChild>

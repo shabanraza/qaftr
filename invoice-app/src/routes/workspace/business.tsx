@@ -71,11 +71,6 @@ function WorkspaceBusinessPage() {
       lang={lang}
       active="business"
       title={lang === 'ar' ? 'ملف المنشأة' : 'Business profile'}
-      subtitle={
-        lang === 'ar'
-          ? 'بيانات منشأتك كما تظهر في الفواتير، وما تحتاجه المرحلة الثانية من الفوترة الإلكترونية.'
-          : 'Your business details as they appear on invoices, and what ZATCA Phase 2 needs.'
-      }
     >
       <div className="flex flex-col gap-0 px-5 py-6">
         {isLoading ? (

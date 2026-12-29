@@ -43,7 +43,7 @@ function FirmClientPage() {
       lang={lang}
       active="firm"
       title={name || c.title}
-      subtitle={name ? c.detailSubtitle(name) : undefined}
+      showTitle={Boolean(name)}
       actions={
         <>
           <Badge variant="outline">{c.readOnly}</Badge>

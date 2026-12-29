@@ -8,7 +8,7 @@ import { formatDocDate } from '#/lib/workspace/document-display'
 import { DeleteDocumentButton } from '#/components/workspace/DeleteDocumentButton'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '#/components/ui/empty'
+import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from '#/components/ui/empty'
 import { Skeleton } from '#/components/ui/skeleton'
 import { cn } from '#/lib/utils'
 import { documentBadge } from '#/lib/workspace/money-totals'
@@ -63,30 +63,24 @@ function WorkspaceInvoicesPage() {
     lang === 'ar'
       ? {
           title: 'الفواتير',
-          subtitle: 'كل فواتيرك وحالة سدادها.',
-          new: 'فاتورة جديدة',
           invoice: 'الفاتورة',
           date: 'التاريخ',
           amount: 'المبلغ',
           status: 'الحالة',
           actions: 'إجراءات',
           empty: 'لا توجد فواتير محفوظة بعد.',
-          emptyHint: 'أنشئ أول فاتورة واحفظها لتتابع الدفع والعملاء.',
           emptyCta: 'أنشئ فاتورة',
           customer: 'العميل',
           walkIn: 'بيع مباشر',
         }
       : {
           title: 'Invoices',
-          subtitle: 'All your invoices and what has been paid.',
-          new: 'New invoice',
           invoice: 'Invoice',
           date: 'Date',
           amount: 'Amount',
           status: 'Status',
           actions: 'Actions',
           empty: 'No saved invoices yet.',
-          emptyHint: 'Create your first invoice and save it to track payments and customers.',
           emptyCta: 'Create invoice',
           customer: 'Customer',
           walkIn: 'Walk-in sale',
@@ -97,14 +91,6 @@ function WorkspaceInvoicesPage() {
       lang={lang}
       active="invoices"
       title={copy.title}
-      subtitle={copy.subtitle}
-      actions={
-        <Button asChild size="sm" className="qaftr-btn-primary">
-          <Link to="/workspace/new-invoice" search={search}>
-            {copy.new}
-          </Link>
-        </Button>
-      }
     >
       {isLoading ? (
         <div className="p-5">
@@ -116,7 +102,6 @@ function WorkspaceInvoicesPage() {
         <Empty className="m-5 border-border bg-background/50">
           <EmptyHeader>
             <EmptyTitle>{copy.empty}</EmptyTitle>
-            <EmptyDescription>{copy.emptyHint}</EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
             <Button asChild variant="outline">

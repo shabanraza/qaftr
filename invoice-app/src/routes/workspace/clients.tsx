@@ -7,7 +7,7 @@ import { WorkspaceShell } from '#/components/workspace/WorkspaceShell'
 import { marketingSearchSchema, resolveLang } from '#/lib/marketing/lang'
 import { buildMarketingHead } from '#/lib/marketing/seo'
 import { Button } from '#/components/ui/button'
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '#/components/ui/empty'
+import { Empty, EmptyHeader, EmptyTitle } from '#/components/ui/empty'
 import { Skeleton } from '#/components/ui/skeleton'
 import { buyerStandardReadiness } from '@zatca/shared'
 import type { PartyIssue } from '@zatca/shared'
@@ -42,21 +42,17 @@ export const Route = createFileRoute('/workspace/clients')({
 const COPY = {
   ar: {
     title: 'العملاء',
-    subtitle: 'احفظ بيانات عملائك لاستخدامها في الفواتير وعروض الأسعار.',
     status: 'فواتير الشركات',
     edit: 'تعديل',
     saved: 'تم حفظ العميل.',
     empty: 'لا يوجد عملاء محفوظون بعد.',
-    emptyHint: 'أضف أول عميل لإعادة استخدام بياناته عند إنشاء الفواتير.',
   },
   en: {
     title: 'Customers',
-    subtitle: 'Save your customers once and reuse them on invoices and quotes.',
     status: 'B2B invoices',
     edit: 'Edit',
     saved: 'Customer saved.',
     empty: 'No saved customers yet.',
-    emptyHint: 'Add your first customer to reuse their details when creating invoices.',
   },
 }
 
@@ -78,7 +74,6 @@ function WorkspaceClientsPage() {
   const formRef = useRef<HTMLFormElement>(null)
 
   const saving = createClientMutation.isPending || updateClientMutation.isPending
-  const editing = editingId ? clients?.find((c) => c.id === editingId) : undefined
 
   /** Open a client in the form; showMissing marks what blocks a B2B invoice. */
   function startEdit(id: string, showMissing = false) {
@@ -129,28 +124,15 @@ function WorkspaceClientsPage() {
       lang={lang}
       active="clients"
       title={copy.title}
-      subtitle={copy.subtitle}
-      actions={
-        editingId ? null : (
-          <Button type="submit" form="client-form" size="sm" className="qaftr-btn-primary" disabled={saving}>
-            {saving ? copy.saving : copy.create}
-          </Button>
-        )
-      }
     >
       <form
         id="client-form"
+        aria-label={editingId ? copy.editTitle : copy.createTitle}
         ref={formRef}
         onSubmit={handleSubmit}
         className="scroll-mt-20 border-b border-border px-5 py-6"
       >
         <div className="flex max-w-4xl flex-col gap-5">
-          <div>
-            <h2 className="text-base font-semibold text-foreground">
-              {editing ? `${copy.editTitle}: ${editing.name}` : copy.createTitle}
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">{editing ? copy.editHint : copy.createHint}</p>
-          </div>
           <ClientFormFields
             lang={lang}
             form={form}
@@ -162,16 +144,16 @@ function WorkspaceClientsPage() {
           />
           {formError ? <p className="text-sm text-destructive">{formError}</p> : null}
           {notice ? <p className="text-sm text-primary" role="status">{notice}</p> : null}
-          {editingId ? (
-            <div className="flex flex-wrap gap-2">
-              <Button type="submit" size="sm" className="qaftr-btn-primary" disabled={saving}>
-                {saving ? copy.saving : copy.saveChanges}
-              </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" size="sm" className="qaftr-btn-primary" disabled={saving}>
+              {saving ? copy.saving : editingId ? copy.saveChanges : copy.create}
+            </Button>
+            {editingId ? (
               <Button type="button" size="sm" variant="ghost" onClick={resetForm} disabled={saving}>
                 {copy.cancel}
               </Button>
-            </div>
-          ) : null}
+            ) : null}
+          </div>
         </div>
       </form>
 
@@ -185,7 +167,6 @@ function WorkspaceClientsPage() {
         <Empty className="m-5 border-border bg-background/50">
           <EmptyHeader>
             <EmptyTitle>{copy.empty}</EmptyTitle>
-            <EmptyDescription>{copy.emptyHint}</EmptyDescription>
           </EmptyHeader>
         </Empty>
       ) : (
