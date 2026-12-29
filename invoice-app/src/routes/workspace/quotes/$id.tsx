@@ -14,7 +14,7 @@ import { buildMarketingHead } from '#/lib/marketing/seo'
 import { formatMoney } from '#/lib/instant-invoice/copy'
 import { formatDocDate } from '#/lib/workspace/document-display'
 import { DeleteDocumentButton } from '#/components/workspace/DeleteDocumentButton'
-import { quoteStatusTone, renderQuoteStatus } from './index'
+import { quoteStatusTone, renderQuoteStatus } from '#/lib/workspace/quote-status'
 
 export const Route = createFileRoute('/workspace/quotes/$id')({
   validateSearch: marketingSearchSchema,
@@ -180,7 +180,7 @@ function WorkspaceQuoteDetailPage() {
         <Card className="border-border/80 shadow-none">
           <CardContent className="p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="flex items-center gap-3">
-              <Badge className={quoteStatusTone[quote.status as keyof typeof quoteStatusTone]} variant="outline">
+              <Badge className={quoteStatusTone[quote.status]} variant="outline">
                 {renderQuoteStatus(quote.status, lang)}
               </Badge>
             </div>

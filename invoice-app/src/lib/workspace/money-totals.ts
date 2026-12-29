@@ -1,3 +1,4 @@
+import { STATUS_TONE } from './status-tone'
 /**
  * Money totals for the dashboard and the accountant packet. Credit notes are
  * stored with positive amounts; here they count against sales and VAT.
@@ -76,7 +77,7 @@ const NOTE_LABEL = {
   'debit-note': { ar: 'إشعار مدين', en: 'Debit note' },
 } as const
 
-const NOTE_TONE = 'border-sky-200 bg-sky-50 text-sky-700'
+const NOTE_TONE = STATUS_TONE.info
 
 /** Status badge: notes have no payment status, so they show their kind. */
 export function documentBadge(doc: { status: string; zatcaKind?: DocumentKind | null }, lang: 'ar' | 'en') {

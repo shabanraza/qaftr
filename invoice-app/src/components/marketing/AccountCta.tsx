@@ -34,7 +34,7 @@ export function AccountCta({ lang, label, onSignUp, variant, size, className, 'd
           className="no-underline"
           data-cta={dataCta ? `${dataCta}_${signedIn ? 'billing' : 'workspace'}` : undefined}
         >
-          {signedIn ? signedIn.label[lang] : lang === 'ar' ? 'اذهب إلى مكتب المال' : 'Go to Money desk'}
+          {signedIn ? signedIn.label[lang] : lang === 'ar' ? 'اذهب إلى لوحة التحكم' : 'Go to dashboard'}
         </Link>
       </Button>
     )

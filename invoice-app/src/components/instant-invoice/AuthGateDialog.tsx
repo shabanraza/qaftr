@@ -68,7 +68,7 @@ export function AuthGateDialog({
           title: mode === "signup" ? "أنشئ حسابك في قافتر" : "سجّل الدخول إلى قافتر",
           body:
             mode === "signup"
-              ? "احفظ فواتيرك، افتح مكتب المال، وارجع لعملائك لاحقاً من أي جهاز."
+              ? "احفظ فواتيرك، افتح لوحة التحكم، وارجع لعملائك لاحقاً من أي جهاز."
               : "ادخل إلى حسابك لمتابعة الفواتير والعملاء والتحصيل.",
           continueWithout: "إغلاق",
         }
@@ -76,7 +76,7 @@ export function AuthGateDialog({
           title: mode === "signup" ? "Create your Qaftr account" : "Sign in to Qaftr",
           body:
             mode === "signup"
-              ? "Save invoices, open your money desk, and come back to clients from any device."
+              ? "Save invoices, open your dashboard, and come back to clients from any device."
               : "Sign in to continue with invoices, clients, and collections.",
           continueWithout: "Close",
         };

@@ -94,7 +94,7 @@ export function MoneyDeskDashboard({ lang, invoices, clientCount }: MoneyDeskDas
 
   const copy = isArabic
     ? {
-        overview: 'الرئيسية',
+        overview: 'لوحة التحكم',
         followUps: 'المتابعة اليوم',
         recentInvoices: 'آخر الفواتير',
         invoice: 'الفاتورة',
@@ -117,7 +117,7 @@ export function MoneyDeskDashboard({ lang, invoices, clientCount }: MoneyDeskDas
         },
       }
     : {
-        overview: 'Home',
+        overview: 'Dashboard',
         followUps: 'Follow up today',
         recentInvoices: 'Recent invoices',
         invoice: 'Invoice',

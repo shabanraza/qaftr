@@ -133,7 +133,7 @@ export function MarketingLayout({ lang, children, deadline = false }: MarketingL
                     search={homeSearch}
                     className="no-underline"
                   >
-                    {lang === 'ar' ? 'مكتب المال' : 'Money desk'}
+                    {lang === 'ar' ? 'لوحة التحكم' : 'Dashboard'}
                   </Link>
                 </Button>
                 <Button

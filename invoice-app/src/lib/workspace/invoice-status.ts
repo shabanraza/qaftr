@@ -1,14 +1,15 @@
 import { todayInSaudi } from '#/lib/sa/format'
+import { STATUS_TONE } from './status-tone'
 
 /**
  * Shared status badge color tokens for invoice status badges.
  * Used consistently across workspace list views and detail pages.
  */
 export const invoiceStatusTone: Record<string, string> = {
-  draft: 'border-border bg-background text-muted-foreground',
-  unpaid: 'border-[var(--qaftr-gold)]/40 bg-[var(--qaftr-gold)]/10 text-primary',
-  paid: 'border-emerald-200 bg-emerald-50 text-emerald-700',
-  overdue: 'border-rose-200 bg-rose-50 text-rose-700',
+  draft: STATUS_TONE.neutral,
+  unpaid: STATUS_TONE.waiting,
+  paid: STATUS_TONE.good,
+  overdue: STATUS_TONE.bad,
 }
 
 export function renderInvoiceStatus(status: string, lang: 'ar' | 'en'): string {

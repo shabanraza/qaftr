@@ -263,7 +263,7 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
   const canSave = Boolean(business) && busy === null
 
   const form = (
-    <div className="@container mx-auto flex w-full max-w-6xl flex-col gap-4">
+    <div className="@container flex w-full flex-col gap-4">
       {!business ? (
         <Alert>
           <AlertTriangle className="size-4" />
@@ -338,7 +338,7 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
           </div>
         </div>
         {issues.includes('BUYER_INCOMPLETE') ? (
-          <p className="flex flex-wrap items-center gap-2 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-900">
+          <p className="flex flex-wrap items-center gap-2 rounded-md bg-orange-50 px-3 py-2 text-xs text-orange-800">
             <AlertTriangle className="size-3.5" />
             {copy.buyerIncomplete}
             <button type="button" className="font-medium underline" onClick={() => setCustomerDialog('complete')}>
@@ -457,7 +457,7 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
   )
 
   const summary = (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:gap-x-4">
+    <div className="flex w-full flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:gap-x-4">
       <dl className="flex items-baseline gap-x-4 xl:gap-x-5 text-sm" data-testid="invoice-totals">
         <div className="hidden gap-2 text-muted-foreground lg:flex">
           <dt>{copy.subtotal}</dt>

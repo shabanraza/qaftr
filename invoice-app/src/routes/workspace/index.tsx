@@ -62,7 +62,7 @@ function WorkspacePageIndex() {
     <>
       {error ? <ExpiredLinkNotice lang={lang} /> : null}
       {isLoading ? (
-        <WorkspaceShell lang={lang} active="overview" title={lang === 'ar' ? 'الرئيسية' : 'Home'} actions={<NewMenu lang={lang} />}>
+        <WorkspaceShell lang={lang} active="overview" title={lang === 'ar' ? 'لوحة التحكم' : 'Dashboard'} actions={<NewMenu lang={lang} />}>
           <div className="space-y-0">
             <div className="grid gap-0 md:grid-cols-2 xl:grid-cols-4">
               <Skeleton className="h-28 w-full rounded-none" />
@@ -92,7 +92,7 @@ function WorkspacePageIndex() {
           clientCount={clients.length}
         />
       ) : (
-        <WorkspaceShell lang={lang} active="overview" title={lang === 'ar' ? 'الرئيسية' : 'Home'} actions={<NewMenu lang={lang} />}>
+        <WorkspaceShell lang={lang} active="overview" title={lang === 'ar' ? 'لوحة التحكم' : 'Dashboard'} actions={<NewMenu lang={lang} />}>
           <Empty className="mx-auto my-10 max-w-3xl border-border bg-card/80">
             <EmptyHeader>
               <EmptyTitle>{copy.emptyTitle}</EmptyTitle>

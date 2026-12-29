@@ -12,38 +12,9 @@ import { Skeleton } from '#/components/ui/skeleton'
 import { cn } from '#/lib/utils'
 import { countLabel } from '#/lib/workspace/count-label'
 import { Plus } from 'lucide-react'
+import { quoteStatusTone, renderQuoteStatus } from '#/lib/workspace/quote-status'
 import { marketingSearchSchema, resolveLang } from '#/lib/marketing/lang'
 import { buildMarketingHead } from '#/lib/marketing/seo'
-
-export const quoteStatusTone = {
-  draft: "bg-muted/80 text-muted-foreground border-muted-foreground/20",
-  pending: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
-  accepted: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
-  rejected: "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20",
-  converted: "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20",
-}
-
-export function renderQuoteStatus(status: string, lang: 'ar' | 'en') {
-  if (lang === 'ar') {
-    switch (status) {
-      case 'draft': return 'مسودة'
-      case 'pending': return 'معلق'
-      case 'accepted': return 'مقبول'
-      case 'rejected': return 'مرفوض'
-      case 'converted': return 'متحول لفاتورة'
-      default: return status
-    }
-  } else {
-    switch (status) {
-      case 'draft': return 'Draft'
-      case 'pending': return 'Pending'
-      case 'accepted': return 'Accepted'
-      case 'rejected': return 'Rejected'
-      case 'converted': return 'Converted'
-      default: return status
-    }
-  }
-}
 
 export const Route = createFileRoute('/workspace/quotes/')({
   validateSearch: marketingSearchSchema,
@@ -185,7 +156,7 @@ function WorkspaceQuotesPage() {
                     {formatMoney(quote.total, lang)}
                     <div className="mt-1 sm:hidden">
                       <Badge
-                        className={cn('border', quoteStatusTone[quote.status as keyof typeof quoteStatusTone])}
+                        className={cn('border', quoteStatusTone[quote.status])}
                         variant="outline"
                       >
                         {renderQuoteStatus(quote.status, lang)}
@@ -194,7 +165,7 @@ function WorkspaceQuotesPage() {
                   </td>
                   <td className="hidden px-5 py-4 sm:table-cell">
                     <Badge
-                      className={cn('border', quoteStatusTone[quote.status as keyof typeof quoteStatusTone])}
+                      className={cn('border', quoteStatusTone[quote.status])}
                       variant="outline"
                     >
                       {renderQuoteStatus(quote.status, lang)}

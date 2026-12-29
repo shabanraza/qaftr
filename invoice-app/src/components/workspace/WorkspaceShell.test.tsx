@@ -58,7 +58,7 @@ describe('WorkspaceLayout', () => {
     // Focus must not start on Sign out, and one Escape is enough.
     expect(document.activeElement).toBe(screen.getByRole('dialog', { name: 'Menu' }))
     // Also when it is the page already open, where the address does not change.
-    fireEvent.click(screen.getByRole('link', { name: 'Home' }))
+    fireEvent.click(screen.getByRole('link', { name: 'Dashboard' }))
     expect(screen.queryByRole('dialog', { name: 'Menu' })).toBeNull()
   })
 
@@ -66,7 +66,7 @@ describe('WorkspaceLayout', () => {
     renderLayout('en')
     const sidebar = screen.getByRole('complementary')
     const names = [...sidebar.querySelectorAll('a, button')].map((el) => el.getAttribute('aria-label') ?? el.textContent)
-    expect(names.slice(0, 2)).toEqual(['Qaftr — Home', 'Home'])
+    expect(names.slice(0, 2)).toEqual(['Qaftr — Home', 'Dashboard'])
     expect(names.at(-1)).toBe('Sign out')
     expect(within(sidebar).getByRole('navigation', { name: 'Menu' })).toBeTruthy()
   })

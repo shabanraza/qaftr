@@ -21,7 +21,7 @@ export type WorkspaceNavItem = {
 
 const LABELS: Record<MarketingLang, Record<WorkspaceSection, string>> = {
   ar: {
-    home: 'الرئيسية',
+    home: 'لوحة التحكم',
     invoices: 'الفواتير',
     quotes: 'عروض الأسعار',
     customers: 'العملاء',
@@ -30,7 +30,7 @@ const LABELS: Record<MarketingLang, Record<WorkspaceSection, string>> = {
     settings: 'الإعدادات',
   },
   en: {
-    home: 'Home',
+    home: 'Dashboard',
     invoices: 'Invoices',
     quotes: 'Quotes',
     customers: 'Customers',
