@@ -1,6 +1,8 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useState, useMemo } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { checkBuyerFormat } from '@zatca/shared'
+import { digitChars } from '#/lib/workspace/number-input'
 import { useTRPC } from '#/integrations/trpc/react'
 import { WorkspaceShell } from '#/components/workspace/WorkspaceShell'
 import { Button } from '#/components/ui/button'
@@ -143,6 +145,11 @@ function WorkspaceNewQuotePage() {
 
     if (!manualClientName.trim()) {
       setErrorMsg(isArabic ? 'اسم العميل مطلوب.' : 'Customer name is required.')
+      return
+    }
+
+    if (selectedClientId === 'manual' && checkBuyerFormat({ vatNumber: manualClientVat }).length) {
+      setErrorMsg(isArabic ? 'الرقم الضريبي: ١٥ رقماً تبدأ وتنتهي بـ ٣.' : 'VAT number: 15 digits, starting and ending with 3.')
       return
     }
 
@@ -325,7 +332,9 @@ function WorkspaceNewQuotePage() {
                 <Input
                   id="client-vat"
                   value={manualClientVat}
-                  onChange={(e) => setManualClientVat(e.target.value)}
+                  dir="ltr"
+                  inputMode="numeric"
+                  onChange={(e) => setManualClientVat(digitChars(e.target.value))}
                   disabled={selectedClientId !== 'manual'}
                 />
               </Field>

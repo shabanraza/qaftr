@@ -1,17 +1,17 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { z } from 'zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTRPC } from '#/integrations/trpc/react'
 import { WorkspaceInvoiceEditor } from '#/components/workspace/WorkspaceInvoiceEditor'
 import type { CreateInvoiceInput } from '#/components/workspace/WorkspaceInvoiceEditor'
 import { Skeleton } from '#/components/ui/skeleton'
+import { buildClientPayload } from '#/lib/workspace/client-form'
+import type { ClientForm } from '#/lib/workspace/client-form'
 import { nextDocumentSeq } from '#/lib/workspace/invoice-editor'
 import { marketingSearchSchema, resolveLang } from '#/lib/marketing/lang'
 import { buildMarketingHead } from '#/lib/marketing/seo'
 
 export const Route = createFileRoute('/workspace/new-invoice')({
-  // client: preselect a customer, e.g. coming back from adding or editing them.
-  validateSearch: marketingSearchSchema.extend({ client: z.string().optional() }),
+  validateSearch: marketingSearchSchema,
   loader: ({ context }) => {
     if (typeof window === 'undefined') return
     void Promise.all([
@@ -37,7 +37,7 @@ export const Route = createFileRoute('/workspace/new-invoice')({
 })
 
 function WorkspaceNewInvoicePage() {
-  const { lang: searchLang, client: initialClientId } = Route.useSearch()
+  const { lang: searchLang } = Route.useSearch()
   const lang = resolveLang({ lang: searchLang })
   const trpc = useTRPC()
   const queryClient = useQueryClient()
@@ -48,10 +48,22 @@ function WorkspaceNewInvoicePage() {
   const invoicesQuery = useQuery(trpc.invoices.list.queryOptions())
   const { data: zatcaStatus } = useQuery(trpc.zatca.status.queryOptions())
   const createMutation = useMutation(trpc.invoices.create.mutationOptions())
+  const createClientMutation = useMutation(trpc.clients.create.mutationOptions())
+  const updateClientMutation = useMutation(trpc.clients.update.mutationOptions())
   const issueMutation = useMutation(trpc.zatca.issueInvoice.mutationOptions())
 
   const loading = businessQuery.isLoading || clientsQuery.isLoading
   const nextSeq = nextDocumentSeq(invoicesQuery.data ?? [], businessQuery.data?.lastDeletedInvoiceSeq)
+
+  async function handleSaveCustomer(form: ClientForm, id?: string) {
+    const saved = id
+      ? await updateClientMutation.mutateAsync({ id, data: buildClientPayload(form, 'update') })
+      : await createClientMutation.mutateAsync(buildClientPayload(form, 'create'))
+    // Put it in the list at once, so the editor can select it without waiting for a refetch.
+    queryClient.setQueryData(trpc.clients.list.queryKey(), (list) => [...(list ?? []).filter((c) => c.id !== saved.id), saved])
+    void queryClient.invalidateQueries(trpc.clients.list.queryFilter())
+    return saved.id
+  }
 
   async function handleSave(input: CreateInvoiceInput, opts: { sendToZatca: boolean }) {
     const created = await createMutation.mutateAsync(input)
@@ -81,13 +93,10 @@ function WorkspaceNewInvoicePage() {
           lang={lang}
           business={businessQuery.data ?? null}
           clients={clientsQuery.data ?? []}
-          onCustomerChange={() => {
-            if (initialClientId) void navigate({ to: '/workspace/new-invoice', search: lang === 'en' ? { lang: 'en' } : {}, replace: true })
-          }}
           nextSeq={nextSeq}
           zatcaConnected={Boolean(zatcaStatus?.unit && !zatcaStatus.gate)}
           onSave={handleSave}
-          initialClientId={initialClientId}
+          onSaveCustomer={handleSaveCustomer}
         />
       )}
     </>

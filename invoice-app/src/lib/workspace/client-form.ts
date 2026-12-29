@@ -1,4 +1,7 @@
+import { checkBuyerFormat, normalizePartyInput } from '@zatca/shared'
+import type { PartyIssue } from '@zatca/shared'
 import { CLIENT_B2B_KEYS } from '#/components/workspace/ClientB2bDetails'
+import { digitChars } from '#/lib/workspace/number-input'
 import type { PartyFormKey, PartyValues } from '#/components/workspace/PartyFields'
 
 export interface ClientForm {
@@ -26,6 +29,18 @@ export function clientToForm(client: SavedClient): ClientForm {
     phone: client.phone ?? '',
     b2b: Object.fromEntries(CLIENT_B2B_KEYS.map((k) => [k, client[k] ?? ''])) as PartyValues,
   }
+}
+
+export type ClientFormError = 'requiredName' | 'invalidEmail' | 'invalidPhone' | 'checkFields' | 'saveFailed'
+
+/** What must be fixed before saving, and which address or ID fields to mark. */
+export function checkClientForm(form: ClientForm): { error: ClientFormError | null; issues: PartyIssue[] } {
+  if (!form.name.trim()) return { error: 'requiredName', issues: [] }
+  const email = form.email.trim()
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: 'invalidEmail', issues: [] }
+  if (form.phone.trim() && digitChars(form.phone).length < 7) return { error: 'invalidPhone', issues: [] }
+  const issues = checkBuyerFormat(normalizePartyInput({ ...form.b2b, vatNumber: form.vatNumber }))
+  return { error: issues.length ? 'checkFields' : null, issues }
 }
 
 /**

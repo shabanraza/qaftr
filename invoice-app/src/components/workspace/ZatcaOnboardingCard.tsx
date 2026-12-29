@@ -5,6 +5,7 @@ import { FormSection } from './FormSection'
 import { Field, FieldDescription, FieldError, FieldLabel } from '#/components/ui/field'
 import { Input } from '#/components/ui/input'
 import type { MarketingLang } from '#/lib/marketing/lang'
+import { digitChars } from '#/lib/workspace/number-input'
 
 export interface ZatcaOnboardingStatus {
   env: 'sandbox' | 'simulation' | 'production' | null
@@ -241,7 +242,7 @@ export function ZatcaOnboardingCard({
                     value={otp}
                     maxLength={12}
                     aria-invalid={Boolean(fieldErrors.otp)}
-                    onChange={(e) => setOtp(e.target.value)}
+                    onChange={(e) => setOtp(digitChars(e.target.value))}
                   />
                   {fieldErrors.otp ? <FieldError>{fieldErrors.otp}</FieldError> : <FieldDescription>{t.otpHint}</FieldDescription>}
                 </Field>

@@ -10,6 +10,8 @@ import {
   computeEditorTotals,
   deriveInvoiceType,
   editorIssues,
+  lineProblems,
+  type LineField,
   type EditorBusiness,
   type EditorClient,
   type EditorLine,
@@ -23,6 +25,9 @@ import { Input } from '#/components/ui/input'
 import { Spinner } from '#/components/ui/spinner'
 import { Textarea } from '#/components/ui/textarea'
 import { cn } from '#/lib/utils'
+import type { ClientForm } from '#/lib/workspace/client-form'
+import { CustomerDialog } from './CustomerDialog'
+import { amountChars } from '#/lib/workspace/number-input'
 import { InvoicePagePreview } from './InvoicePagePreview'
 
 export type CreateInvoiceInput = ReturnType<typeof buildCreateInvoiceInput>
@@ -35,10 +40,8 @@ type Props = {
   nextSeq: number
   zatcaConnected: boolean
   onSave: (input: CreateInvoiceInput, opts: { sendToZatca: boolean }) => Promise<void>
-  /** Customer to start with, e.g. after adding or editing them on the Customers page. */
-  initialClientId?: string
-  /** The user picked a customer here, so the one from the link no longer applies. */
-  onCustomerChange?: () => void
+  /** Save a new customer, or changes to the one with this id; resolves to the customer's id. */
+  onSaveCustomer: (form: ClientForm, id?: string) => Promise<string>
 }
 
 const CASH = '__cash__'
@@ -98,6 +101,7 @@ function getCopy(lang: MarketingLang) {
         previewTitle: 'معاينة الفاتورة كما ستُطبع',
         livePreview: 'معاينة مباشرة — نفس ملف PDF',
         noLines: 'أضف بنداً واحداً على الأقل بسعر.',
+        checkLines: 'راجع البنود المحددة: كل بند يحتاج وصفاً وكمية أكبر من صفر وسعراً صحيحاً.',
         saveFailed: 'تعذر حفظ الفاتورة. حاول مرة أخرى.',
       }
     : {
@@ -146,6 +150,7 @@ function getCopy(lang: MarketingLang) {
         previewTitle: 'Invoice preview as it will print',
         livePreview: 'Live preview — same as the PDF',
         noLines: 'Add at least one item with a price.',
+        checkLines: 'Check the marked items: each needs a description, a quantity above zero and a valid price.',
         saveFailed: "Couldn't save the invoice. Try again.",
       }
 }
@@ -156,22 +161,24 @@ function newLine(): EditorLine {
   return { id: `line-${lineCounter}-${Date.now()}`, description: '', qty: '1', unitPrice: '' }
 }
 
-export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatcaConnected, onSave, initialClientId, onCustomerChange }: Props) {
+export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatcaConnected, onSave, onSaveCustomer }: Props) {
   const copy = getCopy(lang)
   const search = lang === 'en' ? { lang: 'en' as const } : {}
   // Unsaved work from before the user left to add a customer, upgrade or refresh.
   const [restored] = useState(() => loadEditorDraft(business?.id))
   const [clientId, setClientId] = useState<string>(
-    () => [initialClientId, restored?.clientId].find((id) => clients.some((c) => c.id === id)) ?? CASH,
+    () => clients.find((c) => c.id === restored?.clientId)?.id ?? CASH,
   )
   const [lines, setLines] = useState<EditorLine[]>(() => restored?.lines ?? [newLine()])
   const [notes, setNotes] = useState(restored?.notes ?? '')
   const [dueDate, setDueDate] = useState(restored?.dueDate ?? '')
   const [supplyDate, setSupplyDate] = useState(restored?.supplyDate ?? '')
+  const [customerDialog, setCustomerDialog] = useState<null | 'add' | 'complete'>(null)
   const [tab, setTab] = useState<'edit' | 'preview'>('edit')
   const [showPreview, setShowPreview] = useState(false)
   const [busy, setBusy] = useState<null | 'draft' | 'save' | 'pdf'>(null)
   const [error, setError] = useState<string | null>(null)
+  const [showProblems, setShowProblems] = useState(false)
   const [limitHit, setLimitHit] = useState(false)
   const [issueDate] = useState(() => new Date())
   const tableRef = useRef<HTMLDivElement>(null)
@@ -222,6 +229,11 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
 
   async function save(status: 'draft' | 'unpaid') {
     if (!business) return
+    if (lines.some((line) => lineProblems(line).length)) {
+      setShowProblems(true)
+      setError(copy.checkLines)
+      return
+    }
     if (issues.includes('NO_LINES')) {
       setError(copy.noLines)
       return
@@ -293,10 +305,7 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
               <select
                 id="invoice-customer"
                 value={clientId}
-                onChange={(e) => {
-                  setClientId(e.target.value)
-                  onCustomerChange?.()
-                }}
+                onChange={(e) => setClientId(e.target.value)}
                 aria-describedby={client ? undefined : 'invoice-customer-hint'}
                 className="h-10 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-sm"
               >
@@ -307,10 +316,16 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
                   </option>
                 ))}
               </select>
-              <Button asChild variant="outline" size="icon" className="size-10 shrink-0 lg:size-8" aria-label={copy.addCustomer} title={copy.addCustomer}>
-                <Link to="/workspace/clients" search={{ ...search, from: 'new-invoice' }} hash="client-form">
-                  <Plus className="size-4" />
-                </Link>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="size-10 shrink-0 lg:size-8"
+                aria-label={copy.addCustomer}
+                title={copy.addCustomer}
+                onClick={() => setCustomerDialog('add')}
+              >
+                <Plus className="size-4" />
               </Button>
             </div>
             {client ? null : (
@@ -342,14 +357,9 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
           <p className="flex flex-wrap items-center gap-2 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-900">
             <AlertTriangle className="size-3.5" />
             {copy.buyerIncomplete}
-            <Link
-              to="/workspace/clients"
-              search={{ ...search, edit: client?.id, from: 'new-invoice' }}
-              hash="client-form"
-              className="font-medium underline"
-            >
+            <button type="button" className="font-medium underline" onClick={() => setCustomerDialog('complete')}>
               {copy.completeCustomer}
-            </Link>
+            </button>
           </p>
         ) : null}
       </section>
@@ -374,6 +384,8 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
           <ul className="divide-y divide-border">
             {lines.map((line, index) => {
               const computed = computeEditorTotals([line]).lineItems[0]
+              const problems = showProblems ? lineProblems(line) : []
+              const invalid = (field: LineField) => problems.includes(field) || undefined
               return (
                 <li key={line.id} className={cn(ITEM_GRID, 'items-center px-2 py-2 @2xl:py-1')}>
                   <span className="hidden text-xs tabular-nums text-muted-foreground @2xl:block" aria-hidden>
@@ -384,6 +396,7 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
                     aria-label={`${copy.description} ${index + 1}`}
                     placeholder={copy.descriptionPh}
                     value={line.description}
+                    aria-invalid={invalid('description')}
                     onChange={(e) => updateLine(line.id, { description: e.target.value })}
                     className="col-span-3 @2xl:col-span-1"
                   />
@@ -393,7 +406,8 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
                     dir="ltr"
                     placeholder={copy.qtyPh}
                     value={line.qty}
-                    onChange={(e) => updateLine(line.id, { qty: e.target.value })}
+                    aria-invalid={invalid('qty')}
+                    onChange={(e) => updateLine(line.id, { qty: amountChars(e.target.value) })}
                     className="@2xl:text-right"
                   />
                   <Input
@@ -402,7 +416,8 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
                     dir="ltr"
                     placeholder={copy.pricePh}
                     value={line.unitPrice}
-                    onChange={(e) => updateLine(line.id, { unitPrice: e.target.value })}
+                    aria-invalid={invalid('unitPrice')}
+                    onChange={(e) => updateLine(line.id, { unitPrice: amountChars(e.target.value) })}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && index === lines.length - 1) {
                         e.preventDefault()
@@ -565,6 +580,14 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
         </div>
       </div>
       <div className="sticky bottom-0 z-10 border-t border-border bg-card p-3 lg:px-5">{summary}</div>
+      {customerDialog ? (
+        <CustomerDialog
+          lang={lang}
+          client={customerDialog === 'complete' ? client : null}
+          onSave={async (values, id) => setClientId(await onSaveCustomer(values, id))}
+          onClose={() => setCustomerDialog(null)}
+        />
+      ) : null}
     </div>
   )
 }

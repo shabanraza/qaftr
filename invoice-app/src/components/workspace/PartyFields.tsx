@@ -2,6 +2,7 @@ import type { PartyIssue } from '@zatca/shared'
 import { BUYER_OTHER_ID_SCHEMES } from '@zatca/shared'
 import { Field, FieldDescription, FieldError, FieldLabel } from '#/components/ui/field'
 import { Input } from '#/components/ui/input'
+import { digitChars } from '#/lib/workspace/number-input'
 import type { PartyCopy } from '#/lib/zatca/party-copy'
 import { cn } from '#/lib/utils'
 
@@ -34,6 +35,9 @@ export function PartyFields({
   copy: PartyCopy
   className?: string
 }) {
+  // Only Saudi numbers are digits only; "SW1A 1AA" is a fine postal code elsewhere.
+  const country = values.country?.trim().toUpperCase()
+  const digitsOnly = (key: PartyFormKey) => NUMERIC.has(key) && (!country || country === 'SA')
   return (
     <div className={cn('grid gap-4 sm:grid-cols-2', className)}>
       {keys.map((key) => {
@@ -70,13 +74,13 @@ export function PartyFields({
             <Input
               id={id}
               dir={LTR.has(key) ? 'ltr' : undefined}
-              inputMode={NUMERIC.has(key) ? 'numeric' : undefined}
+              inputMode={digitsOnly(key) ? 'numeric' : undefined}
               autoComplete="off"
               value={values[key] ?? ''}
               placeholder={f.placeholder}
               aria-invalid={issue ? true : undefined}
               aria-describedby={f.hint ? hintId : undefined}
-              onChange={(e) => onChange(key, e.target.value)}
+              onChange={(e) => onChange(key, digitsOnly(key) ? digitChars(e.target.value) : e.target.value)}
             />
             {issue ? <FieldError>{copy.issues[issue.code]}</FieldError> : f.hint ? <FieldDescription id={hintId}>{f.hint}</FieldDescription> : null}
           </Field>
