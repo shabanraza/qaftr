@@ -137,7 +137,9 @@ for (const lang of ['ar', 'en'] as const) {
     const preview = tool.frameLocator('iframe')
     await expect(preview.locator('.doc-title')).toHaveText(c.title, { timeout: 10_000 })
     // Supply date (differs from today) and per-line VAT, in the same HTML the PDF renders.
-    await expect(preview.locator('.supply-date')).toContainText(c.supplyLabel)
+    const supply = preview.locator('.meta-cell').filter({ hasText: c.supplyLabel })
+    await expect(supply).toBeVisible()
+    expect(asciiDigits(await supply.innerText())).toContain('15/01/2026')
     await expect(preview.locator('thead')).toContainText(c.vatAmount)
     await expect.poll(async () => asciiDigits(await preview.locator('td.line-vat').first().innerText())).toBe('150.00')
     await expect.poll(async () => asciiDigits(await preview.locator('td.line-incl').first().innerText())).toBe('1,150.00')
