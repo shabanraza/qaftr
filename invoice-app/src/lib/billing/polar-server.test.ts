@@ -26,6 +26,13 @@ describe('createPolarCheckout', () => {
     expect(body.products).toEqual(['prod_m'])
   })
 
+  it('pins every request to the Polar API version', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(json(201, { url: 'https://sandbox.polar.sh/checkout/abc' }))
+    vi.stubGlobal('fetch', fetchMock)
+    await createPolarCheckout(config, input)
+    expect(fetchMock.mock.calls[0][1].headers['polar-version']).toBe('2026-10')
+  })
+
   it('retries without the email when Polar rejects it, so the buyer types one at checkout', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const fetchMock = vi

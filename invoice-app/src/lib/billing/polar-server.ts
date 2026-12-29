@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm'
 import { db } from '#/db'
 import { entitlements } from '#/db/schema'
-import { buildCheckoutBody, combinedPlan, polarApiBase } from './polar'
+import { POLAR_API_VERSION, buildCheckoutBody, combinedPlan, polarApiBase } from './polar'
 import type { CheckoutInput, PolarEntitlement } from './polar'
 
 export type BillingInterval = 'monthly' | 'yearly'
@@ -29,7 +29,11 @@ export function getPolarConfig(env: Record<string, string | undefined> = process
 async function polarPost<T>(config: PolarConfig, path: string, body: unknown): Promise<T> {
   const res = await fetch(`${config.apiBase}${path}`, {
     method: 'POST',
-    headers: { authorization: `Bearer ${config.accessToken}`, 'content-type': 'application/json' },
+    headers: {
+      authorization: `Bearer ${config.accessToken}`,
+      'content-type': 'application/json',
+      'polar-version': POLAR_API_VERSION,
+    },
     body: JSON.stringify(body),
   })
   if (!res.ok) {
