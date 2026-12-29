@@ -2,7 +2,7 @@ import { formatMoney } from '#/lib/instant-invoice/copy'
 import type { MarketingLang } from '#/lib/marketing/lang'
 
 const COPY = {
-  ar: { subtotal: 'المجموع قبل الضريبة', vat: 'الضريبة 15%', total: 'الإجمالي شامل الضريبة' },
+  ar: { subtotal: 'المجموع قبل الضريبة', vat: 'الضريبة ١٥٪', total: 'الإجمالي شامل الضريبة' },
   en: { subtotal: 'Subtotal', vat: 'VAT 15%', total: 'Total incl. VAT' },
 }
 

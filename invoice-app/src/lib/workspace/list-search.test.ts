@@ -16,6 +16,9 @@ describe('matchesSearch', () => {
     expect(matchesSearch('احمد', ['أحمد للتجارة'])).toBe(true)
     expect(matchesSearch('مؤسسه', ['مؤسسة نجد'])).toBe(true)
   })
+  it('finds an amount typed the way the list shows it', () => {
+    for (const typed of ['1,150.00', '1150', '١٬١٥٠٫٠٠']) expect(matchesSearch(typed, ['1150.00'])).toBe(true)
+  })
   it('matches everything when empty', () => {
     expect(matchesSearch('  ', ['x'])).toBe(true)
   })

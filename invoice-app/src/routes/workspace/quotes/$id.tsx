@@ -10,6 +10,7 @@ import { marketingSearchSchema, resolveLang } from '#/lib/marketing/lang'
 import { buildMarketingHead } from '#/lib/marketing/seo'
 import { formatDocDate } from '#/lib/workspace/document-display'
 import { DocumentState, retryUnlessNotFound } from '#/components/workspace/DocumentState'
+import { DocumentPage } from '#/components/workspace/DocumentActions'
 import { DocumentView } from '#/components/workspace/DocumentView'
 import { DeleteDocumentButton } from '#/components/workspace/DeleteDocumentButton'
 import { quoteStatusTone, renderQuoteStatus } from '#/lib/workspace/quote-status'
@@ -155,60 +156,63 @@ function WorkspaceQuoteDetailPage() {
       lang={lang}
       active="quotes"
       title={`${number} · ${formatDocDate(quote.issueDate, lang)}`}
-      actions={
-        <>
-          <span className="max-sm:hidden">{back}</span>
-          <DeleteDocumentButton lang={lang} name={number} onDelete={() => deleteMutation.mutateAsync({ id })} />
-          {quote.status === 'draft' ? (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => statusMutation.mutate({ id, status: 'pending' })}
-              disabled={statusMutation.isPending}
-            >
-              {copy.markPending}
-            </Button>
-          ) : null}
-          {quote.status === 'pending' ? (
-            <>
-              <Button
-                size="sm"
-                variant="outline"
-                className="text-green-800"
-                aria-label={`${copy.accept} ${copy.offer}`}
-                onClick={() => statusMutation.mutate({ id, status: 'accepted' })}
-                disabled={statusMutation.isPending}
-              >
-                {copy.accept}
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                className="text-red-800"
-                aria-label={`${copy.reject} ${copy.offer}`}
-                onClick={() => statusMutation.mutate({ id, status: 'rejected' })}
-                disabled={statusMutation.isPending}
-              >
-                {copy.reject}
-              </Button>
-            </>
-          ) : null}
-          {convertible ? (
-            <Button size="sm" className="qaftr-btn-primary" onClick={handleConvert} disabled={isConverting}>
-              {isConverting ? <Spinner className="size-4" /> : null}
-              {isConverting ? copy.converting : copy.convert}
-            </Button>
-          ) : null}
-          {quote.status === 'converted' && quote.convertedToInvoiceId ? (
-            <Button asChild size="sm" className="qaftr-btn-primary">
-              <Link to="/workspace/invoices/$id" params={{ id: quote.convertedToInvoiceId }} search={search}>
-                {copy.convertedLink}
-              </Link>
-            </Button>
-          ) : null}
-        </>
-      }
+      actions={back}
     >
+      <DocumentPage
+        lang={lang}
+        actions={
+          <>
+            <DeleteDocumentButton lang={lang} name={number} onDelete={() => deleteMutation.mutateAsync({ id })} />
+            {quote.status === 'draft' ? (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => statusMutation.mutate({ id, status: 'pending' })}
+                disabled={statusMutation.isPending}
+              >
+                {copy.markPending}
+              </Button>
+            ) : null}
+            {quote.status === 'pending' ? (
+              <>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="text-green-800"
+                  aria-label={`${copy.accept} ${copy.offer}`}
+                  onClick={() => statusMutation.mutate({ id, status: 'accepted' })}
+                  disabled={statusMutation.isPending}
+                >
+                  {copy.accept}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="text-red-800"
+                  aria-label={`${copy.reject} ${copy.offer}`}
+                  onClick={() => statusMutation.mutate({ id, status: 'rejected' })}
+                  disabled={statusMutation.isPending}
+                >
+                  {copy.reject}
+                </Button>
+              </>
+            ) : null}
+            {convertible ? (
+              <Button size="sm" className="qaftr-btn-primary" onClick={handleConvert} disabled={isConverting}>
+                {isConverting ? <Spinner className="size-4" /> : null}
+                {isConverting ? copy.converting : copy.convert}
+              </Button>
+            ) : null}
+            {quote.status === 'converted' && quote.convertedToInvoiceId ? (
+              <Button asChild size="sm" className="qaftr-btn-primary">
+                <Link to="/workspace/invoices/$id" params={{ id: quote.convertedToInvoiceId }} search={search}>
+                  {copy.convertedLink}
+                </Link>
+              </Button>
+            ) : null}
+          </>
+        }
+      >
       {errorMsg ? (
         <Alert variant="destructive" className="m-5 w-auto">
           <AlertDescription>{errorMsg}</AlertDescription>
@@ -237,6 +241,7 @@ function WorkspaceQuoteDetailPage() {
         vatAmount={quote.vatAmount}
         notes={quote.notes}
       />
+      </DocumentPage>
     </WorkspaceShell>
   )
 }

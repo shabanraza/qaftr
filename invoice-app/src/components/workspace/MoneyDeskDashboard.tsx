@@ -70,7 +70,7 @@ export function MoneyDeskDashboard({ lang, invoices, clientCount }: MoneyDeskDas
   const overdueInvoices = invoices.filter((invoice) => invoice.status === 'overdue')
   const paidInvoices = invoices.filter((invoice) => invoice.status === 'paid')
   const followUps = [...overdueInvoices, ...unpaidInvoices]
-    .filter((invoice) => !invoice.dueDate || invoice.dueDate <= addDays(now, 3))
+    .filter((invoice) => isAwaitingPayment(invoice) && (!invoice.dueDate || invoice.dueDate <= addDays(now, 3)))
     .slice(0, 6)
   const recentInvoices = [...invoices]
     .sort((a, b) => b.issueDate.getTime() - a.issueDate.getTime())
@@ -93,6 +93,7 @@ export function MoneyDeskDashboard({ lang, invoices, clientCount }: MoneyDeskDas
         invoice: 'الفاتورة',
         client: 'العميل',
         due: 'الاستحقاق',
+        date: 'التاريخ',
         amount: 'المبلغ',
         status: 'الحالة',
         noFollowUps: 'لا توجد فواتير تحتاج متابعة الآن.',
@@ -116,6 +117,7 @@ export function MoneyDeskDashboard({ lang, invoices, clientCount }: MoneyDeskDas
         invoice: 'Invoice',
         client: 'Customer',
         due: 'Due',
+        date: 'Date',
         amount: 'Amount',
         status: 'Status',
         noFollowUps: 'Nothing needs follow-up right now.',
@@ -191,6 +193,7 @@ export function MoneyDeskDashboard({ lang, invoices, clientCount }: MoneyDeskDas
                       lang={lang}
                       copy={copy}
                       invoices={recentInvoices}
+                      dateField="issueDate"
                       actionHeading={isArabic ? 'تذكير' : 'Remind'}
                       actionLabel={isArabic ? 'تذكير' : 'Remind'}
                       canRemind={isAwaitingPayment}
@@ -207,8 +210,10 @@ export function MoneyDeskDashboard({ lang, invoices, clientCount }: MoneyDeskDas
 
 type TableProps = {
   lang: MarketingLang
-  copy: Record<'invoice' | 'client' | 'due' | 'amount' | 'status' | 'unnamed' | 'notSet', string>
+  copy: Record<'invoice' | 'client' | 'due' | 'date' | 'amount' | 'status' | 'unnamed' | 'notSet', string>
   invoices: InvoiceSummary[]
+  /** Follow-ups need the due date; recent invoices the day they were issued. */
+  dateField?: 'dueDate' | 'issueDate'
   actionHeading: string
   actionLabel: string
   canRemind: (invoice: InvoiceSummary) => boolean
@@ -224,7 +229,7 @@ function InvoiceTable({ actionHeading, ...row }: TableProps) {
           <tr>
             <th className="px-5 py-3 text-start">{copy.invoice}</th>
             <th className="hidden px-5 py-3 text-start sm:table-cell">{copy.client}</th>
-            <th className="hidden px-5 py-3 text-start sm:table-cell">{copy.due}</th>
+            <th className="hidden px-5 py-3 text-start sm:table-cell">{row.dateField === 'issueDate' ? copy.date : copy.due}</th>
             <th className="px-3 py-3 text-end sm:px-5">{copy.amount}</th>
             <th className="hidden px-5 py-3 text-start sm:table-cell">{copy.status}</th>
             <th className="px-3 py-3 text-end sm:px-5">{actionHeading}</th>
@@ -244,13 +249,15 @@ function InvoiceRow({
   invoice,
   lang,
   copy,
+  dateField = 'dueDate',
   actionLabel,
   canRemind,
   onRemind,
 }: Omit<TableProps, 'invoices' | 'actionHeading'> & { invoice: InvoiceSummary }) {
   const badge = documentBadge(invoice, lang)
   const customer = <bdi>{invoice.clientName ?? copy.unnamed}</bdi>
-  const due = invoice.dueDate ? formatDocDate(invoice.dueDate, lang) : copy.notSet
+  const shownDate = invoice[dateField]
+  const date = shownDate ? formatDocDate(shownDate, lang) : copy.notSet
   const status = (
     <Badge className={cn('border', badge.tone)} variant="outline">
       {badge.label}
@@ -268,11 +275,11 @@ function InvoiceRow({
           {documentNumber(invoice.seqNumber, invoice.zatcaKind)}
         </Link>
         <p className="mt-1 text-xs text-muted-foreground sm:hidden">
-          {customer} · {due}
+          {customer} · {date}
         </p>
       </td>
       <td className="hidden px-5 py-4 text-foreground sm:table-cell">{customer}</td>
-      <td className="hidden whitespace-nowrap px-5 py-4 text-muted-foreground sm:table-cell">{due}</td>
+      <td className="hidden whitespace-nowrap px-5 py-4 text-muted-foreground sm:table-cell">{date}</td>
       <td className="whitespace-nowrap px-3 py-4 text-end font-medium tabular-nums text-foreground sm:px-5">
         {formatMoney(invoice.total, lang)}
         <div className="mt-1 sm:hidden">{status}</div>

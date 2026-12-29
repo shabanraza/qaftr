@@ -111,7 +111,7 @@ function WorkspaceClientsPage() {
           <Skeleton className="mt-2 h-12 w-full rounded-md" />
           <Skeleton className="mt-2 h-12 w-full rounded-md" />
         </div>
-      ) : isError ? (
+      ) : isError && !clients ? (
         <WorkspaceError lang={lang} onRetry={() => void refetch()} />
       ) : !clients?.length ? (
         <WorkspaceEmpty text={copy.empty}>
@@ -133,7 +133,7 @@ function WorkspaceClientsPage() {
                 <th className="hidden px-5 py-3 text-start md:table-cell">{copy.vat}</th>
                 <th className="hidden px-5 py-3 text-start md:table-cell">{copy.email}</th>
                 <th className="hidden px-5 py-3 text-start md:table-cell">{copy.phone}</th>
-                <th className="px-5 py-3 text-start">{copy.status}</th>
+                <th className="px-3 py-3 text-start sm:px-5">{copy.status}</th>
                 <th className="px-5 py-3">
                   <span className="sr-only">{copy.edit}</span>
                 </th>
@@ -162,7 +162,7 @@ function WorkspaceClientsPage() {
                       aria-label={`${copy.edit} ${client.name}`}
                     >
                       <PencilIcon className="size-3.5" aria-hidden />
-                      {copy.edit}
+                      <span className="max-sm:hidden">{copy.edit}</span>
                     </Button>
                   </td>
                 </ClickableRow>

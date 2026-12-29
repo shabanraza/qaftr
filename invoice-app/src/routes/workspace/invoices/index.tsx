@@ -131,7 +131,7 @@ function WorkspaceInvoicesPage() {
           <Skeleton className="mt-2 h-12 w-full rounded-md" />
           <Skeleton className="mt-2 h-12 w-full rounded-md" />
         </div>
-      ) : isError ? (
+      ) : isError && !invoices ? (
         <WorkspaceError lang={lang} onRetry={() => void refetch()} />
       ) : !invoices?.length ? (
         <WorkspaceEmpty text={copy.empty}>

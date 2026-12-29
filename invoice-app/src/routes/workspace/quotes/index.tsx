@@ -124,7 +124,7 @@ function WorkspaceQuotesPage() {
           <Skeleton className="mt-2 h-12 w-full rounded-md" />
           <Skeleton className="mt-2 h-12 w-full rounded-md" />
         </div>
-      ) : isError ? (
+      ) : isError && !quotes ? (
         <WorkspaceError lang={lang} onRetry={() => void refetch()} />
       ) : !quotes?.length ? (
         <WorkspaceEmpty text={copy.empty}>

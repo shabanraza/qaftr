@@ -68,10 +68,17 @@ describe('Dashboard tables', () => {
     expect(within(table).getAllByRole('columnheader')[3]!.className).toContain('text-end')
   })
 
+  it('never asks for payment of a credit note', async () => {
+    renderWithRouter(<MoneyDeskDashboard lang="en" clientCount={1} invoices={[inv(1, { status: 'unpaid', zatcaKind: 'credit-note' })]} />)
+    await screen.findByRole('table')
+    expect(screen.queryByRole('button', { name: /WhatsApp|Remind/ })).toBeNull()
+  })
+
   it('uses the same columns for recent invoices', async () => {
     renderWithRouter(<MoneyDeskDashboard lang="en" clientCount={1} invoices={[inv(1, { status: 'paid' })]} />)
     const table = await screen.findByRole('table')
-    expect(headers(table)).toEqual(['Invoice', 'Customer', 'Due', 'Amount', 'Status', 'Remind'])
+    expect(headers(table)).toEqual(['Invoice', 'Customer', 'Date', 'Amount', 'Status', 'Remind'])
+    expect(table.textContent).toContain('2 Dec 2026')
   })
 
   it('writes counts in Arabic-Indic digits', async () => {

@@ -5,6 +5,7 @@ import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { formatMoney } from '#/lib/instant-invoice/copy'
 import type { MarketingLang } from '#/lib/marketing/lang'
+import { formatQty } from '#/lib/workspace/document-display'
 import { computeEditorTotals } from '#/lib/workspace/invoice-editor'
 import type { EditorLine, LineField } from '#/lib/workspace/invoice-editor'
 import { newLine } from '#/lib/workspace/new-line'
@@ -103,7 +104,7 @@ export function LineItemsEditor({ lang, lines, setLines, problemsOf, onEdit }: P
             return (
               <li key={line.id} className={cn(ITEM_GRID, 'items-center px-2 py-2 @2xl:py-1')}>
                 <span className="hidden text-xs tabular-nums text-muted-foreground @2xl:block" aria-hidden>
-                  {index + 1}
+                  {formatQty(index + 1, lang)}
                 </span>
                 <Input
                   data-field="description"

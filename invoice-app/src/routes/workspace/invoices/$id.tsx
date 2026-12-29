@@ -13,7 +13,9 @@ import type { NoteInput } from '#/components/workspace/ZatcaNoteForm'
 import { formatMoney, getInstantInvoiceCopy } from '#/lib/instant-invoice/copy'
 import { downloadInvoicePdf } from '#/lib/instant-invoice/invoice-pdf'
 import { DocumentState, retryUnlessNotFound } from '#/components/workspace/DocumentState'
+import { DocumentPage } from '#/components/workspace/DocumentActions'
 import { DocumentView } from '#/components/workspace/DocumentView'
+import { eventsToShow } from '#/lib/workspace/invoice-events'
 import { formatDocDate, savedInvoiceType, whatsappMessage, whatsappUrl } from '#/lib/workspace/document-display'
 import { savedInvoiceToPdf } from '#/lib/workspace/saved-invoice-pdf'
 import { Alert, AlertDescription } from '#/components/ui/alert'
@@ -115,7 +117,6 @@ function WorkspaceInvoiceDetailPage() {
           walkIn: 'بيع مباشر',
           due: 'تاريخ الاستحقاق',
           statusFailed: 'تعذر تحديث الحالة. حاول مرة أخرى.',
-          noHistory: 'لا يوجد نشاط بعد.',
           timeline: 'سجل الفاتورة',
           created: 'تم إنشاء الفاتورة',
           reminder_sent: 'تمت المشاركة عبر واتساب',
@@ -137,7 +138,6 @@ function WorkspaceInvoiceDetailPage() {
           walkIn: 'Walk-in sale',
           due: 'Due date',
           statusFailed: "Couldn't update the status. Try again.",
-          noHistory: 'No activity yet.',
           timeline: 'History',
           created: 'Invoice created',
           reminder_sent: 'Shared on WhatsApp',
@@ -198,64 +198,68 @@ function WorkspaceInvoiceDetailPage() {
 
   const payable = !isNote(invoice.zatcaKind)
   const paid = invoice.status === 'paid'
+  const log = eventsToShow(events)
 
   return (
     <WorkspaceShell
       lang={lang}
       active="invoices"
       title={`${documentNumber(invoice.seqNumber, invoice.zatcaKind)} · ${formatDocDate(invoice.issueDate, lang)}`}
-      actions={
-        <>
-          <span className="max-sm:hidden">{back}</span>
-          {payable && paid ? (
+      actions={back}
+    >
+      <DocumentPage
+        lang={lang}
+        actions={
+          <>
+            {payable && paid ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={statusMutation.isPending}
+                onClick={() => statusMutation.mutate({ id: invoice.id, status: 'unpaid' })}
+              >
+                {statusMutation.isPending ? <Spinner className="size-4" /> : null}
+                {copy.markUnpaid}
+              </Button>
+            ) : null}
             <Button
               type="button"
               size="sm"
               variant="outline"
-              disabled={statusMutation.isPending}
-              onClick={() => statusMutation.mutate({ id: invoice.id, status: 'unpaid' })}
+              aria-label={`${copy.shareVia} ${copy.whatsapp}`}
+              onClick={() => handleWhatsAppShare()}
             >
-              {statusMutation.isPending ? <Spinner className="size-4" /> : null}
-              {copy.markUnpaid}
+              {/* Short on phones, so the actions fit on one row. */}
+              <span>
+                <span className="max-sm:hidden">{copy.shareVia} </span>
+                {copy.whatsapp}
+              </span>
             </Button>
-          ) : null}
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            aria-label={`${copy.shareVia} ${copy.whatsapp}`}
-            onClick={() => handleWhatsAppShare()}
-          >
-            {/* Short on phones, so the actions fit on one row. */}
-            <span>
-              <span className="max-sm:hidden">{copy.shareVia} </span>
-              {copy.whatsapp}
-            </span>
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant={payable && !paid ? 'outline' : 'default'}
-            disabled={downloading}
-            onClick={() => void handleDownload()}
-          >
-            {downloading ? copy.loading : toolCopy.downloadPdf}
-          </Button>
-          {payable && !paid ? (
             <Button
               type="button"
               size="sm"
-              className="qaftr-btn-primary"
-              disabled={statusMutation.isPending}
-              onClick={() => statusMutation.mutate({ id: invoice.id, status: 'paid' })}
+              variant={payable && !paid ? 'outline' : 'default'}
+              disabled={downloading}
+              onClick={() => void handleDownload()}
             >
-              {statusMutation.isPending ? <Spinner className="size-4" /> : null}
-              {copy.markPaid}
+              {downloading ? copy.loading : toolCopy.downloadPdf}
             </Button>
-          ) : null}
-        </>
-      }
-    >
+            {payable && !paid ? (
+              <Button
+                type="button"
+                size="sm"
+                className="qaftr-btn-primary"
+                disabled={statusMutation.isPending}
+                onClick={() => statusMutation.mutate({ id: invoice.id, status: 'paid' })}
+              >
+                {statusMutation.isPending ? <Spinner className="size-4" /> : null}
+                {copy.markPaid}
+              </Button>
+            ) : null}
+          </>
+        }
+      >
       {downloadError || statusMutation.isError ? (
         <Alert variant="destructive" className="m-5 w-auto">
           <AlertDescription>{downloadError ?? copy.statusFailed}</AlertDescription>
@@ -316,13 +320,10 @@ function WorkspaceInvoiceDetailPage() {
               })}
         />
 
-        <section className="border-t border-border p-5">
-          <h2 className="text-sm font-semibold text-foreground">{copy.timeline}</h2>
-          {!events || events.length === 0 ? (
-            <p className="mt-2 text-xs text-muted-foreground">{copy.noHistory}</p>
-          ) : (
-            <ul className="relative ms-2 mt-4 space-y-5 border-s border-border ps-4">
-              {events.map((evt) => {
+        {log.length ? (
+          <section aria-label={copy.timeline} className="border-t border-border p-5">
+            <ul className="relative ms-2 space-y-5 border-s border-border ps-4">
+              {log.map((evt) => {
                 const eventDate = `${formatDocDate(evt.createdAt, lang)} · ${new Date(evt.createdAt).toLocaleTimeString(
                   isArabic ? 'ar-SA' : 'en-SA',
                   { timeStyle: 'short', timeZone: 'Asia/Riyadh' },
@@ -352,9 +353,10 @@ function WorkspaceInvoiceDetailPage() {
                 )
               })}
             </ul>
-          )}
-        </section>
+          </section>
+        ) : null}
       </DocumentView>
+      </DocumentPage>
     </WorkspaceShell>
   )
 }
