@@ -3,13 +3,14 @@ import { Link } from "@tanstack/react-router";
 import { ArrowUpRightIcon } from "lucide-react";
 import { MAX_VAT_AMOUNT, calculateVat, parseLocaleDecimal } from "@zatca/shared";
 import type { VatCalculationMode } from "@zatca/shared";
+import { langDir } from "#/lib/marketing/lang";
 import type { MarketingLang } from "#/lib/marketing/lang";
 import { useTrackToolResult } from "#/lib/analytics/use-track-result";
 import { formatToolMoney, getToolsCopy } from "#/lib/tools/copy";
 import { Button } from "#/components/ui/button";
 import { Field, FieldLabel } from "#/components/ui/field";
 import { Input } from "#/components/ui/input";
-import { ResultEmpty, ResultRow, ResultTotal, ToolColumns, ToolMore, ToolPanel } from "#/components/tools/ToolKit";
+import { ResultEmpty, ResultRow, ResultTotal, ToolColumns, ToolPanel } from "#/components/tools/ToolKit";
 import { ToggleGroup, ToggleGroupItem } from "#/components/ui/toggle-group";
 
 type VatCalculatorToolProps = {
@@ -56,6 +57,7 @@ export function VatCalculatorTool({ lang }: VatCalculatorToolProps) {
           <Field>
             <FieldLabel>{copy.modeLabel}</FieldLabel>
             <ToggleGroup
+              dir={langDir(lang)}
               type="single"
               variant="outline"
               value={mode}
@@ -94,7 +96,6 @@ export function VatCalculatorTool({ lang }: VatCalculatorToolProps) {
           </Button>
         </ToolPanel>
       </ToolColumns>
-      <ToolMore lang={lang} note={copy.rateNote} />
     </section>
   );
 }

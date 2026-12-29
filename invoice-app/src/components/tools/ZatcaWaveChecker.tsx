@@ -2,8 +2,6 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { track } from '#/lib/analytics/track'
 import { Link } from '@tanstack/react-router'
 import {
-  ArrowUpRightIcon,
-  BellIcon,
   CalendarClockIcon,
   CalendarPlusIcon,
   DownloadIcon,
@@ -22,11 +20,11 @@ import { downloadBlob } from '#/lib/invoice/pdf-render'
 import { AuthGateDialog } from '#/components/instant-invoice/AuthGateDialog'
 import { useSignedIn } from '#/lib/session-state'
 import { Button } from '#/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
 import { FieldError } from '#/components/ui/field'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
 import { RadioGroup as RadioGroupRoot, RadioGroupItem } from '#/components/ui/radio-group'
+import { FieldRow, ResultEmpty, ToolColumns, ToolMore, ToolPanel, choiceClass, toolLink } from '#/components/tools/ToolKit'
 import { cn } from '#/lib/utils'
 
 type Answer = 'yes' | 'no' | 'unsure'
@@ -60,8 +58,8 @@ function RadioGroup({
 }) {
   const id = useId()
   return (
-    <div className="flex min-w-0 flex-col gap-3">
-      <p id={`${id}-legend`} className="text-sm font-medium text-foreground">
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <p id={`${id}-legend`} className="text-[0.8125rem] font-medium text-foreground">
         {legend}
       </p>
       <RadioGroupRoot
@@ -71,13 +69,13 @@ function RadioGroup({
         dir={dir}
         value={value ?? ''}
         onValueChange={(next) => onChange(next as Answer)}
-        className="grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-2"
+        className="grid-cols-[repeat(auto-fit,minmax(5.5rem,1fr))] gap-1.5"
       >
         {options.map(([optionValue, label]) => (
           <Label
             key={optionValue}
             htmlFor={`${id}-${optionValue}`}
-            className="block min-w-0 cursor-pointer rounded-xl border border-border bg-background px-4 py-3 text-center text-sm font-medium leading-normal transition-colors hover:border-primary/50 has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary has-[[data-state=checked]]:text-primary-foreground has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2"
+            className={choiceClass}
           >
             <RadioGroupItem id={`${id}-${optionValue}`} value={optionValue} className="sr-only" />
             {label}
@@ -177,282 +175,264 @@ export function ZatcaWaveChecker({ lang, today }: ZatcaWaveCheckerProps) {
   const mailto = `mailto:${SUPPORT_EMAIL}?subject=${subject}`
 
   return (
-    <section className="mx-auto max-w-6xl px-5 pb-12 md:px-8">
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-start">
-        <Card className="min-w-0 border-border/80 py-0 shadow-sm">
-          <CardHeader className="border-b border-border/60 bg-muted/20 px-5 py-5">
-            <CardTitle className="font-[family-name:var(--font-qaftr-display)] text-xl">
-              <h2>{copy.formTitle}</h2>
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="px-5 py-6">
-            <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-7">
-              <RadioGroup
-                dir={langDir(lang)}
-                name="wave-vat"
-                legend={copy.vatQuestion}
-                options={[
-                  ['yes', copy.yes],
-                  ['no', copy.no],
-                  ['unsure', copy.notSure],
-                ]}
-                value={vat}
-                onChange={setVat}
-                error={errors.vat ? copy.errors.vat : undefined}
-              />
+    <section className="qaftr-wrap pb-6">
+      <ToolColumns>
+        <ToolPanel title={copy.formTitle} hideTitle>
+          <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
+            <RadioGroup
+              dir={langDir(lang)}
+              name="wave-vat"
+              legend={copy.vatQuestion}
+              options={[
+                ['yes', copy.yes],
+                ['no', copy.no],
+                ['unsure', copy.notSure],
+              ]}
+              value={vat}
+              onChange={setVat}
+              error={errors.vat ? copy.errors.vat : undefined}
+            />
 
-              <fieldset className="flex min-w-0 flex-col gap-3" disabled={vat === 'no'}>
-                <legend className="mb-1 text-sm font-medium text-foreground">{copy.revenueQuestion}</legend>
-                <p className="-mt-1 text-xs text-muted-foreground">{copy.revenueHint}</p>
-                <div className="grid grid-cols-2 gap-3">
-                  {ZATCA_REVENUE_YEARS.map((year) => {
-                    const id = `wave-revenue-${year}`
-                    const bad = errors.years.includes(year)
-                    return (
-                      <div key={year} className="flex min-w-0 flex-col gap-1.5">
-                        <label htmlFor={id} className="text-sm">
-                          {copy.revenueLabel(digits(String(year)))}
-                          <span className="sr-only"> ({digits(String(year))})</span>
-                        </label>
-                        <Input
-                          id={id}
-                          dir="ltr"
-                          inputMode="decimal"
-                          autoComplete="off"
-                          maxLength={20}
-                          aria-invalid={bad || undefined}
-                          className="tabular-nums rtl:text-end"
-                          value={revenues[year]}
-                          onChange={(e) => setRevenues((r) => ({ ...r, [year]: e.target.value }))}
-                        />
-                        {bad ? <FieldError>{copy.errors.invalidYear(digits(String(year)))}</FieldError> : null}
-                      </div>
-                    )
-                  })}
-                </div>
-                {errors.revenue ? <FieldError>{copy.errors.revenue}</FieldError> : null}
-              </fieldset>
+            <fieldset className="flex min-w-0 flex-col gap-1.5" disabled={vat === 'no'}>
+              <legend className="float-start text-[0.8125rem] font-medium text-foreground">{copy.revenueQuestion}</legend>
+              <p className="text-xs text-muted-foreground">{copy.revenueHint}</p>
+              <FieldRow cols={4} pairs>
+                {ZATCA_REVENUE_YEARS.map((year) => {
+                  const id = `wave-revenue-${year}`
+                  const bad = errors.years.includes(year)
+                  return (
+                    <div key={year} className="flex min-w-0 flex-col gap-1">
+                      <label htmlFor={id} className="text-xs text-muted-foreground">
+                        {copy.revenueLabel(digits(String(year)))}
+                        <span className="sr-only"> ({digits(String(year))})</span>
+                      </label>
+                      <Input
+                        id={id}
+                        dir="ltr"
+                        inputMode="decimal"
+                        autoComplete="off"
+                        maxLength={20}
+                        aria-invalid={bad || undefined}
+                        className="tabular-nums rtl:text-end"
+                        value={revenues[year]}
+                        onChange={(e) => setRevenues((r) => ({ ...r, [year]: e.target.value }))}
+                      />
+                      {bad ? <FieldError>{copy.errors.invalidYear(digits(String(year)))}</FieldError> : null}
+                    </div>
+                  )
+                })}
+              </FieldRow>
+              {errors.revenue ? <FieldError>{copy.errors.revenue}</FieldError> : null}
+            </fieldset>
 
-              <RadioGroup
-                dir={langDir(lang)}
-                name="wave-notified"
-                legend={copy.notifiedQuestion}
-                options={[
-                  ['yes', copy.yes],
-                  ['no', copy.no],
-                  ['unsure', copy.notSure],
-                ]}
-                value={notified}
-                onChange={setNotified}
-              />
+            <RadioGroup
+              dir={langDir(lang)}
+              name="wave-notified"
+              legend={copy.notifiedQuestion}
+              options={[
+                ['yes', copy.yes],
+                ['no', copy.no],
+                ['unsure', copy.notSure],
+              ]}
+              value={notified}
+              onChange={setNotified}
+            />
 
-              <Button type="submit" size="lg" className="qaftr-btn-primary w-full">
-                {copy.submit}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
+            <Button type="submit" className="self-start">
+              {copy.submit}
+            </Button>
+          </form>
+        </ToolPanel>
 
-        <div className="flex min-w-0 flex-col gap-6">
-          {result ? (
-            <section
-              ref={resultRef}
-              tabIndex={-1}
-              aria-labelledby="wave-result-title"
-              aria-live="polite"
-              className="scroll-mt-24 rounded-xl border border-border/80 bg-card p-5 shadow-sm outline-none"
-            >
-              <h2 id="wave-result-title" className="text-sm font-medium text-muted-foreground">
-                {copy.resultTitle}
-              </h2>
-              <h3 className="mt-1 font-[family-name:var(--font-qaftr-display)] text-2xl font-bold text-foreground">
-                {fill(copy.status[result.status], { wave: digits(String(result.wave ?? '')) })}
-              </h3>
+        {result ? (
+          <section
+            ref={resultRef}
+            tabIndex={-1}
+            aria-labelledby="wave-result-title"
+            aria-live="polite"
+            data-tool-result=""
+            className="flex scroll-mt-20 flex-col gap-3 rounded-md border border-border bg-card p-4 outline-none"
+          >
+            <h2 id="wave-result-title" className="sr-only">
+              {copy.resultTitle}
+            </h2>
+            <h3 className="font-[family-name:var(--font-qaftr-display)] text-lg font-bold text-foreground">
+              {fill(copy.status[result.status], { wave: digits(String(result.wave ?? '')) })}
+            </h3>
 
-              {result.deadline && result.daysRemaining !== null ? (
-                <div
-                  className={cn(
-                    'mt-5 flex flex-wrap items-center gap-4 rounded-xl p-4',
-                    result.status === 'overdue' ? 'bg-destructive/10' : 'bg-[var(--qaftr-gold)]/10',
-                  )}
-                >
-                  <CalendarClockIcon className="size-8 shrink-0 text-primary" aria-hidden />
-                  <div className="min-w-0">
-                    <p className="text-sm text-muted-foreground">
-                      {copy.deadlineLabel}: <strong className="text-foreground">{formatSaDate(result.deadline, lang)}</strong>
-                    </p>
-                    {result.status === 'overdue' ? (
-                      <p className="mt-1 font-semibold text-destructive">
-                        {copy.daysOverdue(formatSaNumber(-result.daysRemaining, lang))}
-                      </p>
-                    ) : result.daysRemaining === 0 ? (
-                      <p className="mt-1 font-semibold text-foreground">{copy.deadlineToday}</p>
-                    ) : (
-                      <p className="mt-1 flex items-baseline gap-2">
-                        <span
-                          data-testid="wave-days"
-                          className="font-[family-name:var(--font-qaftr-display)] text-4xl font-bold tabular-nums text-[var(--qaftr-gold-ink)]"
-                        >
-                          {formatSaNumber(result.daysRemaining, lang)}
-                        </span>
-                        <span className="text-sm text-muted-foreground">
-                          {result.daysRemaining === 1 ? copy.daysLeftOne : copy.daysLeft}
-                        </span>
-                      </p>
-                    )}
-                  </div>
-                </div>
-              ) : null}
-
-              <div className="mt-4 flex flex-col gap-2 text-sm text-muted-foreground">
-                {result.triggeringYears.length ? (
-                  <p>
-                    {fill(copy.triggeringYears, {
-                      years: result.triggeringYears.map((y) => digits(String(y))).join(lang === 'ar' ? '، ' : ', '),
-                    })}
-                  </p>
-                ) : null}
-                {result.mayBeEarlierWave ? <p>{copy.earlierWave}</p> : null}
-                {result.status === 'overdue' ? <p>{copy.overdueBody}</p> : null}
-                {result.status === 'below-threshold' ? <p>{copy.belowBody}</p> : null}
-                {result.status === 'not-registered' ? <p>{copy.notRegisteredBody}</p> : null}
-                {result.status !== 'not-registered' ? (
-                  <p className="rounded-lg bg-muted/40 p-3 text-foreground/80">{copy.notifiedCaveat}</p>
-                ) : null}
-              </div>
-
-              {result.status === 'due' || result.status === 'overdue' ? (
-                <div className="mt-5">
-                  <h4 className="font-semibold text-foreground">{copy.nextStepsTitle}</h4>
-                  <ol className="mt-2 list-decimal space-y-1.5 ps-5 text-sm text-muted-foreground">
-                    {copy.nextSteps.map((step) => (
-                      <li key={step}>{step}</li>
-                    ))}
-                  </ol>
-                </div>
-              ) : null}
-
-              {reminder ? (
-                <section
-                  aria-labelledby="wave-reminder-title"
-                  data-testid="wave-reminder"
-                  className="mt-5 rounded-xl border border-border/80 bg-muted/20 p-4"
-                >
-                  <h4 id="wave-reminder-title" className="flex items-center gap-2 font-semibold text-foreground">
-                    <BellIcon className="size-4 text-[var(--qaftr-gold)]" aria-hidden />
-                    {copy.reminder.title}
-                  </h4>
-                  <p className="mt-1 text-sm text-muted-foreground">{copy.reminder.body}</p>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="h-auto max-w-full whitespace-normal py-2 text-start"
-                      onClick={downloadIcs}
-                    >
-                      <DownloadIcon className="size-4 shrink-0" aria-hidden />
-                      {copy.reminder.ics}
-                    </Button>
-                    <Button
-                      asChild
-                      variant="outline"
-                      size="sm"
-                      className="h-auto max-w-full whitespace-normal py-2 text-start"
-                    >
-                      <a
-                        href={reminder.googleUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="no-underline"
-                        onClick={() => trackReminder('wave_reminder_google')}
-                      >
-                        <CalendarPlusIcon className="size-4 shrink-0" aria-hidden />
-                        {copy.reminder.google}
-                      </a>
-                    </Button>
-                    <Button
-                      asChild
-                      variant="outline"
-                      size="sm"
-                      className="h-auto max-w-full whitespace-normal py-2 text-start"
-                    >
-                      <a
-                        href={reminder.whatsappUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="no-underline"
-                        onClick={() => trackReminder('wave_reminder_whatsapp')}
-                      >
-                        <MessageCircleIcon className="size-4 shrink-0" aria-hidden />
-                        {copy.reminder.whatsapp}
-                      </a>
-                    </Button>
-                  </div>
-                  <p className="mt-3 text-xs text-muted-foreground">{copy.reminder.privacy}</p>
-                  {signedIn ? null : (
-                    <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-border/60 pt-3 text-sm text-muted-foreground">
-                      <span>{copy.reminder.signupBody}</span>
-                      <button
-                        type="button"
-                        className="font-medium text-primary underline-offset-4 hover:underline"
-                        onClick={() => setSignupOpen(true)}
-                      >
-                        {copy.reminder.signupCta}
-                      </button>
-                    </p>
-                  )}
-                </section>
-              ) : null}
-
-              <Link
-                to="/guides/zatca-wave-25"
-                search={search}
-                className="mt-5 inline-flex items-center gap-1 text-sm font-medium text-primary"
+            {result.deadline && result.daysRemaining !== null ? (
+              <div
+                className={cn(
+                  'flex flex-wrap items-center gap-3 rounded-md px-3 py-2.5',
+                  result.status === 'overdue' ? 'bg-destructive/10' : 'bg-accent',
+                )}
               >
-                {copy.guideLink}
-                <ArrowUpRightIcon className="size-4 rtl:-scale-x-100" aria-hidden />
-              </Link>
-
-              <div className="mt-5 flex flex-col gap-3 rounded-xl bg-primary p-4 text-primary-foreground sm:flex-row sm:items-center">
-                <p className="flex-1 text-sm text-primary-foreground/90">{copy.resultCtaBody}</p>
-                <Button asChild variant="secondary" className="shrink-0">
-                  <Link
-                    to="/tools/fatora"
-                    search={search}
-                    className="no-underline"
-                    onClick={() =>
-                      track('cta_click', { cta: 'create_invoice', cta_location: 'wave_result' })
-                    }
-                  >
-                    {copy.resultCta}
-                  </Link>
-                </Button>
+                <CalendarClockIcon className="size-5 shrink-0 text-primary" aria-hidden />
+                <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-6">
+                  <p className="text-sm text-muted-foreground">
+                    {copy.deadlineLabel}: <strong className="text-foreground">{formatSaDate(result.deadline, lang)}</strong>
+                  </p>
+                  {result.status === 'overdue' ? (
+                    <p className="font-semibold text-destructive">
+                      {copy.daysOverdue(formatSaNumber(-result.daysRemaining, lang))}
+                    </p>
+                  ) : result.daysRemaining === 0 ? (
+                    <p className="font-semibold text-foreground">{copy.deadlineToday}</p>
+                  ) : (
+                    <p className="flex items-baseline gap-2">
+                      <span
+                        data-testid="wave-days"
+                        className="text-2xl font-bold tabular-nums text-primary"
+                      >
+                        {formatSaNumber(result.daysRemaining, lang)}
+                      </span>
+                      <span className="text-sm text-muted-foreground">
+                        {result.daysRemaining === 1 ? copy.daysLeftOne : copy.daysLeft}
+                      </span>
+                    </p>
+                  )}
+                </div>
               </div>
-            </section>
-          ) : (
-            <div className="flex min-h-40 flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border bg-card/60 p-6 text-center">
-              <CalendarClockIcon className="size-8 text-muted-foreground/70" aria-hidden />
-              <p className="text-sm text-muted-foreground">{copy.resultEmpty}</p>
-            </div>
-          )}
+            ) : null}
 
-          <div className="rounded-xl border border-dashed border-[var(--qaftr-gold)]/60 p-5 text-sm">
-            <p className="flex items-center gap-2 font-semibold text-foreground">
-              <BellIcon className="size-4" aria-hidden />
-              {copy.notifyTitle}
-            </p>
-            <p className="mt-1 text-muted-foreground">{copy.notifyBody}</p>
-            <Button asChild variant="outline" size="sm" className="mt-3 h-auto whitespace-normal py-2">
-              <a href={mailto} className="no-underline">
+            <div className="flex flex-col gap-1.5 text-[0.8125rem] text-muted-foreground">
+              {result.triggeringYears.length ? (
+                <p>
+                  {fill(copy.triggeringYears, {
+                    years: result.triggeringYears.map((y) => digits(String(y))).join(lang === 'ar' ? '، ' : ', '),
+                  })}
+                </p>
+              ) : null}
+              {result.mayBeEarlierWave ? <p>{copy.earlierWave}</p> : null}
+              {result.status === 'overdue' ? <p>{copy.overdueBody}</p> : null}
+              {result.status === 'below-threshold' ? <p>{copy.belowBody}</p> : null}
+              {result.status === 'not-registered' ? <p>{copy.notRegisteredBody}</p> : null}
+              {result.status !== 'not-registered' ? (
+                <p>{copy.notifiedCaveat}</p>
+              ) : null}
+            </div>
+
+            {result.status === 'due' || result.status === 'overdue' ? (
+              <div className="border-t border-border pt-3">
+                <h4 className="text-sm font-semibold text-foreground">{copy.nextStepsTitle}</h4>
+                <ol className="mt-1 list-decimal space-y-1 ps-5 text-[0.8125rem] text-muted-foreground">
+                  {copy.nextSteps.map((step) => (
+                    <li key={step}>{step}</li>
+                  ))}
+                </ol>
+              </div>
+            ) : null}
+
+            {reminder ? (
+              <section
+                aria-labelledby="wave-reminder-title"
+                data-testid="wave-reminder"
+                className="border-t border-border pt-3"
+              >
+                <h4 id="wave-reminder-title" className="text-sm font-semibold text-foreground">
+                  {copy.reminder.title}
+                </h4>
+                <p className="text-[0.8125rem] text-muted-foreground">{copy.reminder.body}</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-auto min-h-8 max-w-full whitespace-normal py-1.5 text-start"
+                    onClick={downloadIcs}
+                  >
+                    <DownloadIcon className="size-4 shrink-0" aria-hidden />
+                    {copy.reminder.ics}
+                  </Button>
+                  <Button
+                    asChild
+                    variant="outline"
+                    size="sm"
+                    className="h-auto min-h-8 max-w-full whitespace-normal py-1.5 text-start"
+                  >
+                    <a
+                      href={reminder.googleUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="no-underline"
+                      onClick={() => trackReminder('wave_reminder_google')}
+                    >
+                      <CalendarPlusIcon className="size-4 shrink-0" aria-hidden />
+                      {copy.reminder.google}
+                    </a>
+                  </Button>
+                  <Button
+                    asChild
+                    variant="outline"
+                    size="sm"
+                    className="h-auto min-h-8 max-w-full whitespace-normal py-1.5 text-start"
+                  >
+                    <a
+                      href={reminder.whatsappUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="no-underline"
+                      onClick={() => trackReminder('wave_reminder_whatsapp')}
+                    >
+                      <MessageCircleIcon className="size-4 shrink-0" aria-hidden />
+                      {copy.reminder.whatsapp}
+                    </a>
+                  </Button>
+                </div>
+                <p className="mt-2 text-xs text-muted-foreground">{copy.reminder.privacy}</p>
+                {signedIn ? null : (
+                  <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.8125rem] text-muted-foreground">
+                    <span>{copy.reminder.signupBody}</span>
+                    <button
+                      type="button"
+                      className="font-medium text-primary underline-offset-4 hover:underline"
+                      onClick={() => setSignupOpen(true)}
+                    >
+                      {copy.reminder.signupCta}
+                    </button>
+                  </p>
+                )}
+              </section>
+            ) : null}
+
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-3">
+              <Button asChild>
+                <Link
+                  to="/tools/fatora"
+                  search={search}
+                  onClick={() =>
+                    track('cta_click', { cta: 'create_invoice', cta_location: 'wave_result' })
+                  }
+                >
+                  {copy.resultCta}
+                </Link>
+              </Button>
+              <Link to="/guides/zatca-wave-25" search={search} className={cn(toolLink, 'text-[0.8125rem]')}>
+                {copy.guideLink}
+              </Link>
+              <p className="basis-full text-xs text-muted-foreground">{copy.resultCtaBody}</p>
+            </div>
+          </section>
+        ) : (
+          <ToolPanel title={copy.resultTitle} hideTitle result className="self-stretch">
+            <ResultEmpty>{copy.resultEmpty}</ResultEmpty>
+          </ToolPanel>
+        )}
+      </ToolColumns>
+      <ToolMore
+        lang={lang}
+        note={
+          <>
+            <p>
+              <span className="font-medium text-foreground">{copy.notifyTitle}.</span> {copy.notifyBody}{' '}
+              <a href={mailto} className={toolLink}>
                 {copy.notifyCta}
               </a>
-            </Button>
-          </div>
-
-          <p className="text-xs text-muted-foreground/80">{copy.disclaimer}</p>
-        </div>
-      </div>
+            </p>
+            <p className="mt-1">{copy.disclaimer}</p>
+          </>
+        }
+      />
       <AuthGateDialog
         lang={lang}
         open={signupOpen}

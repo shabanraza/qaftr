@@ -14,11 +14,11 @@ export function AeBreadcrumb({ lang, current }: AeBreadcrumbProps) {
 
   return (
     <nav aria-label={lang === 'ar' ? 'مسار التنقل' : 'Breadcrumb'}>
-      <p className="mb-2 text-xs font-semibold text-muted-foreground">
+      <p className="truncate text-xs text-muted-foreground">
         <Link
           to="/"
           search={search}
-          className="text-primary no-underline hover:underline"
+          className="!text-primary hover:!underline"
         >
           {copy.brand}
         </Link>{' '}
@@ -26,7 +26,7 @@ export function AeBreadcrumb({ lang, current }: AeBreadcrumbProps) {
         <Link
           to="/ae"
           search={search}
-          className="text-primary no-underline hover:underline"
+          className="!text-primary hover:!underline"
         >
           {copy.regionLabel}
         </Link>{' '}

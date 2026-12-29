@@ -160,14 +160,14 @@ export function UaeInvoiceGenerator({ lang }: UaeInvoiceGeneratorProps) {
         />
         {!full ? <p className="text-xs text-muted-foreground">{copy.simplifiedRule}</p> : null}
         <FieldRow cols={3}>
-          <TextField id="ae-inv-number" label={copy.invoiceNumber} hint={copy.invoiceNumberHint} value={draft.invoiceNumber} onChange={(invoiceNumber) => update({ invoiceNumber })} ltr />
+          <TextField id="ae-inv-number" label={copy.invoiceNumber} value={draft.invoiceNumber} onChange={(invoiceNumber) => update({ invoiceNumber })} ltr />
           <TextField id="ae-inv-issue-date" label={copy.issueDate} type="date" value={draft.issueDate} onChange={(issueDate) => update({ issueDate })} ltr />
           <TextField id="ae-inv-supply-date" label={copy.supplyDate} hint={supplyDateAfterIssue ? copy.supplyDateAfterIssue : undefined} type="date" value={draft.supplyDate} onChange={(supplyDate) => update({ supplyDate })} ltr />
         </FieldRow>
       </Section>
 
       <Section legend={copy.supplierTitle}>
-        <FieldRow cols="party">
+        <FieldRow cols={3}>
           <TextField id="ae-inv-supplier-name" label={copy.name} value={draft.supplier.name} onChange={(name) => updateSupplier({ name })} />
           <TextField id="ae-inv-supplier-trn" label={copy.trn} hint={copy.trnHint} value={draft.supplier.trn} onChange={(trn) => updateSupplier({ trn })} ltr inputMode="numeric" />
           <TextField id="ae-inv-supplier-address" label={copy.address} value={draft.supplier.address} onChange={(address) => updateSupplier({ address })} multiline />
@@ -175,7 +175,7 @@ export function UaeInvoiceGenerator({ lang }: UaeInvoiceGeneratorProps) {
       </Section>
 
       <Section legend={copy.recipientTitle} hint={full ? undefined : copy.recipientOptional}>
-        <FieldRow cols={recipientTrn ? 'party' : 2}>
+        <FieldRow cols={recipientTrn ? 3 : 2}>
           <TextField id="ae-inv-recipient-name" label={copy.name} value={draft.recipient.name} onChange={(name) => updateRecipient({ name })} />
           {recipientTrn ? (
             <TextField id="ae-inv-recipient-trn" label={copy.trn} hint={copy.trnHint} value={draft.recipient.trn} onChange={(trn) => updateRecipient({ trn })} ltr inputMode="numeric" />
@@ -202,7 +202,7 @@ export function UaeInvoiceGenerator({ lang }: UaeInvoiceGeneratorProps) {
           { label: copy.qty, width: '3.25rem' },
           { label: copy.unitPrice, width: '5.5rem' },
           { label: copy.discount, width: '4.5rem' },
-          { label: copy.vatCategory, width: '7rem' },
+          { label: copy.vatCategory, width: '8rem' },
         ]}
         addLabel={copy.addLine}
         onAdd={draft.lines.length < 50 ? () => setDraft((d) => ({ ...d, lines: [...d.lines, createEmptyLine()] })) : undefined}

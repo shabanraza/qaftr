@@ -4,6 +4,7 @@ import { Link } from '@tanstack/react-router'
 import { ArrowUpRightIcon } from 'lucide-react'
 import { MAX_VAT_AMOUNT, UAE_VAT_RATE, calculateVat } from '@zatca/shared'
 import type { VatCalculationMode } from '@zatca/shared'
+import { langDir } from '#/lib/marketing/lang'
 import type { MarketingLang } from '#/lib/marketing/lang'
 import { getAeCopy } from '#/lib/ae/copy'
 import { formatAed, langSearch, parseAmountInput } from '#/lib/ae/format'
@@ -57,6 +58,7 @@ export function UaeVatCalculatorTool({ lang }: UaeVatCalculatorToolProps) {
           <Field>
             <FieldLabel>{copy.modeLabel}</FieldLabel>
             <ToggleGroup
+              dir={langDir(lang)}
               type="single"
               variant="outline"
               value={mode}

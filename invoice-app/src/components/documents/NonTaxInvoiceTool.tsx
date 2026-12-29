@@ -78,7 +78,7 @@ export function NonTaxInvoiceTool({ lang }: { lang: MarketingLang }) {
         </FieldRow>
       </Section>
       <Section legend={copy.sellerTitle}>
-        <FieldRow cols="party">
+        <FieldRow cols={3}>
           <TextField
             id="nt-seller-name"
             label={copy.sellerName}

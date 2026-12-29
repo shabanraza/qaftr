@@ -178,6 +178,7 @@ const aeCopyAr = {
     submit: 'اعرض موعد الإلزام',
     reset: 'ابدأ من جديد',
     resultTitle: 'نتيجتك',
+    resultEmpty: 'أجب عن الأسئلة لعرض نتيجتك.',
     phases: {
       'large-business': 'المرحلة الأولى — شركات إيراداتها 50 مليون درهم فأكثر',
       'other-business': 'المرحلة الثانية — باقي الشركات',
@@ -485,6 +486,7 @@ const aeCopyEn: AeCopy = {
     submit: 'Show my deadline',
     reset: 'Start over',
     resultTitle: 'Your result',
+    resultEmpty: 'Answer the questions to see your result.',
     phases: {
       'large-business': 'Phase 1 — businesses with revenue of AED 50M or more',
       'other-business': 'Phase 2 — all other businesses',

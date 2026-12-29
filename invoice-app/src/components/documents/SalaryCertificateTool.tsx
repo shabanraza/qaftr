@@ -60,20 +60,6 @@ export function SalaryCertificateTool({ lang }: { lang: MarketingLang }) {
 
   const form = (
     <>
-      <Section legend={copy.companyTitle}>
-        <FieldRow cols={3}>
-          <TextField id="sc-company" label={copy.companyName} value={draft.companyName} onChange={(companyName) => update({ companyName })} />
-          <TextField id="sc-address" label={copy.companyAddress} hint={copy.companyAddressHint} value={draft.companyAddress} onChange={(companyAddress) => update({ companyAddress })} />
-          <TextField id="sc-cr" label={copy.crNumber} hint={copy.crHint} value={draft.crNumber} onChange={(crNumber) => update({ crNumber })} ltr inputMode="numeric" />
-        </FieldRow>
-      </Section>
-      <Section legend={copy.letterTitle}>
-        <FieldRow cols={3}>
-          <TextField id="sc-reference" label={copy.reference} hint={copy.referenceHint} value={draft.reference} onChange={(reference) => update({ reference })} ltr />
-          <TextField id="sc-date" label={copy.date} type="date" value={draft.date} onChange={(date) => update({ date })} ltr />
-          <TextField id="sc-to" label={copy.addressedTo} hint={copy.addressedToHint} value={draft.addressedTo} onChange={(addressedTo) => update({ addressedTo })} />
-        </FieldRow>
-      </Section>
       <Section legend={copy.employeeTitle}>
         <FieldRow cols={3}>
           <TextField id="sc-employee" label={copy.employeeName} value={draft.employeeName} onChange={(employeeName) => update({ employeeName })} />
@@ -89,6 +75,20 @@ export function SalaryCertificateTool({ lang }: { lang: MarketingLang }) {
           <TextField id="sc-housing" label={copy.housingAllowance} value={draft.housingAllowance} onChange={(housingAllowance) => update({ housingAllowance })} ltr inputMode="decimal" />
           <TextField id="sc-transport" label={copy.transportAllowance} value={draft.transportAllowance} onChange={(transportAllowance) => update({ transportAllowance })} ltr inputMode="decimal" />
           <TextField id="sc-other" label={copy.otherAllowances} value={draft.otherAllowances} onChange={(otherAllowances) => update({ otherAllowances })} ltr inputMode="decimal" />
+        </FieldRow>
+      </Section>
+      <Section legend={copy.companyTitle}>
+        <FieldRow cols={3}>
+          <TextField id="sc-company" label={copy.companyName} value={draft.companyName} onChange={(companyName) => update({ companyName })} />
+          <TextField id="sc-address" label={copy.companyAddress} hint={copy.companyAddressHint} value={draft.companyAddress} onChange={(companyAddress) => update({ companyAddress })} />
+          <TextField id="sc-cr" label={copy.crNumber} hint={copy.crHint} value={draft.crNumber} onChange={(crNumber) => update({ crNumber })} ltr inputMode="numeric" />
+        </FieldRow>
+      </Section>
+      <Section legend={copy.letterTitle}>
+        <FieldRow cols={3}>
+          <TextField id="sc-reference" label={copy.reference} hint={copy.referenceHint} value={draft.reference} onChange={(reference) => update({ reference })} ltr />
+          <TextField id="sc-date" label={copy.date} type="date" value={draft.date} onChange={(date) => update({ date })} ltr />
+          <TextField id="sc-to" label={copy.addressedTo} hint={copy.addressedToHint} value={draft.addressedTo} onChange={(addressedTo) => update({ addressedTo })} />
         </FieldRow>
       </Section>
       <Section legend={copy.signatoryTitle} hint={copy.signatoryHint}>

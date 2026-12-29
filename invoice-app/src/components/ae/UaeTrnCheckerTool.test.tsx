@@ -88,10 +88,10 @@ describe('UaeTrnCheckerTool', () => {
     expect(status()).toBe('Valid format')
   })
 
-  it('localises the badge in Arabic and mirrors the arrow icon in RTL', async () => {
+  it('has no English badge in Arabic and links the related UAE tools', async () => {
     await setup('ar')
     expect(document.body.textContent).not.toMatch(/UAE · TRN/)
-    const icon = document.querySelector('a svg.lucide-arrow-up-right')
-    expect(icon?.getAttribute('class')).toContain('rtl:-scale-x-100')
+    const hrefs = screen.getAllByRole('link').map((a) => a.getAttribute('href'))
+    expect(hrefs).toEqual(expect.arrayContaining(['/ae/tools/vat-calculator', '/ae/tools/e-invoicing-readiness']))
   })
 })

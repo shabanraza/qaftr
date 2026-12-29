@@ -7,6 +7,7 @@ import {
   servicePeriodBetween,
 } from "@zatca/shared";
 import type { EndOfServiceReason, ServicePeriod } from "@zatca/shared";
+import { langDir } from "#/lib/marketing/lang";
 import type { MarketingLang } from "#/lib/marketing/lang";
 import { useTrackToolResult } from "#/lib/analytics/use-track-result";
 import { formatToolMoney } from "#/lib/tools/copy";
@@ -84,6 +85,7 @@ export function EndOfServiceCalculatorTool({ lang }: EndOfServiceCalculatorToolP
           <Field>
             <FieldLabel>{copy.periodModeLabel}</FieldLabel>
             <ToggleGroup
+              dir={langDir(lang)}
               type="single"
               variant="outline"
               value={mode}

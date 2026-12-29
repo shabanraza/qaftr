@@ -27,7 +27,6 @@ const ar = {
   recipientRegistered: 'العميل مسجّل في ضريبة القيمة المضافة',
   detailsTitle: 'رقم الفاتورة والتواريخ',
   invoiceNumber: 'رقم الفاتورة',
-  invoiceNumberHint: 'رقم تسلسلي، مثل INV-0001.',
   issueDate: 'تاريخ الفاتورة',
   supplyDate: 'تاريخ التوريد (إن اختلف)',
   supplyDateAfterIssue:
@@ -162,7 +161,6 @@ const en: AeInvoiceCopy = {
   recipientRegistered: 'Customer is VAT-registered',
   detailsTitle: 'Number and dates',
   invoiceNumber: 'Invoice number',
-  invoiceNumberHint: 'Sequential, e.g. INV-0001.',
   issueDate: 'Invoice date',
   supplyDate: 'Date of supply (if different)',
   supplyDateAfterIssue:

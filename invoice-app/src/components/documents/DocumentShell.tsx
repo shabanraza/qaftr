@@ -123,7 +123,7 @@ export function PartyFields({
 }) {
   return (
     <Section legend={legend}>
-      <FieldRow cols="party">
+      <FieldRow cols={3}>
         <TextField id={`${idPrefix}-name`} label={nameLabel} value={value.name} onChange={(name) => onChange({ name })} />
         <TextField id={`${idPrefix}-vat`} label={vatLabel} hint={vatHint} value={value.vatNumber} onChange={(vatNumber) => onChange({ vatNumber })} ltr inputMode="numeric" />
         <TextField id={`${idPrefix}-address`} label={addressLabel} value={value.address} onChange={(address) => onChange({ address })} multiline />

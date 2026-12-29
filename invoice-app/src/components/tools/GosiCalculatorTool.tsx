@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { MAX_GOSI_AMOUNT, calculateGosi, parseLocaleDecimal } from "@zatca/shared";
 import type { GosiNationality, GosiScheme } from "@zatca/shared";
+import { langDir } from "#/lib/marketing/lang";
 import type { MarketingLang } from "#/lib/marketing/lang";
 import { useTrackToolResult } from "#/lib/analytics/use-track-result";
 import { todayInSaudi } from "#/lib/sa/format";
@@ -114,6 +115,7 @@ export function GosiCalculatorTool({ lang, today }: GosiCalculatorToolProps) {
           <Field>
             <FieldLabel>{copy.nationalityLabel}</FieldLabel>
             <ToggleGroup
+              dir={langDir(lang)}
               type="single"
               variant="outline"
               value={nationality}
@@ -135,6 +137,7 @@ export function GosiCalculatorTool({ lang, today }: GosiCalculatorToolProps) {
             <Field>
               <FieldLabel>{copy.schemeLabel}</FieldLabel>
               <ToggleGroup
+                dir={langDir(lang)}
                 type="single"
                 variant="outline"
                 value={scheme}

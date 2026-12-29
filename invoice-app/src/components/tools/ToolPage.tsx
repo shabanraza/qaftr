@@ -37,7 +37,7 @@ export function ToolPage({
         <header className="qaftr-wrap pt-3 pb-3">
           {breadcrumb}
           <h1 className="qaftr-tool-title">{title}</h1>
-          <p className="mt-0.5 max-w-[120ch] text-sm leading-relaxed text-muted-foreground">{subtitle}</p>
+          <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">{subtitle}</p>
         </header>
         {children}
         {faq?.length && faqTitle ? <ToolFaqSection title={faqTitle} items={faq} wide /> : null}

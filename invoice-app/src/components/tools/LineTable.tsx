@@ -27,12 +27,12 @@ export function LineTable({
 }) {
   const template = [...columns.map((c) => c.width), '1.75rem'].join(' ')
   return (
-    <section id={id} className="flex min-w-0 flex-col gap-2 px-4 py-3" style={{ '--line-cols': template } as CSSProperties}>
+    <section id={id} className="flex min-w-0 flex-col gap-2 px-4 py-2.5" style={{ '--line-cols': template } as CSSProperties}>
       <h3 className="text-[0.8125rem] font-semibold text-foreground">{title}</h3>
       <div className="rounded-md border border-border">
         <div
           aria-hidden
-          className="hidden gap-2 rounded-t-md border-b border-border bg-muted/50 px-2 py-1.5 text-xs font-medium text-muted-foreground @lg:grid @lg:[grid-template-columns:var(--line-cols)]"
+          className="hidden gap-2 rounded-t-md border-b border-border bg-muted/50 px-2 py-1.5 text-xs font-medium text-muted-foreground @xl:grid @xl:[grid-template-columns:var(--line-cols)]"
         >
           {columns.map((c) => (
             <span key={c.label} className="min-w-0 self-end leading-tight">
@@ -66,7 +66,7 @@ export function LineRow({
   children: ReactNode
 }) {
   return (
-    <fieldset className="relative grid min-w-0 grid-cols-2 items-start gap-2 p-3 @lg:px-2 @lg:py-1.5 @lg:[grid-template-columns:var(--line-cols)]">
+    <fieldset className="relative grid min-w-0 grid-cols-2 items-start gap-2 p-3 @xl:px-2 @xl:py-1.5 @xl:[grid-template-columns:var(--line-cols)]">
       <legend className="sr-only">{label}</legend>
       {children}
       {onRemove ? (
@@ -74,7 +74,7 @@ export function LineRow({
           type="button"
           variant="ghost"
           size="icon-sm"
-          className="absolute end-1.5 top-1 text-muted-foreground hover:text-destructive @lg:static @lg:mt-0.5 @lg:size-7"
+          className="absolute end-1.5 top-1 text-muted-foreground hover:text-destructive @xl:static @xl:mt-0.5 @xl:size-7"
           aria-label={removeLabel}
           onClick={onRemove}
         >
@@ -99,8 +99,8 @@ export function LineCell({
   children: ReactNode
 }) {
   return (
-    <div className={cn('flex min-w-0 flex-col gap-1', wide && 'col-span-2 @lg:col-span-1')}>
-      <label htmlFor={id} className="pe-8 text-xs text-muted-foreground @lg:sr-only">
+    <div className={cn('flex min-w-0 flex-col gap-1 self-end @xl:self-start', wide && 'col-span-2 @xl:col-span-1')}>
+      <label htmlFor={id} className="pe-8 text-xs text-muted-foreground @xl:sr-only">
         {label}
       </label>
       {children}

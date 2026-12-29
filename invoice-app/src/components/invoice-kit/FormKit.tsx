@@ -74,7 +74,7 @@ export function Section({
   children: ReactNode
 }) {
   return (
-    <fieldset className="flex min-w-0 flex-col gap-2.5 px-4 py-3">
+    <fieldset className="flex min-w-0 flex-col gap-2 px-4 py-2.5">
       <legend className={hideLegend ? 'sr-only' : 'float-start text-[0.8125rem] font-semibold text-foreground'}>
         {legend}
         {hint ? <span className="ms-2 text-xs font-normal text-muted-foreground">{hint}</span> : null}

@@ -67,7 +67,6 @@ type ToolsCopy = {
     modeLabel: string;
     modeExclusive: string;
     modeInclusive: string;
-    rateNote: string;
     /** Badge above the calculator. */
     rateChip: string;
     resultsTitle: string;
@@ -199,7 +198,6 @@ const toolsCopyAr: ToolsCopy = {
     modeLabel: "طريقة الحساب",
     modeExclusive: "غير شامل الضريبة",
     modeInclusive: "شامل الضريبة",
-    rateNote: "النسبة الأساسية لضريبة القيمة المضافة في السعودية ١٥٪.",
     rateChip: "ضريبة ١٥٪",
     resultsTitle: "النتيجة",
     subtotal: "المبلغ غير شامل الضريبة",
@@ -350,7 +348,6 @@ const toolsCopyEn: ToolsCopy = {
     modeLabel: "Calculation mode",
     modeExclusive: "VAT exclusive",
     modeInclusive: "VAT inclusive",
-    rateNote: "Saudi Arabia standard VAT rate: 15%",
     rateChip: "15% VAT",
     resultsTitle: "Result",
     subtotal: "Subtotal (excl. VAT)",

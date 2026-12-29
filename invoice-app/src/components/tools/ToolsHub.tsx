@@ -19,6 +19,7 @@ import type { LucideIcon } from "lucide-react";
 import { AE_PAGE_PATHS } from "#/lib/ae/pages";
 import { getAeCopy } from "#/lib/ae/copy";
 import type { MarketingLang } from "#/lib/marketing/lang";
+import { toArabicIndic } from "#/lib/sa/format";
 import { getToolsCopy, TOOL_DEFINITIONS } from "#/lib/tools/copy";
 import type { ToolGroup, ToolId } from "#/lib/tools/copy";
 import { cn } from "#/lib/utils";
@@ -52,6 +53,8 @@ const AE_TOOLS = [
 export function ToolsHub({ lang }: { lang: MarketingLang }) {
   const copy = getToolsCopy(lang);
   const ae = getAeCopy(lang);
+  // The Saudi site writes Arabic-Indic digits; the UAE names use Latin ones.
+  const digits = (text: string) => (lang === "ar" ? toArabicIndic(text) : text);
   const search = lang === "en" ? { lang: "en" as const } : {};
 
   return (
@@ -84,7 +87,7 @@ export function ToolsHub({ lang }: { lang: MarketingLang }) {
       >
         <ul className="grid divide-border max-sm:divide-y sm:grid-cols-2 lg:grid-cols-4">
           {AE_TOOLS.map(([id, icon]) => (
-            <ToolRow key={id} href={AE_PAGE_PATHS[id]} search={search} icon={icon} title={ae.pageNames[id]} />
+            <ToolRow key={id} href={AE_PAGE_PATHS[id]} search={search} icon={icon} title={digits(ae.pageNames[id])} />
           ))}
         </ul>
       </Group>

@@ -13,7 +13,7 @@ export const toolLink = 'font-medium !text-primary !underline underline-offset-4
 
 /** One option of a segmented choice (a Label around a hidden radio). */
 export const choiceClass =
-  'flex min-h-9 min-w-0 cursor-pointer items-center justify-center rounded-md border border-border bg-card px-2.5 py-1.5 text-center text-[0.8125rem] font-medium leading-tight transition-colors hover:border-primary/50 has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary has-[[data-state=checked]]:text-primary-foreground has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2'
+  'flex min-h-9 min-w-0 cursor-pointer items-center justify-center rounded-md border border-border bg-card px-2.5 py-1.5 text-center text-[0.8125rem] font-medium leading-tight transition-colors hover:border-primary/50 has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-accent has-[[data-state=checked]]:text-primary has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2'
 
 export function ToolColumns({ children, stretch = false }: { children: ReactNode; /** Same height panels (short calculators). */ stretch?: boolean }) {
   return (
@@ -129,7 +129,7 @@ export function ToolActions({
     >
       <h2 className="sr-only">{title}</h2>
       <dl aria-live="polite" className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-        <div>
+        <div className="max-sm:basis-full">
           <dt className="text-xs font-medium text-muted-foreground">{total.label}</dt>
           <dd
             data-testid={total.testId}
@@ -181,7 +181,6 @@ const COLS = {
   2: '@lg:grid-cols-2',
   3: '@lg:grid-cols-3',
   4: '@lg:grid-cols-4',
-  party: '@lg:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)_minmax(0,1.2fr)]',
 } as const
 
 /** A row of fields inside ToolForm. `pairs`: two short fields share a row on phones. */
