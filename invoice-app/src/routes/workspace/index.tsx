@@ -4,13 +4,12 @@ import { z } from 'zod'
 import { ExpiredLinkNotice } from '#/components/workspace/ExpiredLinkNotice'
 import { useTRPC } from '#/integrations/trpc/react'
 import { MoneyDeskDashboard } from '#/components/workspace/MoneyDeskDashboard'
-import { WorkspaceShell } from '#/components/workspace/WorkspaceShell'
+import { NewMenu, WorkspaceShell } from '#/components/workspace/WorkspaceShell'
 import { marketingSearchSchema, resolveLang } from '#/lib/marketing/lang'
 import { Skeleton } from '#/components/ui/skeleton'
 import {
   Empty,
   EmptyContent,
-  EmptyDescription,
   EmptyHeader,
   EmptyTitle,
 } from '#/components/ui/empty'
@@ -52,14 +51,10 @@ function WorkspacePageIndex() {
     lang === 'ar'
       ? {
           emptyTitle: 'ابدأ بأول فاتورة محفوظة',
-          emptyBody:
-            'بمجرد حفظ أول فاتورة ستظهر هنا لوحة المتابعة، والتحصيل، والعملاء المحفوظين.',
           emptyCta: 'أنشئ فاتورة الآن',
         }
       : {
           emptyTitle: 'Start with your first saved invoice',
-          emptyBody:
-            'Once you save your first invoice, this workspace will show collections, follow-ups, and saved customers.',
           emptyCta: 'Create an invoice',
         }
 
@@ -67,7 +62,7 @@ function WorkspacePageIndex() {
     <>
       {error ? <ExpiredLinkNotice lang={lang} /> : null}
       {isLoading ? (
-        <WorkspaceShell lang={lang} active="overview" title={lang === 'ar' ? 'نظرة عامة' : 'Overview'}>
+        <WorkspaceShell lang={lang} active="overview" title={lang === 'ar' ? 'الرئيسية' : 'Home'} actions={<NewMenu lang={lang} />}>
           <div className="space-y-0">
             <div className="grid gap-0 md:grid-cols-2 xl:grid-cols-4">
               <Skeleton className="h-28 w-full rounded-none" />
@@ -97,11 +92,10 @@ function WorkspacePageIndex() {
           clientCount={clients.length}
         />
       ) : (
-        <WorkspaceShell lang={lang} active="overview" title={lang === 'ar' ? 'نظرة عامة' : 'Overview'}>
+        <WorkspaceShell lang={lang} active="overview" title={lang === 'ar' ? 'الرئيسية' : 'Home'} actions={<NewMenu lang={lang} />}>
           <Empty className="mx-auto my-10 max-w-3xl border-border bg-card/80">
             <EmptyHeader>
               <EmptyTitle>{copy.emptyTitle}</EmptyTitle>
-              <EmptyDescription>{copy.emptyBody}</EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
               <Button asChild>

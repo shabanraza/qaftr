@@ -6,6 +6,7 @@ import { Field, FieldError, FieldLabel } from '#/components/ui/field'
 import { Input } from '#/components/ui/input'
 import { formatMoney } from '#/lib/instant-invoice/copy'
 import type { MarketingLang } from '#/lib/marketing/lang'
+import { amountChars, isAmount } from '#/lib/workspace/number-input'
 import { cn } from '#/lib/utils'
 
 export interface NoteLine {
@@ -72,7 +73,7 @@ const blank = (): NoteLine => ({ description: '', qty: '1', unitPrice: '' })
 /** Stored decimals come back as "2.000"; show them as typed ("2"). */
 const tidy = (v: string) => (Number.isFinite(Number(v)) && v.trim() !== '' ? String(Number(v)) : v)
 const prefill = (ls: NoteLine[]) => ls.map((l) => ({ ...l, qty: tidy(l.qty), unitPrice: tidy(l.unitPrice) }))
-const positive = (v: string) => Number(v.replace(',', '.')) > 0
+const positive = (v: string) => isAmount(v, { aboveZero: true })
 
 function Choice({ name, checked, label, sub, onChange }: { name: string; checked: boolean; label: string; sub?: string; onChange: () => void }) {
   return (
@@ -168,13 +169,13 @@ export function ZatcaNoteForm({
                 <FieldLabel htmlFor={`note-qty-${i}`} className={cn(i > 0 && 'sr-only')}>
                   {t.qty}
                 </FieldLabel>
-                <Input id={`note-qty-${i}`} dir="ltr" inputMode="decimal" value={line.qty} onChange={(e) => update(i, { qty: e.target.value })} />
+                <Input id={`note-qty-${i}`} dir="ltr" inputMode="decimal" value={line.qty} onChange={(e) => update(i, { qty: amountChars(e.target.value) })} />
               </Field>
               <Field>
                 <FieldLabel htmlFor={`note-price-${i}`} className={cn(i > 0 && 'sr-only')}>
                   {t.unitPrice}
                 </FieldLabel>
-                <Input id={`note-price-${i}`} dir="ltr" inputMode="decimal" value={line.unitPrice} onChange={(e) => update(i, { unitPrice: e.target.value })} />
+                <Input id={`note-price-${i}`} dir="ltr" inputMode="decimal" value={line.unitPrice} onChange={(e) => update(i, { unitPrice: amountChars(e.target.value) })} />
               </Field>
               <Button
                 type="button"

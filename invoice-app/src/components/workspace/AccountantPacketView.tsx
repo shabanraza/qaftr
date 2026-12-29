@@ -4,7 +4,7 @@ import { Briefcase, Download } from 'lucide-react'
 import { documentNumber } from '#/lib/zatca/document-kind'
 import { csvAmounts, documentBadge, groupByMonth, overallTotals as computeOverallTotals } from '#/lib/workspace/money-totals'
 import { formatMoney } from '#/lib/instant-invoice/copy'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '#/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
 import { Button } from '#/components/ui/button'
 import { Skeleton } from '#/components/ui/skeleton'
 import type { MarketingLang } from '#/lib/marketing/lang'
@@ -70,7 +70,6 @@ export function AccountantPacketView({ lang, invoices, isLoading, filePrefix = '
         salesCount: 'عدد المبيعات',
         totalVat: 'إجمالي ضريبة المبيعات',
         totalSales: 'إجمالي المبيعات (شامل الضريبة)',
-        monthsTitle: 'التقارير الشهرية',
         month: 'الشهر',
         count: 'الفواتير',
         subtotal: 'الإجمالي قبل الضريبة',
@@ -79,14 +78,11 @@ export function AccountantPacketView({ lang, invoices, isLoading, filePrefix = '
         actions: 'تصدير البيانات',
         exportCsv: 'تصدير CSV',
         empty: 'لا توجد فواتير بعد.',
-        emptyHint: 'قم بإنشاء وحفظ فواتير مبيعات أولاً لتظهر التقارير والضريبة هنا.',
-        hint: 'كافة المبالغ بالريال السعودي (SAR) وتشمل ضريبة القيمة المضافة بنسبة 15% طبقاً للهيئة العامة للزكاة والضريبة والجمارك.',
       }
     : {
         salesCount: 'Sales Count',
         totalVat: 'Total VAT Collected',
         totalSales: 'Total Sales (incl. VAT)',
-        monthsTitle: 'Monthly Statements',
         month: 'Month',
         count: 'Invoices',
         subtotal: 'Subtotal (excl. VAT)',
@@ -95,8 +91,6 @@ export function AccountantPacketView({ lang, invoices, isLoading, filePrefix = '
         actions: 'Export',
         exportCsv: 'Export CSV',
         empty: 'No invoices found.',
-        emptyHint: 'Create and save some sales invoices first to generate accountant packets.',
-        hint: 'All amounts are in Saudi Riyals (SAR) and reflect the 15% VAT rate in accordance with ZATCA regulations.',
       }
 
   if (isLoading) {
@@ -115,7 +109,6 @@ export function AccountantPacketView({ lang, invoices, isLoading, filePrefix = '
           <CardHeader className="flex flex-col items-center">
             <Briefcase className="mb-3 size-10 text-muted-foreground" />
             <CardTitle className="text-sm font-semibold">{copy.empty}</CardTitle>
-            <CardDescription>{copy.emptyHint}</CardDescription>
           </CardHeader>
         </Card>
       </div>
@@ -147,11 +140,8 @@ export function AccountantPacketView({ lang, invoices, isLoading, filePrefix = '
       </div>
 
       {/* Monthly Breakdown Table */}
-      <Card className="border-border/60 shadow-none">
-        <CardHeader className="p-5 pb-0">
-          <CardTitle className="text-sm font-semibold text-foreground">{copy.monthsTitle}</CardTitle>
-        </CardHeader>
-        <CardContent className="p-0 pt-4">
+      <Card className="overflow-hidden border-border/60 py-0 shadow-none">
+        <CardContent className="p-0">
           <div className="relative overflow-x-auto">
             <table className="w-full min-w-[800px] text-sm">
               <thead className="border-b border-border bg-background/50 text-xs font-medium text-muted-foreground">
@@ -194,7 +184,6 @@ export function AccountantPacketView({ lang, invoices, isLoading, filePrefix = '
         </CardContent>
       </Card>
 
-      <p className="rounded-md border border-border/60 bg-muted/10 p-3 text-xs leading-relaxed text-muted-foreground">{copy.hint}</p>
     </div>
   )
 }

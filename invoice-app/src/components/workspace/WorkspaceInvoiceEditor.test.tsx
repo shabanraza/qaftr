@@ -31,7 +31,7 @@ const b2b: EditorClient = {
 function setup(overrides: Partial<React.ComponentProps<typeof WorkspaceInvoiceEditor>> = {}) {
   const onSave = vi.fn(async () => undefined)
   render(
-    <WorkspaceInvoiceEditor lang="en" business={business} clients={[b2b]} nextSeq={4} zatcaConnected={false} onSave={onSave} {...overrides} />,
+    <WorkspaceInvoiceEditor lang="en" business={business} clients={[b2b]} nextSeq={4} zatcaConnected={false} onSave={onSave} onSaveCustomer={vi.fn(async () => 'c1')} {...overrides} />,
   )
   return { onSave }
 }
@@ -44,11 +44,12 @@ function fillFirstLine() {
 describe('WorkspaceInvoiceEditor', () => {
   beforeEach(() => sessionStorage.clear())
 
-  it('keeps the typed items when you leave to add a customer and come back with them', () => {
+  it('keeps the typed items and customer when you leave the page and come back', () => {
     setup()
     fillFirstLine()
+    fireEvent.change(screen.getByLabelText('Customer'), { target: { value: 'c1' } })
     cleanup()
-    setup({ initialClientId: 'c1' })
+    setup()
     expect((screen.getByLabelText('Description 1') as HTMLInputElement).value).toBe('Design')
     expect((screen.getByLabelText('Price 1') as HTMLInputElement).value).toBe('1000')
     expect((screen.getByLabelText('Customer') as HTMLSelectElement).value).toBe('c1')
@@ -73,20 +74,6 @@ describe('WorkspaceInvoiceEditor', () => {
     expect((screen.getByLabelText('Description 1') as HTMLInputElement).value).toBe('')
   })
 
-  it('reports a customer change, so a refresh does not bring back the one from the link', () => {
-    const onCustomerChange = vi.fn()
-    setup({ initialClientId: 'c1', onCustomerChange })
-    fireEvent.change(screen.getByLabelText('Customer'), { target: { value: '' } })
-    expect(onCustomerChange).toHaveBeenCalledOnce()
-  })
-
-  it('labels the quantity and price boxes', () => {
-    setup()
-    const row = screen.getByLabelText('Qty 1').closest('li')!
-    expect(within(row).getByText('Qty')).toBeTruthy()
-    expect(within(row).getByText('Price')).toBeTruthy()
-  })
-
   it('starts as a cash sale (simplified) with the seller from the business profile', () => {
     setup()
     expect(screen.getByText('Qaftr Est.')).toBeTruthy()
@@ -94,14 +81,11 @@ describe('WorkspaceInvoiceEditor', () => {
     expect(screen.queryByText('Trade name')).toBeNull()
   })
 
-  it('explains that the default is a walk-in sale and how to pick or add a customer', () => {
+  it('starts as a walk-in sale, without instructions under the field', () => {
     setup()
     const select = screen.getByLabelText('Customer') as HTMLSelectElement
     expect(select.options[select.selectedIndex]!.text).toBe('Walk-in sale (no customer)')
-    const hint = screen.getByTestId('customer-hint')
-    expect(hint.textContent).toMatch(/choose a saved customer/i)
-    expect(hint.textContent).toMatch(/\+/)
-    expect(select.getAttribute('aria-describedby')).toBe(hint.id)
+    expect(screen.queryByText(/choose a saved customer/i)).toBeNull()
   })
 
   it('uses business-style example placeholders in the item rows and notes', () => {
@@ -132,6 +116,44 @@ describe('WorkspaceInvoiceEditor', () => {
     fillFirstLine()
     fireEvent.keyDown(screen.getByLabelText('Price 1'), { key: 'Enter' })
     expect(screen.getByLabelText('Description 2')).toBeTruthy()
+  })
+
+  it('shows item amounts before VAT, so they add up to the subtotal to the halala', () => {
+    setup()
+    fillFirstLine()
+    const row = within(screen.getByLabelText('Price 1').closest('li')!)
+    expect(row.getByTestId('line-total').textContent).toMatch(/1,000\.00/)
+    const totals = screen.getByTestId('invoice-totals').textContent
+    expect(totals).toMatch(/1,000\.00/)
+    expect(totals).toMatch(/150\.00/)
+    expect(totals).toMatch(/1,150\.00/)
+  })
+
+  it('names the item columns once above the rows', () => {
+    setup()
+    fillFirstLine()
+    fireEvent.click(screen.getByRole('button', { name: 'Add item' }))
+    const header = within(screen.getByTestId('item-columns'))
+    for (const name of ['Description', 'Qty', 'Price', 'Total excl. VAT']) expect(header.getByText(name)).toBeTruthy()
+  })
+
+  it('has one save bar, so the total and Save are never repeated', () => {
+    setup()
+    expect(screen.getAllByTestId('invoice-totals')).toHaveLength(1)
+    expect(screen.getAllByRole('button', { name: 'Save invoice' })).toHaveLength(1)
+  })
+
+  it('opens the preview beside the form only when asked', () => {
+    setup()
+    const toggle = screen.getByRole('button', { name: 'Show preview' })
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(toggle)
+    expect(screen.getByRole('button', { name: 'Hide preview' }).getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('keeps the due date in view', () => {
+    setup()
+    expect(screen.getByLabelText('Due date').closest('details')).toBeNull()
   })
 
   it('asks for an item before saving', async () => {
@@ -165,22 +187,85 @@ describe('WorkspaceInvoiceEditor', () => {
     expect(screen.getByText(/address is incomplete/)).toBeTruthy()
   })
 
-  it('links the incomplete-customer warning to editing that customer, then back here', () => {
-    setup({ clients: [{ ...b2b, city: null }] })
-    fireEvent.change(screen.getByLabelText('Customer'), { target: { value: 'c1' } })
-    const link = screen.getByRole('link', { name: 'Complete customer details' })
-    expect(JSON.parse(link.getAttribute('data-search') ?? '{}')).toMatchObject({ edit: 'c1', from: 'new-invoice', lang: 'en' })
-  })
-
-  it('preselects the customer passed in, e.g. after editing them', () => {
-    setup({ initialClientId: 'c1' })
+  it('adds a customer in a pop-up, keeps the items and picks the new customer', async () => {
+    const onSaveCustomer = vi.fn(async () => 'c1')
+    setup({ onSaveCustomer })
+    fillFirstLine()
+    fireEvent.click(screen.getByRole('button', { name: 'Add a new customer' }))
+    const dialog = within(screen.getByRole('dialog'))
+    fireEvent.change(dialog.getByLabelText('Name'), { target: { value: 'Al Noor Co' } })
+    fireEvent.change(dialog.getByLabelText('VAT number'), { target: { value: '310000000000003' } })
+    fireEvent.click(dialog.getByRole('button', { name: 'Add customer' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(onSaveCustomer).toHaveBeenCalledWith(expect.objectContaining({ name: 'Al Noor Co', vatNumber: '310000000000003' }), undefined)
     expect((screen.getByLabelText('Customer') as HTMLSelectElement).value).toBe('c1')
-    expect(screen.getByTestId('invoice-type').textContent).toMatch(/Tax invoice/)
+    expect((screen.getByLabelText('Description 1') as HTMLInputElement).value).toBe('Design')
   })
 
-  it('ignores an unknown preselected customer', () => {
-    setup({ initialClientId: 'gone' })
-    expect((screen.getByLabelText('Customer') as HTMLSelectElement).value).toBe('__cash__')
+  it('checks the customer before saving and keeps the pop-up open if saving fails', async () => {
+    const onSaveCustomer = vi.fn(async () => {
+      throw new Error('INTERNAL_ERROR')
+    })
+    setup({ onSaveCustomer })
+    fireEvent.click(screen.getByRole('button', { name: 'Add a new customer' }))
+    const dialog = within(screen.getByRole('dialog'))
+    fireEvent.click(dialog.getByRole('button', { name: 'Add customer' }))
+    expect(dialog.getByText('Enter a customer name.')).toBeTruthy()
+    expect(onSaveCustomer).not.toHaveBeenCalled()
+    fireEvent.change(dialog.getByLabelText('Name'), { target: { value: 'New Co' } })
+    fireEvent.click(dialog.getByRole('button', { name: 'Add customer' }))
+    expect(await dialog.findByText('Could not save the customer.')).toBeTruthy()
+    expect((dialog.getByLabelText('Name') as HTMLInputElement).value).toBe('New Co')
+    expect((screen.getByLabelText('Customer', { selector: 'select' }) as HTMLSelectElement).value).toBe('__cash__')
+  })
+
+  it('marks letters in a Saudi VAT number while typing', () => {
+    setup()
+    fireEvent.click(screen.getByRole('button', { name: 'Add a new customer' }))
+    const vat = within(screen.getByRole('dialog')).getByLabelText('VAT number')
+    fireEvent.change(vat, { target: { value: '310ab' } })
+    expect(vat.getAttribute('aria-invalid')).toBe('true')
+    fireEvent.change(vat, { target: { value: '310' } })
+    expect(vat.getAttribute('aria-invalid')).toBeNull()
+  })
+
+  it('does not accept letters in the quantity and price', () => {
+    setup()
+    fireEvent.change(screen.getByLabelText('Price 1'), { target: { value: '12a' } })
+    fireEvent.change(screen.getByLabelText('Qty 1'), { target: { value: 'two' } })
+    expect((screen.getByLabelText('Price 1') as HTMLInputElement).value).toBe('12')
+    expect((screen.getByLabelText('Qty 1') as HTMLInputElement).value).toBe('')
+  })
+
+  it.each([
+    ['a price that is not a number', 'Price 1', '1.2.3'],
+    ['a negative price', 'Price 1', '-5'],
+    ['a zero quantity', 'Qty 1', '0'],
+    ['a price without a description', 'Description 1', ''],
+    ['a description without a price', 'Price 1', ''],
+  ])('marks %s and does not save', async (_name, label, value) => {
+    const { onSave } = setup()
+    fillFirstLine()
+    fireEvent.click(screen.getByRole('button', { name: 'Add item' }))
+    fireEvent.change(screen.getByLabelText('Description 2'), { target: { value: 'Mouse' } })
+    fireEvent.change(screen.getByLabelText('Price 2'), { target: { value: '50' } })
+    fireEvent.change(screen.getByLabelText(label), { target: { value } })
+    fireEvent.click(screen.getAllByRole('button', { name: 'Save invoice' })[0]!)
+    expect(await screen.findByText(/Check the marked items/)).toBeTruthy()
+    expect(screen.getByLabelText(label).getAttribute('aria-invalid')).toBe('true')
+    expect(onSave).not.toHaveBeenCalled()
+  })
+
+  it('completes missing customer details in the same pop-up', async () => {
+    const onSaveCustomer = vi.fn(async () => 'c1')
+    setup({ clients: [{ ...b2b, street: null }], onSaveCustomer })
+    fireEvent.change(screen.getByLabelText('Customer'), { target: { value: 'c1' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Complete customer details' }))
+    const dialog = within(screen.getByRole('dialog'))
+    expect((dialog.getByLabelText('Name') as HTMLInputElement).value).toBe('Al Noor Co')
+    fireEvent.change(dialog.getByLabelText(/Street/), { target: { value: 'Tahlia' } })
+    fireEvent.click(dialog.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(onSaveCustomer).toHaveBeenCalledWith(expect.objectContaining({ name: 'Al Noor Co' }), 'c1'))
   })
 
   it('asks to complete the business profile when there is none', () => {
@@ -201,7 +286,7 @@ describe('WorkspaceInvoiceEditor save errors', () => {
     const onSave = vi.fn(async () => {
       throw new Error('FREE_INVOICE_LIMIT')
     })
-    render(<WorkspaceInvoiceEditor lang="en" business={business} clients={[]} nextSeq={4} zatcaConnected={false} onSave={onSave} />)
+    render(<WorkspaceInvoiceEditor lang="en" business={business} clients={[]} nextSeq={4} zatcaConnected={false} onSave={onSave} onSaveCustomer={vi.fn()} />)
     fireEvent.change(screen.getByLabelText('Description 1'), { target: { value: 'Design' } })
     fireEvent.change(screen.getByLabelText('Price 1'), { target: { value: '1000' } })
     fireEvent.click(screen.getAllByRole('button', { name: 'Save invoice' })[0]!)

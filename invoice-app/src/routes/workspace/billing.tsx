@@ -84,7 +84,7 @@ function WorkspaceBillingPage() {
   const stillProcessing = justPaid && usage?.plan !== 'pro' && timedOut
 
   return (
-    <WorkspaceShell lang={lang} active="business" title={c.title} subtitle={c.subtitle}>
+    <WorkspaceShell lang={lang} active="business" title={c.title}>
       <div className="p-5">
         <BillingPlanCard
           lang={lang}

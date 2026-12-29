@@ -34,7 +34,7 @@ function FirmPage() {
   })
 
   return (
-    <WorkspaceShell lang={lang} active="firm" title={c.title} subtitle={c.subtitle}>
+    <WorkspaceShell lang={lang} active="firm" title={c.title}>
       <FirmClientsList lang={lang} isLoading={isLoading} clients={clients} onLeave={(id) => leave.mutate({ id })} />
     </WorkspaceShell>
   )

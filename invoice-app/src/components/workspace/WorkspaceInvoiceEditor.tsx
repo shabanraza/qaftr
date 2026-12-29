@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { getBillingCopy } from '#/lib/billing/copy'
 import { Link } from '@tanstack/react-router'
-import { AlertTriangle, ChevronDown, Download, Plus, Trash2 } from 'lucide-react'
+import { AlertTriangle, ChevronDown, Download, Eye, EyeOff, Plus, Trash2 } from 'lucide-react'
 import { downloadInvoicePdf } from '#/lib/instant-invoice/invoice-pdf'
 import { formatMoney, getInstantInvoiceCopy } from '#/lib/instant-invoice/copy'
 import {
@@ -10,6 +10,8 @@ import {
   computeEditorTotals,
   deriveInvoiceType,
   editorIssues,
+  lineProblems,
+  type LineField,
   type EditorBusiness,
   type EditorClient,
   type EditorLine,
@@ -22,6 +24,9 @@ import { Input } from '#/components/ui/input'
 import { Spinner } from '#/components/ui/spinner'
 import { Textarea } from '#/components/ui/textarea'
 import { cn } from '#/lib/utils'
+import type { ClientForm } from '#/lib/workspace/client-form'
+import { CustomerDialog } from './CustomerDialog'
+import { amountChars } from '#/lib/workspace/number-input'
 import { InvoicePagePreview } from './InvoicePagePreview'
 
 export type CreateInvoiceInput = ReturnType<typeof buildCreateInvoiceInput>
@@ -34,20 +39,24 @@ type Props = {
   nextSeq: number
   zatcaConnected: boolean
   onSave: (input: CreateInvoiceInput, opts: { sendToZatca: boolean }) => Promise<void>
-  /** Customer to start with, e.g. after adding or editing them on the Customers page. */
-  initialClientId?: string
-  /** The user picked a customer here, so the one from the link no longer applies. */
-  onCustomerChange?: () => void
+  /** Save a new customer, or changes to the one with this id; resolves to the customer's id. */
+  onSaveCustomer: (form: ClientForm, id?: string) => Promise<string>
 }
 
 const CASH = '__cash__'
+
+/**
+ * One item per line where the form is wide enough (container query, so opening
+ * the preview beside it also switches), two compact lines on a phone.
+ */
+const ITEM_GRID =
+  'grid grid-cols-[4.5rem_7rem_minmax(0,1fr)_2rem] gap-2 @2xl:grid-cols-[1.5rem_minmax(0,1fr)_5rem_8rem_9rem_2rem]'
 
 function getCopy(lang: MarketingLang) {
   return lang === 'ar'
     ? {
         customer: 'العميل',
         cash: 'بيع مباشر (بدون عميل)',
-        customerHint: 'اختر عميلاً محفوظاً، أو اضغط + لإضافة عميل جديد. اتركها على «بيع مباشر» للأفراد.',
         addCustomer: 'إضافة عميل جديد',
         typeStandard: 'فاتورة ضريبية',
         typeSimplified: 'فاتورة ضريبية مبسطة',
@@ -63,7 +72,10 @@ function getCopy(lang: MarketingLang) {
         description: 'الوصف',
         qty: 'الكمية',
         price: 'السعر',
-        lineTotal: 'الإجمالي',
+        lineTotal: 'الإجمالي قبل الضريبة',
+        showPreview: 'عرض المعاينة',
+        hidePreview: 'إخفاء المعاينة',
+        invoiceTypeLabel: 'نوع الفاتورة',
         descriptionPh: 'مثال: خدمات دعم تقني شهرية',
         qtyPh: '١',
         pricePh: '١٬٥٠٠٫٠٠',
@@ -73,10 +85,9 @@ function getCopy(lang: MarketingLang) {
         more: 'خيارات إضافية',
         dueDate: 'تاريخ الاستحقاق',
         supplyDate: 'تاريخ التوريد',
-        supplyHint: 'اتركه فارغاً إذا كان التوريد في تاريخ الفاتورة.',
         notes: 'ملاحظات',
         subtotal: 'المجموع قبل الضريبة',
-        vat: 'ضريبة القيمة المضافة 15%',
+        vat: 'الضريبة 15%',
         total: 'الإجمالي شامل الضريبة',
         saveDraft: 'حفظ كمسودة',
         save: 'حفظ الفاتورة',
@@ -87,12 +98,12 @@ function getCopy(lang: MarketingLang) {
         previewTitle: 'معاينة الفاتورة كما ستُطبع',
         livePreview: 'معاينة مباشرة — نفس ملف PDF',
         noLines: 'أضف بنداً واحداً على الأقل بسعر.',
+        checkLines: 'راجع البنود المحددة: كل بند يحتاج وصفاً وكمية أكبر من صفر وسعراً صحيحاً.',
         saveFailed: 'تعذر حفظ الفاتورة. حاول مرة أخرى.',
       }
     : {
         customer: 'Customer',
         cash: 'Walk-in sale (no customer)',
-        customerHint: 'Choose a saved customer, or tap + to add a new one. Leave on walk-in sale for individuals.',
         addCustomer: 'Add a new customer',
         typeStandard: 'Tax invoice',
         typeSimplified: 'Simplified tax invoice',
@@ -108,7 +119,10 @@ function getCopy(lang: MarketingLang) {
         description: 'Description',
         qty: 'Qty',
         price: 'Price',
-        lineTotal: 'Total',
+        lineTotal: 'Total excl. VAT',
+        showPreview: 'Show preview',
+        hidePreview: 'Hide preview',
+        invoiceTypeLabel: 'Invoice type',
         descriptionPh: 'Monthly IT support services',
         qtyPh: '1',
         pricePh: '1,500.00',
@@ -118,7 +132,6 @@ function getCopy(lang: MarketingLang) {
         more: 'More options',
         dueDate: 'Due date',
         supplyDate: 'Supply date',
-        supplyHint: 'Leave empty if supply happens on the invoice date.',
         notes: 'Notes',
         subtotal: 'Subtotal',
         vat: 'VAT 15%',
@@ -132,6 +145,7 @@ function getCopy(lang: MarketingLang) {
         previewTitle: 'Invoice preview as it will print',
         livePreview: 'Live preview — same as the PDF',
         noLines: 'Add at least one item with a price.',
+        checkLines: 'Check the marked items: each needs a description, a quantity above zero and a valid price.',
         saveFailed: "Couldn't save the invoice. Try again.",
       }
 }
@@ -142,21 +156,24 @@ function newLine(): EditorLine {
   return { id: `line-${lineCounter}-${Date.now()}`, description: '', qty: '1', unitPrice: '' }
 }
 
-export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatcaConnected, onSave, initialClientId, onCustomerChange }: Props) {
+export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatcaConnected, onSave, onSaveCustomer }: Props) {
   const copy = getCopy(lang)
   const search = lang === 'en' ? { lang: 'en' as const } : {}
   // Unsaved work from before the user left to add a customer, upgrade or refresh.
   const [restored] = useState(() => loadEditorDraft(business?.id))
   const [clientId, setClientId] = useState<string>(
-    () => [initialClientId, restored?.clientId].find((id) => clients.some((c) => c.id === id)) ?? CASH,
+    () => clients.find((c) => c.id === restored?.clientId)?.id ?? CASH,
   )
   const [lines, setLines] = useState<EditorLine[]>(() => restored?.lines ?? [newLine()])
   const [notes, setNotes] = useState(restored?.notes ?? '')
   const [dueDate, setDueDate] = useState(restored?.dueDate ?? '')
   const [supplyDate, setSupplyDate] = useState(restored?.supplyDate ?? '')
+  const [customerDialog, setCustomerDialog] = useState<null | 'add' | 'complete'>(null)
   const [tab, setTab] = useState<'edit' | 'preview'>('edit')
+  const [showPreview, setShowPreview] = useState(false)
   const [busy, setBusy] = useState<null | 'draft' | 'save' | 'pdf'>(null)
   const [error, setError] = useState<string | null>(null)
+  const [showProblems, setShowProblems] = useState(false)
   const [limitHit, setLimitHit] = useState(false)
   const [issueDate] = useState(() => new Date())
   const tableRef = useRef<HTMLDivElement>(null)
@@ -207,6 +224,11 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
 
   async function save(status: 'draft' | 'unpaid') {
     if (!business) return
+    if (lines.some((line) => lineProblems(line).length)) {
+      setShowProblems(true)
+      setError(copy.checkLines)
+      return
+    }
     if (issues.includes('NO_LINES')) {
       setError(copy.noLines)
       return
@@ -241,7 +263,7 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
   const canSave = Boolean(business) && busy === null
 
   const form = (
-    <div className="flex flex-col gap-5">
+    <div className="@container mx-auto flex w-full max-w-6xl flex-col gap-4">
       {!business ? (
         <Alert>
           <AlertTriangle className="size-4" />
@@ -253,141 +275,162 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
           </AlertDescription>
         </Alert>
       ) : (
-        <div className="flex items-center justify-between gap-3 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm">
           <span className="text-muted-foreground">
-            {copy.seller}: <span className="font-medium text-foreground">{sellerName}</span>
+            {copy.seller}: <span className="font-medium text-foreground">{sellerName}</span>{' '}
+            <Link to="/workspace/business" search={search} className="ms-2 text-xs !text-primary !underline underline-offset-2">
+              {copy.editSeller}
+            </Link>
           </span>
-          <Link to="/workspace/business" search={search} className="text-xs text-primary">
-            {copy.editSeller}
-          </Link>
         </div>
       )}
 
       <section className="flex flex-col gap-2">
-        <label htmlFor="invoice-customer" className="text-sm font-semibold text-foreground">
-          {copy.customer}
-        </label>
-        <div className="flex gap-2">
-          <select
-            id="invoice-customer"
-            value={clientId}
-            onChange={(e) => {
-              setClientId(e.target.value)
-              onCustomerChange?.()
-            }}
-            aria-describedby="invoice-customer-hint"
-            className="h-10 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-sm"
-          >
-            <option value={CASH}>{copy.cash}</option>
-            {clients.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-          <Button asChild variant="outline" size="icon" className="size-10 shrink-0 lg:size-8" aria-label={copy.addCustomer} title={copy.addCustomer}>
-            <Link to="/workspace/clients" search={{ ...search, from: 'new-invoice' }} hash="client-form">
-              <Plus className="size-4" />
-            </Link>
-          </Button>
+        <div className="grid grid-cols-2 items-start gap-x-4 gap-y-3 @2xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.5fr)]">
+          <div className="col-span-2 flex min-w-0 flex-col gap-1.5 @2xl:col-span-1">
+            <label htmlFor="invoice-customer" className="text-sm font-medium text-foreground">
+              {copy.customer}
+            </label>
+            <div className="flex gap-2">
+              <select
+                id="invoice-customer"
+                value={clientId}
+                onChange={(e) => setClientId(e.target.value)}
+                className="h-10 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-sm"
+              >
+                <option value={CASH}>{copy.cash}</option>
+                {clients.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="size-10 shrink-0 lg:size-8"
+                aria-label={copy.addCustomer}
+                title={copy.addCustomer}
+                onClick={() => setCustomerDialog('add')}
+              >
+                <Plus className="size-4" />
+              </Button>
+            </div>
+          </div>
+          <label className="flex min-w-0 flex-col gap-1.5 text-sm font-medium">
+            {copy.dueDate}
+            <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+          </label>
+          <div className="flex flex-col gap-1.5" data-testid="invoice-type">
+            <span className="text-sm font-medium">{copy.invoiceTypeLabel}</span>
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground @2xl:min-h-8">
+              <span
+                className={cn(
+                  'rounded-md px-2 py-0.5 font-medium',
+                  invoiceType === 'standard' ? 'bg-primary/10 text-primary' : 'bg-muted text-foreground',
+                )}
+              >
+                {invoiceType === 'standard' ? copy.typeStandard : copy.typeSimplified}
+              </span>
+              {invoiceType === 'standard' ? copy.whyStandard : copy.whySimplified}
+            </p>
+          </div>
         </div>
-        <p id="invoice-customer-hint" data-testid="customer-hint" className="text-xs text-muted-foreground">
-          {copy.customerHint}
-        </p>
-        <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground" data-testid="invoice-type">
-          <span
-            className={cn(
-              'rounded-md px-2 py-0.5 font-medium',
-              invoiceType === 'standard' ? 'bg-primary/10 text-primary' : 'bg-muted text-foreground',
-            )}
-          >
-            {invoiceType === 'standard' ? copy.typeStandard : copy.typeSimplified}
-          </span>
-          {invoiceType === 'standard' ? copy.whyStandard : copy.whySimplified}
-        </p>
         {issues.includes('BUYER_INCOMPLETE') ? (
           <p className="flex flex-wrap items-center gap-2 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-900">
             <AlertTriangle className="size-3.5" />
             {copy.buyerIncomplete}
-            <Link
-              to="/workspace/clients"
-              search={{ ...search, edit: client?.id, from: 'new-invoice' }}
-              hash="client-form"
-              className="font-medium underline"
-            >
+            <button type="button" className="font-medium underline" onClick={() => setCustomerDialog('complete')}>
               {copy.completeCustomer}
-            </Link>
+            </button>
           </p>
         ) : null}
       </section>
 
       <section className="flex flex-col gap-2" ref={tableRef}>
-        <h2 className="text-sm font-semibold text-foreground">{copy.items}</h2>
-        <ul className="flex flex-col gap-2">
-          {lines.map((line, index) => {
-            const computed = computeEditorTotals([line]).lineItems[0]
-            return (
-              <li
-                key={line.id}
-                className="grid grid-cols-[72px_112px_minmax(0,1fr)_32px] items-end gap-2 rounded-md border border-border p-2"
-              >
-                <Input
-                  data-field="description"
-                  aria-label={`${copy.description} ${index + 1}`}
-                  placeholder={copy.descriptionPh}
-                  value={line.description}
-                  onChange={(e) => updateLine(line.id, { description: e.target.value })}
-                  className="col-span-4"
-                />
-                <div className="flex flex-col gap-1">
-                  <span className="px-1 text-xs text-muted-foreground" aria-hidden>
-                    {copy.qty}
+        <h2 className="sr-only">{copy.items}</h2>
+        <div className="overflow-hidden rounded-md border border-border">
+          <div
+            data-testid="item-columns"
+            aria-hidden
+            className={cn(
+              ITEM_GRID,
+              'border-b border-border bg-muted/50 px-2 py-1.5 text-xs font-medium text-muted-foreground',
+            )}
+          >
+            <span className="hidden @2xl:block">#</span>
+            <span className="hidden @2xl:block">{copy.description}</span>
+            <span className="px-1 @2xl:text-right">{copy.qty}</span>
+            <span className="px-1 @2xl:text-right">{copy.price}</span>
+            <span className="col-span-2 text-right @2xl:col-span-1">{copy.lineTotal}</span>
+          </div>
+          <ul className="divide-y divide-border">
+            {lines.map((line, index) => {
+              const computed = computeEditorTotals([line]).lineItems[0]
+              const problems = showProblems ? lineProblems(line) : []
+              const invalid = (field: LineField) => problems.includes(field) || undefined
+              return (
+                <li key={line.id} className={cn(ITEM_GRID, 'items-center px-2 py-2 @2xl:py-1')}>
+                  <span className="hidden text-xs tabular-nums text-muted-foreground @2xl:block" aria-hidden>
+                    {index + 1}
                   </span>
+                  <Input
+                    data-field="description"
+                    aria-label={`${copy.description} ${index + 1}`}
+                    placeholder={copy.descriptionPh}
+                    value={line.description}
+                    aria-invalid={invalid('description')}
+                    onChange={(e) => updateLine(line.id, { description: e.target.value })}
+                    className="col-span-3 @2xl:col-span-1"
+                  />
                   <Input
                     aria-label={`${copy.qty} ${index + 1}`}
                     inputMode="decimal"
                     dir="ltr"
                     placeholder={copy.qtyPh}
                     value={line.qty}
-                    onChange={(e) => updateLine(line.id, { qty: e.target.value })}
+                    aria-invalid={invalid('qty')}
+                    onChange={(e) => updateLine(line.id, { qty: amountChars(e.target.value) })}
+                    className="@2xl:text-right"
                   />
-                </div>
-                <div className="flex flex-col gap-1">
-                  <span className="px-1 text-xs text-muted-foreground" aria-hidden>
-                    {copy.price}
-                  </span>
                   <Input
                     aria-label={`${copy.price} ${index + 1}`}
                     inputMode="decimal"
                     dir="ltr"
                     placeholder={copy.pricePh}
                     value={line.unitPrice}
-                    onChange={(e) => updateLine(line.id, { unitPrice: e.target.value })}
+                    aria-invalid={invalid('unitPrice')}
+                    onChange={(e) => updateLine(line.id, { unitPrice: amountChars(e.target.value) })}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && index === lines.length - 1) {
                         e.preventDefault()
                         addLine()
                       }
                     }}
+                    className="@2xl:text-right"
                   />
-                </div>
-                <span className="flex h-9 items-center justify-end lg:h-8 text-sm tabular-nums text-foreground" dir="ltr">
-                  {computed ? formatMoney(computed.lineTotal, lang) : '—'}
-                </span>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="size-8 justify-self-end text-muted-foreground"
-                  aria-label={`${copy.removeLine} ${index + 1}`}
-                  onClick={() => removeLine(line.id)}
-                >
-                  <Trash2 className="size-4" />
-                </Button>
-              </li>
-            )
-          })}
-        </ul>
+                  <span
+                    data-testid="line-total"
+                    className="col-span-2 text-right text-sm tabular-nums text-foreground @2xl:col-span-1"
+                  >
+                    {computed ? formatMoney(computed.lineTotal, lang) : '—'}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="col-start-4 row-start-1 size-8 text-muted-foreground @2xl:col-start-6"
+                    aria-label={`${copy.removeLine} ${index + 1}`}
+                    onClick={() => removeLine(line.id)}
+                  >
+                    <Trash2 className="size-4" />
+                  </Button>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
         <Button type="button" variant="outline" size="sm" className="self-start gap-1.5" onClick={addLine}>
           <Plus className="size-3.5" />
           {copy.addLine}
@@ -401,41 +444,36 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
         </summary>
         <div className="grid gap-4 border-t border-border p-3 sm:grid-cols-2">
           <label className="flex flex-col gap-1.5 text-sm">
-            {copy.dueDate}
-            <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
-          </label>
-          <label className="flex flex-col gap-1.5 text-sm">
             {copy.supplyDate}
             <Input type="date" value={supplyDate} onChange={(e) => setSupplyDate(e.target.value)} />
-            <span className="text-xs text-muted-foreground">{copy.supplyHint}</span>
           </label>
-          <label className="flex flex-col gap-1.5 text-sm sm:col-span-2">
+          <label className="flex flex-col gap-1.5 text-sm">
             {copy.notes}
-            <Textarea rows={3} placeholder={copy.notesPh} value={notes} onChange={(e) => setNotes(e.target.value)} />
+            <Textarea rows={2} placeholder={copy.notesPh} value={notes} onChange={(e) => setNotes(e.target.value)} />
           </label>
         </div>
       </details>
     </div>
   )
 
-  const renderSummary = (compact: boolean) => (
-    <div className={cn('flex flex-col', compact ? 'gap-2' : 'gap-3')}>
-      <dl className="flex flex-col gap-1.5 text-sm" data-testid="invoice-totals">
-        <div className={cn('flex justify-between text-muted-foreground', compact && 'hidden')}>
+  const summary = (
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:gap-x-4">
+      <dl className="flex items-baseline gap-x-4 xl:gap-x-5 text-sm" data-testid="invoice-totals">
+        <div className="hidden gap-2 text-muted-foreground lg:flex">
           <dt>{copy.subtotal}</dt>
           <dd className="tabular-nums">{formatMoney(totals.subtotal, lang)}</dd>
         </div>
-        <div className={cn('flex justify-between text-muted-foreground', compact && 'hidden')}>
+        <div className="hidden gap-2 text-muted-foreground lg:flex">
           <dt>{copy.vat}</dt>
           <dd className="tabular-nums">{formatMoney(totals.vatAmount, lang)}</dd>
         </div>
-        <div className={cn('flex justify-between text-base font-semibold', !compact && 'border-t border-border pt-1.5')}>
+        <div className="flex flex-1 justify-between gap-2 text-base font-semibold">
           <dt>{copy.total}</dt>
           <dd className="tabular-nums">{formatMoney(totals.total, lang)}</dd>
         </div>
       </dl>
       {error ? (
-        <p className="text-sm text-destructive">
+        <p className="text-sm text-destructive lg:order-first lg:w-full" role="alert">
           {error}
           {limitHit ? (
             <>
@@ -451,14 +489,24 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
           ) : null}
         </p>
       ) : null}
-      <div className="flex flex-wrap gap-2">
-        <Button className="qaftr-btn-primary flex-1" disabled={!canSave} onClick={() => void save('unpaid')}>
-          {busy === 'save' ? <Spinner className="size-4" /> : null}
-          {zatcaConnected && !issues.includes('BUYER_INCOMPLETE') ? copy.saveAndSend : copy.save}
+      <div className="flex flex-wrap gap-2 lg:ms-auto">
+        <Button
+          variant="ghost"
+          className="hidden gap-1.5 lg:inline-flex"
+          aria-expanded={showPreview}
+          aria-controls="invoice-preview"
+          onClick={() => setShowPreview((open) => !open)}
+        >
+          {showPreview ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+          {showPreview ? copy.hidePreview : copy.showPreview}
         </Button>
         <Button variant="outline" disabled={!canSave} onClick={() => void save('draft')}>
           {busy === 'draft' ? <Spinner className="size-4" /> : null}
           {copy.saveDraft}
+        </Button>
+        <Button className="qaftr-btn-primary order-first flex-1 lg:order-none lg:flex-none" disabled={!canSave} onClick={() => void save('unpaid')}>
+          {busy === 'save' ? <Spinner className="size-4" /> : null}
+          {zatcaConnected && !issues.includes('BUYER_INCOMPLETE') ? copy.saveAndSend : copy.save}
         </Button>
       </div>
     </div>
@@ -496,16 +544,33 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
           </button>
         ))}
       </div>
-      <div className="grid flex-1 grid-cols-[minmax(0,1fr)] gap-0 lg:grid-cols-[minmax(0,9fr)_minmax(0,11fr)]">
-        <div className={cn('flex flex-col gap-6 p-5', tab === 'preview' && 'hidden lg:flex')}>
-          {form}
-          <div className="hidden lg:block">{renderSummary(false)}</div>
-        </div>
-        <div className={cn('border-border bg-muted/30 p-5 lg:border-s', tab === 'edit' && 'hidden lg:block')}>
+      <div
+        className={cn(
+          'grid flex-1 grid-cols-[minmax(0,1fr)] gap-0',
+          showPreview && 'lg:grid-cols-[minmax(0,9fr)_minmax(0,11fr)]',
+        )}
+      >
+        <div className={cn('p-5 lg:py-4', tab === 'preview' && 'hidden lg:block')}>{form}</div>
+        <div
+          id="invoice-preview"
+          className={cn(
+            'border-border bg-muted/30 p-5 lg:border-s',
+            tab === 'edit' && 'hidden',
+            showPreview ? 'lg:block' : 'lg:hidden',
+          )}
+        >
           <div className="lg:sticky lg:top-5">{preview}</div>
         </div>
       </div>
-      <div className="sticky bottom-0 border-t border-border bg-card p-3 lg:hidden">{renderSummary(true)}</div>
+      <div className="sticky bottom-0 z-10 border-t border-border bg-card p-3 lg:px-5">{summary}</div>
+      {customerDialog ? (
+        <CustomerDialog
+          lang={lang}
+          client={customerDialog === 'complete' ? client : null}
+          onSave={async (values, id) => setClientId(await onSaveCustomer(values, id))}
+          onClose={() => setCustomerDialog(null)}
+        />
+      ) : null}
     </div>
   )
 }

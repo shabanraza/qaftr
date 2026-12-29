@@ -1,6 +1,8 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useState, useMemo } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { checkBuyerFormat } from '@zatca/shared'
+import { digitChars } from '#/lib/workspace/number-input'
 import { useTRPC } from '#/integrations/trpc/react'
 import { WorkspaceShell } from '#/components/workspace/WorkspaceShell'
 import { Button } from '#/components/ui/button'
@@ -9,7 +11,10 @@ import { Textarea } from '#/components/ui/textarea'
 import { FormSection } from '#/components/workspace/FormSection'
 import { Field, FieldLabel, FieldGroup } from '#/components/ui/field'
 import { Alert, AlertDescription } from '#/components/ui/alert'
-import { Plus, Trash2, ArrowLeft, ArrowRight } from 'lucide-react'
+import { Plus, Trash2 } from 'lucide-react'
+import { countLabel } from '#/lib/workspace/count-label'
+import { formatDocDate } from '#/lib/workspace/document-display'
+import { nextDocumentSeq } from '#/lib/workspace/invoice-editor'
 import { marketingSearchSchema, resolveLang } from '#/lib/marketing/lang'
 import { buildMarketingHead } from '#/lib/marketing/seo'
 import { formatMoney } from '#/lib/instant-invoice/copy'
@@ -58,6 +63,7 @@ function WorkspaceNewQuotePage() {
   // Load backend data
   const { data: business } = useQuery(trpc.business.get.queryOptions())
   const { data: clients = [] } = useQuery(trpc.clients.list.queryOptions())
+  const { data: quotes } = useQuery(trpc.quotes.list.queryOptions())
 
   // Local Form state
   const [selectedClientId, setSelectedClientId] = useState<string>('manual')
@@ -146,6 +152,11 @@ function WorkspaceNewQuotePage() {
       return
     }
 
+    if (selectedClientId === 'manual' && checkBuyerFormat({ vatNumber: manualClientVat }).length) {
+      setErrorMsg(isArabic ? 'الرقم الضريبي: ١٥ رقماً تبدأ وتنتهي بـ ٣.' : 'VAT number: 15 digits, starting and ending with 3.')
+      return
+    }
+
     const invalidItem = lineItems.find((item) => !item.description.trim() || !item.unitPrice || parseFloat(item.unitPrice) <= 0)
     if (invalidItem) {
       setErrorMsg(isArabic ? 'يرجى ملء البنود وتحديد سعر صحيح أكبر من الصفر.' : 'Please fill all line items with a valid price greater than zero.')
@@ -181,6 +192,8 @@ function WorkspaceNewQuotePage() {
       })
 
       void queryClient.invalidateQueries(trpc.quotes.list.queryFilter())
+      // A typed-in customer was saved too; without this the list shows the quote as a walk-in sale.
+      void queryClient.invalidateQueries(trpc.clients.list.queryFilter())
       void navigate({ to: '/workspace/quotes/$id', params: { id: quote.id }, search })
     } catch (err) {
       console.error(err)
@@ -192,10 +205,6 @@ function WorkspaceNewQuotePage() {
 
   const copy = isArabic
     ? {
-        title: 'عرض سعر جديد',
-        subtitle: 'إنشاء وحفظ عروض الأسعار داخل مساحة العمل.',
-        back: 'العودة',
-        businessTitle: 'بيانات المنشأة (البائع)',
         clientTitle: 'بيانات العميل',
         selectClient: 'اختر عميلاً سابقاً',
         manualClient: 'كتابة بيانات العميل يدوياً',
@@ -219,10 +228,6 @@ function WorkspaceNewQuotePage() {
         },
       }
     : {
-        title: 'New Quote',
-        subtitle: 'Create and save quotes inside the workspace.',
-        back: 'Back',
-        businessTitle: 'Seller Business Details',
         clientTitle: 'Customer Details',
         selectClient: 'Select saved customer',
         manualClient: 'Manual entry',
@@ -246,20 +251,16 @@ function WorkspaceNewQuotePage() {
         },
       }
 
+  // The page detail: the number and date this quote will get.
+  const title = quotes
+    ? `QTE-${String(nextDocumentSeq(quotes)).padStart(3, '0')} · ${formatDocDate(new Date(), lang)}`
+    : countLabel('quotes', undefined, lang)
+
   return (
     <WorkspaceShell
       lang={lang}
       active="quotes"
-      title={copy.title}
-      subtitle={copy.subtitle}
-      actions={
-        <Button asChild variant="ghost" size="sm" className="gap-1.5">
-          <Link to="/workspace/quotes" search={search}>
-            {isArabic ? <ArrowRight className="size-4" /> : <ArrowLeft className="size-4" />}
-            {copy.back}
-          </Link>
-        </Button>
-      }
+      title={title}
     >
       <form onSubmit={handleSave} className="flex max-w-4xl flex-col px-5 py-6">
         {errorMsg ? (
@@ -268,28 +269,25 @@ function WorkspaceNewQuotePage() {
           </Alert>
         ) : null}
 
-        {/* 1. Business Profile Readonly info */}
-        <FormSection title={copy.businessTitle}>
-            {business ? (
-              <div className="grid gap-2 sm:grid-cols-2 text-sm">
-                <div>
-                  <span className="font-semibold text-muted-foreground">{isArabic ? 'الاسم: ' : 'Name: '}</span>
-                  <span className="text-foreground">{business.nameAr}</span>
-                </div>
-                <div>
-                  <span className="font-semibold text-muted-foreground">{isArabic ? 'الرقم الضريبي: ' : 'VAT Number: '}</span>
-                  <span className="text-foreground">{business.vatNumber || '—'}</span>
-                </div>
-              </div>
-            ) : (
-              <p className="text-sm text-destructive">
-                {isArabic ? 'لم يتم العثور على منشأة مفعلة. يرجى تهيئة الملف الشخصي.' : 'No active business setup found.'}
-              </p>
-            )}
-        </FormSection>
+        {/* 1. Seller */}
+        <div className="pb-5 text-sm">
+          {business ? (
+            <span className="text-muted-foreground">
+              {isArabic ? 'من' : 'From'}:{' '}
+              <span className="font-medium text-foreground">{isArabic ? business.nameAr : business.nameEn || business.nameAr}</span>{' '}
+              <Link to="/workspace/business" search={search} className="ms-2 text-xs !text-primary !underline underline-offset-2">
+                {isArabic ? 'تعديل' : 'Edit'}
+              </Link>
+            </span>
+          ) : (
+            <p className="text-destructive">
+              {isArabic ? 'لم يتم العثور على منشأة مفعلة. يرجى تهيئة الملف الشخصي.' : 'No active business setup found.'}
+            </p>
+          )}
+        </div>
 
         {/* 2. Client Selection & Details */}
-        <FormSection title={copy.clientTitle}>
+        <FormSection label={copy.clientTitle}>
             {clients.length ? (
               <Field>
                 <FieldLabel htmlFor="client-select">{copy.selectClient}</FieldLabel>
@@ -325,7 +323,9 @@ function WorkspaceNewQuotePage() {
                 <Input
                   id="client-vat"
                   value={manualClientVat}
-                  onChange={(e) => setManualClientVat(e.target.value)}
+                  dir="ltr"
+                  inputMode="numeric"
+                  onChange={(e) => setManualClientVat(digitChars(e.target.value))}
                   disabled={selectedClientId !== 'manual'}
                 />
               </Field>
@@ -333,7 +333,7 @@ function WorkspaceNewQuotePage() {
         </FormSection>
 
         {/* 3. Line Items */}
-        <FormSection title={copy.itemsTitle}>
+        <FormSection label={copy.itemsTitle}>
           <div className="divide-y divide-border border-y border-border">
             {lineItems.map((item, index) => (
               <div key={item.id} className="py-3">
@@ -395,7 +395,7 @@ function WorkspaceNewQuotePage() {
         </FormSection>
 
         {/* 4. Dates & Notes */}
-        <FormSection title={isArabic ? 'تفاصيل إضافية' : 'More details'}>
+        <FormSection label={isArabic ? 'تفاصيل إضافية' : 'More details'}>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field>
             <FieldLabel htmlFor="valid-until">{copy.validUntil}</FieldLabel>

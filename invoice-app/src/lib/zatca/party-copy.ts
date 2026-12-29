@@ -15,7 +15,6 @@ export interface PartyCopy {
   issues: Record<PartyIssueCode, string>
   optional: string
   addressTitle: string
-  addressHint: string
   /** "Building number: 4 digits" */
   issueLine: (issue: PartyIssue) => string
 }
@@ -63,7 +62,6 @@ const AR: Omit<PartyCopy, 'issueLine'> = {
   },
   optional: 'اختياري',
   addressTitle: 'العنوان الوطني',
-  addressHint: 'كما يظهر في العنوان الوطني (سبل). تطلبه هيئة الزكاة والضريبة والجمارك في الفاتورة الإلكترونية.',
 }
 
 const EN: Omit<PartyCopy, 'issueLine'> = {
@@ -109,7 +107,6 @@ const EN: Omit<PartyCopy, 'issueLine'> = {
   },
   optional: 'optional',
   addressTitle: 'National address',
-  addressHint: 'As shown in your Saudi National Address (SPL). ZATCA requires it on e-invoices.',
 }
 
 export function getPartyCopy(lang: MarketingLang): PartyCopy {

@@ -591,6 +591,16 @@ body:has(.qaftr-workspace) :is([data-slot='button'], [data-slot='input'], [data-
   border-radius: calc(var(--radius) - 2px);
 }
 
+/* The shadcn sidebar in Qaftr's colours (also in its phone drawer). */
+body:has(.qaftr-workspace) .qaftr-marketing {
+  --sidebar: var(--background);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+}
+
 .qaftr-workspace :is(th, td) {
   padding-block: 0.5rem;
 }
@@ -600,6 +610,13 @@ body:has(.qaftr-workspace) :is([data-slot='button'], [data-slot='input'], [data-
   body:has(.qaftr-workspace) :is([data-slot='input'], select, [data-slot='button'][data-size='default']:not([data-variant='link'])) {
     height: 2rem;
     padding-block: 0.25rem;
+  }
+
+  /* Compact buttons. Icon-only and link buttons keep their own size. */
+  body:has(.qaftr-workspace) [data-slot='button']:is([data-size='default'], [data-size='sm'], [data-size='lg']):not([data-variant='link']) {
+    height: 1.75rem;
+    padding: 0 0.625rem;
+    font-size: 0.8125rem;
   }
 }
 

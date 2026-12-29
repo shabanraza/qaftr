@@ -1,5 +1,6 @@
 import { buyerStandardReadiness, computeInvoiceTotals, normalizePartyInput } from '@zatca/shared'
 import type { SaudiInvoiceType } from '@zatca/shared'
+import { isAmount } from '#/lib/workspace/number-input'
 import type { InvoiceForPdf } from '#/lib/instant-invoice/invoice-pdf'
 
 /**
@@ -54,6 +55,18 @@ export function deriveInvoiceType(client: EditorClient | null): SaudiInvoiceType
 /** Rows with a description and a price; blank rows the user hasn't filled are skipped. */
 export function filledLines(lines: EditorLine[]): EditorLine[] {
   return lines.filter((line) => line.description.trim() && line.unitPrice.trim())
+}
+
+export type LineField = 'description' | 'qty' | 'unitPrice'
+
+/** What is wrong with a row the user started; an untouched row has no problems. */
+export function lineProblems(line: EditorLine): LineField[] {
+  if (!line.description.trim() && !line.unitPrice.trim()) return []
+  const problems: LineField[] = []
+  if (!line.description.trim()) problems.push('description')
+  if (line.qty.trim() && !isAmount(line.qty, { aboveZero: true })) problems.push('qty')
+  if (!isAmount(line.unitPrice)) problems.push('unitPrice')
+  return problems
 }
 
 export function computeEditorTotals(lines: EditorLine[]) {

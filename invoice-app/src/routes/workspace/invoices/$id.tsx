@@ -102,7 +102,6 @@ function WorkspaceInvoiceDetailPage() {
           markUnpaid: 'إلغاء الدفع',
           taxInvoice: 'فاتورة ضريبية',
           simplifiedTaxInvoice: 'فاتورة ضريبية مبسطة',
-          items: 'البنود',
           subtotal: 'الإجمالي قبل الضريبة',
           vat: 'ضريبة 15٪',
           total: 'الإجمالي',
@@ -125,7 +124,6 @@ function WorkspaceInvoiceDetailPage() {
           markUnpaid: 'Mark as unpaid',
           taxInvoice: 'Tax invoice',
           simplifiedTaxInvoice: 'Simplified tax invoice',
-          items: 'Line items',
           subtotal: 'Subtotal',
           vat: 'VAT 15%',
           total: 'Total',
@@ -184,7 +182,7 @@ function WorkspaceInvoiceDetailPage() {
       title={copy.title}
           actions={
             <>
-              <Button asChild size="sm" variant="outline">
+              <Button asChild size="sm" variant="outline" className="max-sm:hidden">
                 <Link to="/workspace/invoices" search={search}>
                   {copy.back}
                 </Link>
@@ -268,7 +266,6 @@ function WorkspaceInvoiceDetailPage() {
                 </div>
 
                 <div className="p-5">
-                  <p className="mb-3 text-sm font-semibold text-foreground">{copy.items}</p>
                   <ul className="divide-y divide-border border-y border-border">
                     {invoice.lineItems.map((item) => (
                       <li key={item.id} className="flex justify-between gap-3 py-3 text-sm">

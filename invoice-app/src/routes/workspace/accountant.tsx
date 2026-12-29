@@ -40,12 +40,7 @@ function WorkspaceAccountantPage() {
     <WorkspaceShell
       lang={lang}
       active="accountant"
-      title={isArabic ? 'ملف المحاسب' : 'Accountant Packet'}
-      subtitle={
-        isArabic
-          ? 'تصدير الكشوفات الضريبية والدخل ومشاركتها مع المحاسب المالي.'
-          : 'Export tax summaries, VAT collected, and sales statements for your accountant.'
-      }
+      title={isArabic ? 'التقارير' : 'Reports'}
     >
       <AccountantPacketView lang={lang} invoices={invoices} isLoading={isLoading} />
     </WorkspaceShell>

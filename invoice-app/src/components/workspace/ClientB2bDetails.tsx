@@ -24,13 +24,11 @@ export const CLIENT_B2B_KEYS: PartyFormKey[] = [
 const TEXT = {
   ar: {
     toggle: 'العنوان الوطني والهوية (لفواتير الشركات)',
-    hint: 'مطلوبة لإصدار فاتورة ضريبية لشركة (B2B): رقم ضريبي أو هوية أخرى، والعنوان الوطني إذا كان العميل في السعودية.',
     ready: 'جاهز لفواتير الشركات',
     missing: 'تنقصه بيانات فواتير الشركات',
   },
   en: {
     toggle: 'Saudi address and ID (for B2B invoices)',
-    hint: 'Needed for a standard (B2B) tax invoice: a VAT number or another ID, and the national address if the customer is in Saudi Arabia.',
     ready: 'Ready for B2B invoices',
     missing: 'B2B details missing',
   },
@@ -67,7 +65,6 @@ export function ClientB2bDetails({
       </button>
       {expanded ? (
         <div className="pt-3">
-          <p className="mb-4 text-xs text-muted-foreground">{t.hint}</p>
           <PartyFields
             idPrefix="client"
             keys={CLIENT_B2B_KEYS}

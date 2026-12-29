@@ -7,9 +7,11 @@ import { formatDocDate } from '#/lib/workspace/document-display'
 import { DeleteDocumentButton } from '#/components/workspace/DeleteDocumentButton'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '#/components/ui/empty'
+import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from '#/components/ui/empty'
 import { Skeleton } from '#/components/ui/skeleton'
 import { cn } from '#/lib/utils'
+import { countLabel } from '#/lib/workspace/count-label'
+import { Plus } from 'lucide-react'
 import { marketingSearchSchema, resolveLang } from '#/lib/marketing/lang'
 import { buildMarketingHead } from '#/lib/marketing/seo'
 
@@ -87,8 +89,6 @@ function WorkspaceQuotesPage() {
   const copy =
     lang === 'ar'
       ? {
-          title: 'عروض الأسعار',
-          subtitle: 'كل عروض أسعارك وحالتها.',
           new: 'عرض سعر جديد',
           quote: 'عرض السعر',
           date: 'التاريخ',
@@ -96,14 +96,11 @@ function WorkspaceQuotesPage() {
           status: 'الحالة',
           actions: 'إجراءات',
           empty: 'لا توجد عروض أسعار محفوظة بعد.',
-          emptyHint: 'أنشئ أول عرض سعر واحفظه وقم بتحويله لاحقاً إلى فاتورة بضغطة زر.',
           emptyCta: 'أنشئ عرض سعر',
           customer: 'العميل',
           walkIn: 'بيع مباشر',
         }
       : {
-          title: 'Quotes',
-          subtitle: 'All your quotes and where they stand.',
           new: 'New quote',
           quote: 'Quote',
           date: 'Date',
@@ -111,7 +108,6 @@ function WorkspaceQuotesPage() {
           status: 'Status',
           actions: 'Actions',
           empty: 'No saved quotes yet.',
-          emptyHint: 'Create your first quote, send it to a customer, and convert it to an invoice later with one click.',
           emptyCta: 'Create quote',
           customer: 'Customer',
           walkIn: 'Walk-in sale',
@@ -121,11 +117,11 @@ function WorkspaceQuotesPage() {
     <WorkspaceShell
       lang={lang}
       active="quotes"
-      title={copy.title}
-      subtitle={copy.subtitle}
+      title={countLabel('quotes', quotes?.length, lang)}
       actions={
         <Button asChild size="sm" className="qaftr-btn-primary">
           <Link to="/workspace/quotes/new" search={search}>
+            <Plus className="size-3.5" />
             {copy.new}
           </Link>
         </Button>
@@ -141,7 +137,6 @@ function WorkspaceQuotesPage() {
         <Empty className="m-5 border-border bg-background/50">
           <EmptyHeader>
             <EmptyTitle>{copy.empty}</EmptyTitle>
-            <EmptyDescription>{copy.emptyHint}</EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
             <Button asChild variant="outline">

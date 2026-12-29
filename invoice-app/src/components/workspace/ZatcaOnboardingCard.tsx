@@ -5,6 +5,7 @@ import { FormSection } from './FormSection'
 import { Field, FieldDescription, FieldError, FieldLabel } from '#/components/ui/field'
 import { Input } from '#/components/ui/input'
 import type { MarketingLang } from '#/lib/marketing/lang'
+import { digitChars } from '#/lib/workspace/number-input'
 
 export interface ZatcaOnboardingStatus {
   env: 'sandbox' | 'simulation' | 'production' | null
@@ -40,9 +41,7 @@ const TEXT = {
     industry: 'النشاط التجاري',
     industryPh: 'تجارة التجزئة',
     branchPh: 'المركز الرئيسي',
-    industryHint: 'مثال: تجارة التجزئة، الاستشارات، المقاولات.',
     branch: 'اسم الفرع (اختياري)',
-    branchHint: 'يظهر في شهادة الجهاز. الافتراضي: المركز الرئيسي.',
     otp: 'رمز التحقق (OTP) من بوابة فاتورة',
     otpHint: 'من fatoora.zatca.gov.sa ← تسجيل جهاز جديد. صالح لمدة ساعة.',
     otpInvalid: 'رمز التحقق 6 أرقام.',
@@ -78,9 +77,7 @@ const TEXT = {
     industry: 'Business activity',
     industryPh: 'Retail trading',
     branchPh: 'Head Office',
-    industryHint: 'For example: retail, consulting, contracting.',
     branch: 'Branch name (optional)',
-    branchHint: 'Shown on the device certificate. Defaults to Head Office.',
     otp: 'One-time password (OTP) from the Fatoora portal',
     otpHint: 'fatoora.zatca.gov.sa → Onboard new solution unit/device. Valid for one hour.',
     otpInvalid: 'The OTP is 6 digits.',
@@ -223,12 +220,11 @@ export function ZatcaOnboardingCard({
                   aria-invalid={Boolean(fieldErrors.industry)}
                   onChange={(e) => setIndustry(e.target.value)}
                 />
-                {fieldErrors.industry ? <FieldError>{fieldErrors.industry}</FieldError> : <FieldDescription>{t.industryHint}</FieldDescription>}
+                {fieldErrors.industry ? <FieldError>{fieldErrors.industry}</FieldError> : null}
               </Field>
               <Field>
                 <FieldLabel htmlFor="zatca-branch">{t.branch}</FieldLabel>
                 <Input id="zatca-branch" placeholder={t.branchPh} value={branchName} maxLength={100} onChange={(e) => setBranchName(e.target.value)} />
-                <FieldDescription>{t.branchHint}</FieldDescription>
               </Field>
               {needsOtp ? (
                 <Field data-invalid={Boolean(fieldErrors.otp)}>
@@ -241,7 +237,7 @@ export function ZatcaOnboardingCard({
                     value={otp}
                     maxLength={12}
                     aria-invalid={Boolean(fieldErrors.otp)}
-                    onChange={(e) => setOtp(e.target.value)}
+                    onChange={(e) => setOtp(digitChars(e.target.value))}
                   />
                   {fieldErrors.otp ? <FieldError>{fieldErrors.otp}</FieldError> : <FieldDescription>{t.otpHint}</FieldDescription>}
                 </Field>

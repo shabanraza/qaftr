@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildClientPayload, clientToForm, emptyClientForm } from './client-form'
+import { buildClientPayload, checkClientForm, clientToForm, emptyClientForm } from './client-form'
 
 const saved = {
   id: 'c1',
@@ -37,5 +37,18 @@ describe('buildClientPayload', () => {
     const payload = buildClientPayload({ ...form, email: '', b2b: { ...form.b2b, street: '' } }, 'update')
     expect(payload).toMatchObject({ name: 'شركة النور', email: null, phone: null, street: null, city: 'Riyadh' })
     expect(payload.vatNumber).toBe('310000000000001')
+  })
+})
+
+describe('checkClientForm', () => {
+  const form = { ...emptyClientForm(), name: 'Al Noor' }
+  it('says what must be fixed', () => {
+    expect(checkClientForm({ ...form, name: ' ' }).error).toBe('requiredName')
+    expect(checkClientForm({ ...form, email: 'x@' }).error).toBe('invalidEmail')
+    expect(checkClientForm({ ...form, phone: '123' }).error).toBe('invalidPhone')
+    expect(checkClientForm({ ...form, vatNumber: '12345' })).toEqual({ error: 'checkFields', issues: [{ field: 'vatNumber', code: 'INVALID_VAT' }] })
+  })
+  it('accepts a full customer, Arabic digits included', () => {
+    expect(checkClientForm({ ...form, phone: '٠٥٥ ١٢٣ ٤٥٦٧', vatNumber: '310000000000003' }).error).toBeNull()
   })
 })

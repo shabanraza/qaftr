@@ -112,7 +112,6 @@ function WorkspaceQuoteDetailPage() {
         issueDate: 'تاريخ الإصدار',
         validUntil: 'صالح حتى',
         notSet: 'غير محدد',
-        items: 'البنود والخدمات',
         subtotal: 'الإجمالي قبل الضريبة',
         vat: 'الضريبة 15٪',
         total: 'الإجمالي النهائي',
@@ -133,7 +132,6 @@ function WorkspaceQuoteDetailPage() {
         issueDate: 'Issue Date',
         validUntil: 'Valid Until',
         notSet: 'Not set',
-        items: 'Line Items',
         subtotal: 'Subtotal (excl. VAT)',
         vat: 'VAT 15%',
         total: 'Total Amount',
@@ -182,7 +180,6 @@ function WorkspaceQuoteDetailPage() {
         <Card className="border-border/80 shadow-none">
           <CardContent className="p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="flex items-center gap-3">
-              <span className="text-sm text-muted-foreground">{isArabic ? 'حالة العرض:' : 'Quote Status:'}</span>
               <Badge className={quoteStatusTone[quote.status as keyof typeof quoteStatusTone]} variant="outline">
                 {renderQuoteStatus(quote.status, lang)}
               </Badge>
@@ -325,10 +322,7 @@ function WorkspaceQuoteDetailPage() {
 
         {/* Items Table */}
         <Card className="border-border/60 shadow-none">
-          <CardHeader className="p-4 pb-0">
-            <CardTitle className="text-sm font-semibold text-foreground">{copy.items}</CardTitle>
-          </CardHeader>
-          <CardContent className="p-0 pt-4">
+          <CardContent className="p-0">
             <div className="relative overflow-x-auto">
               <table className="w-full text-sm">
                 <thead className="border-b border-border bg-background/50 text-xs font-medium text-muted-foreground">
