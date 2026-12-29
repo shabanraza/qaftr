@@ -27,6 +27,8 @@ export type EditorBusiness = AddressParts & {
   logoUrl: string | null
   crNumber: string | null
   additionalNumber: string | null
+  bankName?: string | null
+  iban?: string | null
 }
 
 export type EditorClient = AddressParts & {
@@ -86,6 +88,12 @@ export function formatPartyAddress(party: AddressParts): string | null {
   return parts.length ? parts.join(', ') : null
 }
 
+/** The address fields once they are filled in, otherwise the older one-line address. */
+export function sellerAddress(business: AddressParts & { address: string | null }): string | null {
+  const parts = formatPartyAddress(business)
+  return business.street && business.city ? parts : business.address || parts
+}
+
 export function editorIssues(p: {
   business: EditorBusiness | null
   client: EditorClient | null
@@ -106,6 +114,8 @@ export function buildEditorPdfInvoice(p: {
   lines: EditorLine[]
   notes: string
   supplyDate: string
+  dueDate?: string
+  poNumber?: string
   issueDate: Date
   seqNumber: number
   cashCustomerName: string
@@ -116,6 +126,9 @@ export function buildEditorPdfInvoice(p: {
     seqNumber: p.seqNumber,
     issueDate: p.issueDate,
     supplyDate: p.supplyDate || null,
+    dueDate: p.dueDate || null,
+    poNumber: p.poNumber?.trim() || null,
+    bank: p.business?.iban ? { name: p.business.bankName ?? null, iban: p.business.iban } : null,
     subtotal: totals.subtotal,
     vatAmount: totals.vatAmount,
     total: totals.total,
@@ -126,7 +139,8 @@ export function buildEditorPdfInvoice(p: {
           nameAr: p.business.nameAr,
           nameEn: p.business.nameEn,
           vatNumber: p.business.vatNumber,
-          address: p.business.address || formatPartyAddress(p.business),
+          crNumber: p.business.crNumber,
+          address: sellerAddress(p.business),
           logoUrl: p.business.logoUrl,
         }
       : null,
@@ -135,6 +149,8 @@ export function buildEditorPdfInvoice(p: {
           name: p.client.name,
           vatNumber: p.client.vatNumber,
           address: formatPartyAddress(p.client),
+          idScheme: p.client.idScheme,
+          idValue: p.client.idValue,
           email: p.client.email,
           phone: p.client.phone,
         }
@@ -155,6 +171,7 @@ export function buildCreateInvoiceInput(p: {
   notes: string
   supplyDate: string
   dueDate: string
+  poNumber?: string
   issueDate: Date
   status: 'draft' | 'unpaid'
 }) {
@@ -165,6 +182,7 @@ export function buildCreateInvoiceInput(p: {
     issueDate: p.issueDate.toISOString(),
     dueDate: p.dueDate || undefined,
     supplyDate: p.supplyDate || undefined,
+    poNumber: p.poNumber?.trim() || undefined,
     notes: p.notes.trim() || undefined,
     status: p.status,
     currency: 'SAR',

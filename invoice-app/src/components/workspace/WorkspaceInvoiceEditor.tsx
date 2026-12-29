@@ -65,9 +65,10 @@ function getCopy(lang: MarketingLang) {
         showPreview: 'عرض المعاينة',
         hidePreview: 'إخفاء المعاينة',
         invoiceTypeLabel: 'نوع الفاتورة',
-        notesPh: 'شروط الدفع أو بيانات التحويل البنكي أو رقم أمر الشراء',
+        notesPh: 'شروط الدفع',
         more: 'خيارات إضافية',
         dueDate: 'تاريخ الاستحقاق',
+        poNumber: 'رقم أمر الشراء',
         supplyDate: 'تاريخ التوريد',
         notes: 'ملاحظات',
         saveDraft: 'حفظ كمسودة',
@@ -99,9 +100,10 @@ function getCopy(lang: MarketingLang) {
         showPreview: 'Show preview',
         hidePreview: 'Hide preview',
         invoiceTypeLabel: 'Invoice type',
-        notesPh: 'Payment terms, bank transfer details or PO number',
+        notesPh: 'Payment terms',
         more: 'More options',
         dueDate: 'Due date',
+        poNumber: 'PO number',
         supplyDate: 'Supply date',
         notes: 'Notes',
         saveDraft: 'Save draft',
@@ -129,6 +131,7 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
   const [lines, setLines] = useState<EditorLine[]>(() => restored?.lines ?? [newLine()])
   const [notes, setNotes] = useState(restored?.notes ?? '')
   const [dueDate, setDueDate] = useState(restored?.dueDate ?? '')
+  const [poNumber, setPoNumber] = useState(restored?.poNumber ?? '')
   const [supplyDate, setSupplyDate] = useState(restored?.supplyDate ?? '')
   const [customerDialog, setCustomerDialog] = useState<null | 'add' | 'complete'>(null)
   const [tab, setTab] = useState<'edit' | 'preview'>('edit')
@@ -151,20 +154,22 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
         lines,
         notes,
         supplyDate,
+        dueDate,
+        poNumber,
         issueDate,
         seqNumber: nextSeq,
         cashCustomerName: lang === 'ar' ? 'عميل نقدي' : 'Cash customer',
       }),
-    [business, client, lines, notes, supplyDate, issueDate, nextSeq, lang],
+    [business, client, lines, notes, supplyDate, dueDate, poNumber, issueDate, nextSeq, lang],
   )
 
   const businessId = business?.id
   useEffect(() => {
     if (!businessId) return
     const started = Boolean(notes.trim()) || lines.some((line) => line.description.trim() || line.unitPrice.trim())
-    if (started) saveEditorDraft({ businessId, clientId, lines, notes, dueDate, supplyDate })
+    if (started) saveEditorDraft({ businessId, clientId, lines, notes, dueDate, poNumber, supplyDate })
     else clearEditorDraft()
-  }, [businessId, clientId, lines, notes, dueDate, supplyDate])
+  }, [businessId, clientId, lines, notes, dueDate, poNumber, supplyDate])
 
   async function save(status: 'draft' | 'unpaid') {
     if (!business) return
@@ -181,7 +186,7 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
     setError(null)
     setLimitHit(false)
     try {
-      const input = buildCreateInvoiceInput({ business, client, lines, notes, supplyDate, dueDate, issueDate: new Date(), status })
+      const input = buildCreateInvoiceInput({ business, client, lines, notes, supplyDate, dueDate, poNumber, issueDate: new Date(), status })
       await onSave(input, { sendToZatca: status === 'unpaid' && zatcaConnected && !issues.includes('BUYER_INCOMPLETE') })
       clearEditorDraft()
     } catch (err) {
@@ -311,6 +316,10 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
             <Input type="date" value={supplyDate} onChange={(e) => setSupplyDate(e.target.value)} />
           </label>
           <label className="flex flex-col gap-1.5 text-sm">
+            {copy.poNumber}
+            <Input value={poNumber} maxLength={50} dir="auto" onChange={(e) => setPoNumber(e.target.value)} />
+          </label>
+          <label className="flex flex-col gap-1.5 text-sm sm:col-span-2">
             {copy.notes}
             <Textarea rows={2} placeholder={copy.notesPh} value={notes} onChange={(e) => setNotes(e.target.value)} />
           </label>

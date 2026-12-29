@@ -21,6 +21,7 @@ vi.mock('#/lib/auth-client', () => ({
     useSession: () => ({ data: null }),
     signUp: { email: spies.signUp },
     signIn: { email: spies.signIn },
+    $store: { atoms: { session: { get: () => ({ data: { user: { id: 'u1' } }, refetch: async () => {} }) } } },
   },
 }))
 

@@ -3,7 +3,7 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { documentNumber } from '#/lib/zatca/document-kind'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTRPC } from '#/integrations/trpc/react'
-import { WorkspaceShell } from '#/components/workspace/WorkspaceShell'
+import { NewDocumentButton, WorkspaceShell } from '#/components/workspace/WorkspaceShell'
 import { formatMoney } from '#/lib/instant-invoice/copy'
 import { formatDocDate } from '#/lib/workspace/document-display'
 import { DeleteDocumentButton } from '#/components/workspace/DeleteDocumentButton'
@@ -17,7 +17,6 @@ import { cn } from '#/lib/utils'
 import { renderInvoiceStatus } from '#/lib/workspace/invoice-status'
 import { documentBadge } from '#/lib/workspace/money-totals'
 import { countLabel } from '#/lib/workspace/count-label'
-import { Plus } from 'lucide-react'
 import { marketingSearchSchema, resolveLang } from '#/lib/marketing/lang'
 import { buildMarketingHead } from '#/lib/marketing/seo'
 
@@ -68,7 +67,6 @@ function WorkspaceInvoicesPage() {
   const copy =
     lang === 'ar'
       ? {
-          new: 'فاتورة جديدة',
           invoice: 'الفاتورة',
           date: 'التاريخ',
           amount: 'المبلغ',
@@ -82,7 +80,6 @@ function WorkspaceInvoicesPage() {
           walkIn: 'بيع مباشر',
         }
       : {
-          new: 'New invoice',
           invoice: 'Invoice',
           date: 'Date',
           amount: 'Amount',
@@ -116,14 +113,7 @@ function WorkspaceInvoicesPage() {
       lang={lang}
       active="invoices"
       title={countLabel('invoices', invoices?.length, lang)}
-      actions={
-        <Button asChild size="sm" className="qaftr-btn-primary">
-          <Link to="/workspace/new-invoice" search={search}>
-            <Plus className="size-3.5" />
-            {copy.new}
-          </Link>
-        </Button>
-      }
+      actions={<NewDocumentButton kind="invoice" lang={lang} />}
     >
       {isLoading ? (
         <div className="p-5">

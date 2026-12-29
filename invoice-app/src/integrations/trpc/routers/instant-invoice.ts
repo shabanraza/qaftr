@@ -34,6 +34,7 @@ const saveDraftInput = z.object({
   vatAmount: z.string(),
   total: z.string(),
   issueDate: z.string(),
+  supplyDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
 });
 
 export const instantInvoiceRouter = createTRPCRouter({
@@ -142,9 +143,6 @@ export const instantInvoiceRouter = createTRPCRouter({
       })
       .returning();
 
-    const dueDate = new Date(input.issueDate);
-    dueDate.setDate(dueDate.getDate() + 30);
-
     for (let attempt = 0; attempt < 3; attempt++) {
       const invoiceId = crypto.randomUUID();
       const seqNumber = await nextInvoiceSeq(businessId);
@@ -159,7 +157,7 @@ export const instantInvoiceRouter = createTRPCRouter({
             clientId: client!.id,
             seqNumber,
             issueDate: new Date(input.issueDate),
-            dueDate,
+            supplyDate: input.supplyDate ?? null,
             status: "unpaid",
             notes: input.notes?.trim() || null,
             currency: "SAR",

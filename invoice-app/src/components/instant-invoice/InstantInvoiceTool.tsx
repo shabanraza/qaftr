@@ -173,6 +173,7 @@ export function InstantInvoiceTool({
         vatAmount: totals.vatAmount,
         total: totals.total,
         issueDate: exportDate.toISOString(),
+        supplyDate: draft.supplyDate || undefined,
       });
 
       clearDraft();

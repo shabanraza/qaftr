@@ -3,6 +3,7 @@ import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { db } from "#/db";
 import { businesses } from "#/db/schema";
+import { isSaudiIban, normalizeIban } from "#/lib/workspace/iban";
 import { prepareBusinessProfile, profileErrorMessage } from "#/lib/zatca/party-input";
 import { createTRPCRouter, protectedProcedure } from "../init";
 
@@ -24,6 +25,8 @@ const upsertInput = z.object({
   district: optionalText,
   city: optionalText,
   postalCode: optionalText,
+  bankName: z.string().trim().max(100).nullish(),
+  iban: z.string().transform(normalizeIban).refine((v) => !v || isSaudiIban(v), "INVALID_IBAN").nullish(),
 });
 
 const uploadLogoInput = z.object({

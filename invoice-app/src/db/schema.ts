@@ -159,6 +159,9 @@ export const businesses = pgTable("businesses", {
   district: text(),
   city: text(),
   postalCode: text("postal_code"),
+  // Printed on invoices so customers know where to pay.
+  bankName: text("bank_name"),
+  iban: text(),
   // Highest number among deleted invoices, so it is never given out again.
   lastDeletedInvoiceSeq: integer("last_deleted_invoice_seq").notNull().default(0),
   createdAt: timestamp("created_at").notNull().defaultNow(),
@@ -255,6 +258,8 @@ export const invoices = pgTable(
     seqNumber: integer("seq_number").notNull(),
     issueDate: timestamp("issue_date").notNull().defaultNow(),
     dueDate: timestamp("due_date"),
+    // The customer's purchase order number, printed on the invoice.
+    poNumber: text("po_number"),
     status: invoiceStatusEnum().notNull().default("draft"),
     subtotal: numeric("subtotal", { precision: 12, scale: 2 }).notNull(),
     vatAmount: numeric("vat_amount", { precision: 12, scale: 2 }).notNull(),

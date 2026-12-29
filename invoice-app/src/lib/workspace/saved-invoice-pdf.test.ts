@@ -34,4 +34,22 @@ describe('savedInvoiceToPdf', () => {
   it('names the original invoice on a credit note', () => {
     expect(pdf({ zatcaKind: 'credit-note', original: { seqNumber: 1, zatcaKind: 'invoice' } })).toMatchObject({ documentKind: 'credit-note', referenceNumber: 'INV-001' })
   })
+  it('prints the address, registration number and buyer ID kept in separate fields', () => {
+    const address = { street: 'King Fahd', buildingNumber: '1234', district: 'Olaya', city: 'Riyadh', postalCode: '12211' }
+    const result = pdf({
+      business: { nameAr: 'م', nameEn: null, vatNumber: '3', crNumber: '1010010000', address: 'old address', ...address, bankName: 'Bank', iban: 'SA0380000000608010167519' },
+      client: { name: 'Co', vatNumber: null, idScheme: 'CRN', idValue: '4030000001', ...address, city: 'Jeddah' },
+      dueDate: '2027-01-10T00:00:00Z',
+      poNumber: 'PO-1',
+    })
+    expect(result.business).toMatchObject({ address: '1234 King Fahd, Olaya, Riyadh 12211', crNumber: '1010010000' })
+    expect(result.client).toMatchObject({ address: '1234 King Fahd, Olaya, Jeddah 12211', idScheme: 'CRN', idValue: '4030000001' })
+    expect(result).toMatchObject({ dueDate: '2027-01-10T00:00:00Z', poNumber: 'PO-1', bank: { name: 'Bank', iban: 'SA0380000000608010167519' } })
+  })
+  it('keeps an older one-line seller address', () => {
+    expect(pdf({ business: { nameAr: 'م', nameEn: null, vatNumber: null, address: 'Riyadh, Olaya' } }).business?.address).toBe('Riyadh, Olaya')
+  })
+  it('prints the reason on a credit note', () => {
+    expect(pdf({ zatcaKind: 'credit-note', adjustmentReason: 'Returned' }).reason).toBe('Returned')
+  })
 })

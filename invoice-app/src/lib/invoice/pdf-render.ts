@@ -4,6 +4,8 @@
  * invoice tools share one renderer.
  */
 
+import { planPages } from "./pdf-pages";
+
 async function waitForPdfDocument(doc: Document): Promise<void> {
   await Promise.all(
     [...doc.images].map(
@@ -77,7 +79,11 @@ async function renderHtmlInHiddenIframe(html: string): Promise<{
 
 export async function htmlToPdfBlob(
   html: string,
-  options?: { title?: string },
+  options?: {
+    title?: string;
+    /** Split between table rows (not through them), repeat the table head and number the pages. */
+    splitRows?: boolean;
+  },
 ): Promise<Blob> {
   const { iframe, doc } = await renderHtmlInHiddenIframe(html);
 
@@ -115,6 +121,49 @@ export async function htmlToPdfBlob(
     const margin = 10;
     const printableWidth = pageWidth - margin * 2;
     const printableHeight = pageHeight - margin * 2;
+
+    if (options?.splitRows) {
+      const scale = canvas.width / width;
+      const box = (el: Element) => el.getBoundingClientRect();
+      const origin = box(body).top;
+      const head = doc.querySelector("thead");
+      const rows = [...doc.querySelectorAll("tbody tr")];
+      const lastRow = rows[rows.length - 1];
+      const plan = planPages({
+        height,
+        pageHeight: (printableHeight * width) / printableWidth,
+        breaks: [...rows, ...doc.querySelectorAll("[data-block]")].map((el) => Math.ceil(box(el).bottom - origin)),
+        table:
+          head && lastRow
+            ? { headTop: box(head).top - origin, headBottom: box(head).bottom - origin, bottom: Math.ceil(box(lastRow).bottom - origin) }
+            : null,
+      });
+      const mm = printableWidth / width;
+      const addSlice = (from: number, to: number, y: number) => {
+        const slice = doc.createElement("canvas");
+        slice.width = canvas.width;
+        slice.height = Math.max(1, Math.round((to - from) * scale));
+        const ctx = slice.getContext("2d");
+        if (!ctx) throw new Error("PDF_RENDER_EMPTY");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, slice.width, slice.height);
+        ctx.drawImage(canvas, 0, -Math.round(from * scale));
+        pdf.addImage(slice.toDataURL("image/jpeg", 0.92), "JPEG", margin, y, printableWidth, (to - from) * mm);
+        return y + (to - from) * mm;
+      };
+      plan.forEach((page, index) => {
+        if (index > 0) pdf.addPage();
+        let y = margin;
+        if (page.repeatHead && head) y = addSlice(box(head).top - origin, box(head).bottom - origin, y);
+        addSlice(page.start, page.end, y);
+        if (plan.length === 1) return;
+        pdf.setFontSize(8);
+        pdf.setTextColor(77, 107, 95);
+        pdf.text(`${index + 1} / ${plan.length}`, pageWidth / 2, pageHeight - 4, { align: "center" });
+      });
+      return pdf.output("blob");
+    }
+
     const imgHeight = (canvas.height * printableWidth) / canvas.width;
     const imgData = canvas.toDataURL("image/jpeg", 0.92);
 

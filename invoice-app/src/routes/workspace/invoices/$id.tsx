@@ -7,7 +7,7 @@ import { useTRPC } from '#/integrations/trpc/react'
 import { track } from '#/lib/analytics/track'
 import { marketingSearchSchema, resolveLang } from '#/lib/marketing/lang'
 import { buildMarketingHead } from '#/lib/marketing/seo'
-import { WorkspaceShell } from '#/components/workspace/WorkspaceShell'
+import { NewDocumentButton, WorkspaceShell } from '#/components/workspace/WorkspaceShell'
 import { ZatcaInvoicePanel } from '#/components/workspace/ZatcaInvoicePanel'
 import type { NoteInput } from '#/components/workspace/ZatcaNoteForm'
 import { formatMoney, getInstantInvoiceCopy } from '#/lib/instant-invoice/copy'
@@ -190,7 +190,7 @@ function WorkspaceInvoiceDetailPage() {
 
   if (!invoice) {
     return (
-      <WorkspaceShell lang={lang} active="invoices" title={copy.title}>
+      <WorkspaceShell lang={lang} active="invoices" title={copy.title} parent={{ to: '/workspace/invoices', label: copy.back }}>
         <DocumentState lang={lang} kind="invoice" isPending={isPending} error={error} onRetry={() => void refetch()} back={back} />
       </WorkspaceShell>
     )
@@ -205,7 +205,8 @@ function WorkspaceInvoiceDetailPage() {
       lang={lang}
       active="invoices"
       title={`${documentNumber(invoice.seqNumber, invoice.zatcaKind)} · ${formatDocDate(invoice.issueDate, lang)}`}
-      actions={back}
+      parent={{ to: '/workspace/invoices', label: copy.back }}
+      actions={<NewDocumentButton kind="invoice" lang={lang} />}
     >
       <DocumentPage
         lang={lang}
@@ -300,6 +301,7 @@ function WorkspaceInvoiceDetailPage() {
         }}
         customer={{ name: invoice.client?.name ?? copy.walkIn, vatNumber: invoice.client?.vatNumber }}
         issueDate={invoice.issueDate}
+        poNumber={invoice.poNumber}
         secondDate={invoice.dueDate ? { label: copy.due, value: invoice.dueDate } : null}
         total={invoice.total}
         items={invoice.lineItems}

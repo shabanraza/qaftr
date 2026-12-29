@@ -7,8 +7,6 @@ import { Skeleton } from '#/components/ui/skeleton'
 import { buildClientPayload } from '#/lib/workspace/client-form'
 import type { ClientForm } from '#/lib/workspace/client-form'
 import { nextDocumentSeq } from '#/lib/workspace/invoice-editor'
-import { countLabel } from '#/lib/workspace/count-label'
-import { formatDocDate } from '#/lib/workspace/document-display'
 import { WorkspaceShell } from '#/components/workspace/WorkspaceShell'
 import { marketingSearchSchema, resolveLang } from '#/lib/marketing/lang'
 import { buildMarketingHead } from '#/lib/marketing/seo'
@@ -58,11 +56,11 @@ function WorkspaceNewInvoicePage() {
   const loading = businessQuery.isLoading || clientsQuery.isLoading
   const nextSeq = nextDocumentSeq(invoicesQuery.data ?? [], businessQuery.data?.lastDeletedInvoiceSeq)
 
-  // The page detail: the number and date this invoice will get.
+  // The page detail: the number this invoice will get.
   const title =
     loading || !invoicesQuery.data
-      ? countLabel('invoices', undefined, lang)
-      : `INV-${String(nextSeq).padStart(3, '0')} · ${formatDocDate(new Date(), lang)}`
+      ? lang === 'ar' ? 'فاتورة جديدة' : 'New invoice'
+      : `${lang === 'ar' ? 'فاتورة جديدة' : 'New invoice'} · INV-${String(nextSeq).padStart(3, '0')}`
 
   async function handleSaveCustomer(form: ClientForm, id?: string) {
     const saved = id
@@ -89,7 +87,7 @@ function WorkspaceNewInvoicePage() {
   }
 
   return (
-    <WorkspaceShell lang={lang} title={title}>
+    <WorkspaceShell lang={lang} title={title} parent={{ to: '/workspace/invoices', label: lang === 'ar' ? 'الفواتير' : 'Invoices' }}>
       {loading ? (
         <div className="grid gap-5 p-5 lg:grid-cols-2">
           <Skeleton className="h-96 w-full" />

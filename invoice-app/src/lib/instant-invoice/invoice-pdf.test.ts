@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import QRCode from 'qrcode'
 import { computeDraftTotals, createEmptyDraft } from '@zatca/shared'
 import { buildInvoiceHtml, draftToPdfInvoice, pdfDocumentTitle } from './invoice-pdf'
 import type { InvoiceForPdf } from './invoice-pdf'
@@ -55,8 +56,8 @@ describe('Saudi invoice PDF title by invoice type', () => {
 
   it('prints the Phase 2 QR from the signed invoice once it has been sent to ZATCA', async () => {
     const html = await buildInvoiceHtml({ ...base, zatcaQr: 'AQZTZWxsZXICDzMwMDAwMDAwMDAwMDAwMw==' }, 'en')
-    expect(html).toContain('ZATCA QR code (Phase 2)')
-    expect(html).not.toContain('(Phase 1)')
+    expect(html).toContain(await QRCode.toDataURL('AQZTZWxsZXICDzMwMDAwMDAwMDAwMDAwMw==', { margin: 1, width: 140 }))
+    expect(html).not.toContain('Phase')
   })
 
   it('prints a credit note with its CN- number and the invoice it corrects', async () => {
@@ -140,7 +141,7 @@ describe('supply date and per-line VAT', () => {
     for (const invoiceType of ['standard', 'simplified'] as const) {
       const en = await buildInvoiceHtml({ ...base, invoiceType, supplyDate: '2026-11-01' }, 'en', { includeQr: false })
       expect(en).toContain('Supply date')
-      expect(en).toContain('November 1, 2026')
+      expect(en).toContain('01/11/2026')
     }
     const ar = await buildInvoiceHtml({ ...base, supplyDate: '2026-11-01' }, 'ar', { includeQr: false })
     expect(ar).toContain('تاريخ التوريد')
@@ -187,3 +188,99 @@ describe('supply date and per-line VAT', () => {
   })
 })
 
+
+/** Printed text only. */
+const text = (html: string) => html.slice(html.indexOf('<body')).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
+const print = async (over: Partial<InvoiceForPdf>, lang: 'ar' | 'en' = 'en') => text(await buildInvoiceHtml({ ...base, ...over }, lang, { includeQr: false }))
+
+// ZATCA e-invoicing resolution, Annex 2 ("Visibility: Required"), and VAT Implementing Regulations Art. 53 and 54.
+describe('fields ZATCA requires on the printed invoice', () => {
+  it('prints every label in Arabic on the English invoice, and in English on the Arabic one', async () => {
+    const over = {
+      invoiceType: 'standard' as const,
+      supplyDate: '2026-11-01',
+      business: { ...base.business!, crNumber: '1010010000' },
+    }
+    const pairs = [
+      ['فاتورة ضريبية', 'Tax Invoice'], ['رقم الفاتورة', 'Invoice no.'], ['تاريخ الإصدار', 'Issue date'], ['تاريخ التوريد', 'Supply date'],
+      ['البائع', 'Seller'], ['المشتري', 'Buyer'], ['الرقم الضريبي', 'VAT number'], ['السجل التجاري', 'Commercial registration'],
+      ['الوصف', 'Description'], ['الكمية', 'Qty'], ['سعر الوحدة', 'Unit price'], ['نسبة الضريبة', 'VAT rate'], ['مبلغ الضريبة', 'VAT amount'],
+      ['الإجمالي غير شامل الضريبة', 'Total excl. VAT'], ['الإجمالي شامل الضريبة', 'Total incl. VAT'],
+    ]
+    const [en, ar] = [await print(over, 'en'), await print(over, 'ar')]
+    for (const [arabic, english] of pairs) {
+      for (const page of [en, ar]) {
+        expect(page).toContain(arabic)
+        expect(page).toContain(english)
+      }
+    }
+  })
+
+  it('prints the issue date and time in Riyadh, wherever the computer is', async () => {
+    // 22:30 UTC on 9 Nov is already 01:30 on 10 Nov in Riyadh.
+    const html = await print({ issueDate: '2026-11-09T22:30:00Z' })
+    expect(html).toContain('10/11/2026')
+    expect(html).toContain('01:30')
+    expect(await print({ issueDate: '2026-11-09T22:30:00Z' }, 'ar')).toContain('١٠/١١/٢٠٢٦')
+  })
+
+  it('prints why a credit or debit note was issued', async () => {
+    for (const documentKind of ['credit-note', 'debit-note'] as const) {
+      const html = await print({ documentKind, referenceNumber: 'INV-002', reason: 'Returned <1> chair' })
+      expect(html).toContain('Reason')
+      expect(html).toContain('سبب الإصدار')
+      expect(html).toContain('Returned &lt;1&gt; chair')
+      expect(html).toContain('INV-002')
+    }
+  })
+
+  it('prints the seller registration number, and the buyer ID when there is no VAT number', async () => {
+    const html = await print({
+      invoiceType: 'standard',
+      business: { ...base.business!, crNumber: '1010010000' },
+      client: { ...base.client!, vatNumber: null, idScheme: 'CRN', idValue: '4030000001' },
+    })
+    expect(html).toContain('1010010000')
+    expect(html).toContain('4030000001')
+  })
+
+  it('shows simplified line totals including VAT', async () => {
+    const html = await buildInvoiceHtml(base, 'en', { includeQr: false })
+    expect([...html.matchAll(/line-incl">([^<]*)</g)].map((m) => m[1])).toEqual(['115.00'])
+  })
+})
+
+describe('what customers expect on an invoice', () => {
+  it('prints the due date, PO number, bank details and amount in words', async () => {
+    const html = await print({
+      dueDate: '2026-12-09T00:00:00Z',
+      poNumber: 'PO-77',
+      bank: { name: 'Al Rajhi Bank', iban: 'SA0380000000608010167519' },
+    })
+    expect(html).toContain('Due date')
+    expect(html).toContain('09/12/2026')
+    expect(html).toContain('PO-77')
+    expect(html).toContain('Al Rajhi Bank')
+    expect(html).toContain('SA03 8000 0000 6080 1016 7519')
+    expect(html).toContain('فقط مئة وخمسة عشر ريالاً سعودياً لا غير')
+    expect(html).toMatch(/one hundred (and )?fifteen/i)
+  })
+
+  it('leaves out what was not filled in', async () => {
+    const html = await print({})
+    for (const label of ['Due date', 'PO number', 'IBAN', 'Commercial registration', 'Reason']) expect(html).not.toContain(label)
+  })
+
+  it('does not ask for payment on a credit note', async () => {
+    const html = await print({ documentKind: 'credit-note', bank: { name: null, iban: 'SA0380000000608010167519' }, dueDate: '2026-12-09T00:00:00Z' })
+    expect(html).not.toContain('IBAN')
+    expect(html).not.toContain('Due date')
+  })
+
+  it('keeps the footer to one short line and notes in their own direction', async () => {
+    const html = await buildInvoiceHtml({ ...base, notes: 'Pay by transfer.' }, 'ar', { includeQr: false })
+    expect(html).not.toContain('محاسبك')
+    expect(html).not.toContain('accountant')
+    expect(html).toMatch(/dir="auto"[^>]*>Pay by transfer\./)
+  })
+})

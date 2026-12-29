@@ -87,6 +87,30 @@ describe('WorkspaceShell', () => {
   })
 })
 
+describe('breadcrumb', () => {
+  it('shows the list a page belongs to, linked, before the page name', () => {
+    setWidth(1280)
+    render(
+      <SidebarProvider>
+        <WorkspaceShell lang="en" title="INV-007" parent={{ to: '/workspace/invoices', label: 'Invoices' }}>body</WorkspaceShell>
+      </SidebarProvider>,
+    )
+    const trail = within(screen.getByRole('navigation', { name: 'Breadcrumb' }))
+    expect(trail.getByRole('link', { name: 'Invoices' }).getAttribute('href')).toBe('/workspace/invoices')
+    expect(trail.getByRole('heading', { name: 'INV-007' }).getAttribute('aria-current')).toBe('page')
+  })
+
+  it('is not shown on the list itself', () => {
+    setWidth(1280)
+    render(
+      <SidebarProvider>
+        <WorkspaceShell lang="en" title="3 invoices">body</WorkspaceShell>
+      </SidebarProvider>,
+    )
+    expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull()
+  })
+})
+
 describe('FormSection', () => {
   it('can be named without showing a heading', () => {
     render(<FormSection label="National address">fields</FormSection>)
