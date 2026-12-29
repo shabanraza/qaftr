@@ -111,7 +111,7 @@ export function SalaryCertificateTool({ lang }: { lang: MarketingLang }) {
       outputLang={draft.outputLang}
       onOutputLangChange={(outputLang) => update({ outputLang })}
       amountWords={
-        arWords && enWords ? { label: copy.amountInWords, ar: arWords, en: enWords } : { empty: copy.amountWordsEmpty }
+        arWords && enWords ? { ar: arWords, en: enWords } : { empty: copy.amountWordsEmpty }
       }
       notice={<p>{copy.notice}</p>}
       previewHtml={previewHtml}

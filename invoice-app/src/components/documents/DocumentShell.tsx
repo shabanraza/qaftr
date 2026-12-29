@@ -227,7 +227,7 @@ type ShellProps = {
   /** Breakdown next to the total; leave out when the document has no VAT. */
   totals?: { subtotal: string; vatAmount: string }
   /** Total in words, for vouchers and certificates. */
-  amountWords?: { label: string; ar: string; en: string } | { empty: string }
+  amountWords?: { ar: string; en: string } | { empty: string }
   /** Short notice under the tool (e.g. "not a tax invoice"). */
   notice: ReactNode
   extraActions?: ReactNode
@@ -335,7 +335,6 @@ export function DocumentShell({
                     <p className="text-muted-foreground">{amountWords.empty}</p>
                   ) : (
                     <>
-                      <p className="text-xs text-muted-foreground">{amountWords.label}</p>
                       <p lang="ar" dir="rtl" className="font-medium text-foreground">{amountWords.ar}</p>
                       <p lang="en" dir="ltr" className="font-medium text-foreground">{amountWords.en}</p>
                     </>

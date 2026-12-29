@@ -111,7 +111,7 @@ export function ReceiptVoucherTool({ lang }: { lang: MarketingLang }) {
       outputLang={draft.outputLang}
       onOutputLangChange={(outputLang) => update({ outputLang })}
       amountWords={
-        hasAmount && arWords && enWords ? { label: copy.amountInWords, ar: arWords, en: enWords } : { empty: copy.amountWordsEmpty }
+        hasAmount && arWords && enWords ? { ar: arWords, en: enWords } : { empty: copy.amountWordsEmpty }
       }
       notice={<p>{copy.notTaxInvoice}</p>}
       previewHtml={previewHtml}
