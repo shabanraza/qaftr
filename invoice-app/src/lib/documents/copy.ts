@@ -99,8 +99,6 @@ export type ReceiptCopy = PageCopy & {
   receivedFrom: string
   amount: string
   amountHint: string
-  amountInWords: string
-  amountInWordsEn: string
   amountWordsEmpty: string
   paymentMethod: string
   methods: Record<ReceiptPaymentMethod, string>
@@ -200,8 +198,6 @@ export type SalaryCertificateCopy = PageCopy & {
   signatoryRole: string
   signatoryHint: string
   total: string
-  amountInWords: string
-  amountInWordsEn: string
   amountWordsEmpty: string
   /** Shown under the preview: the letter is the employer's own statement. */
   notice: string
@@ -326,8 +322,6 @@ const ar: DocumentCopy = {
     receivedFrom: 'استلمنا من السيد / السادة',
     amount: 'المبلغ (ريال سعودي)',
     amountHint: 'يُكتب المبلغ بالحروف تلقائياً.',
-    amountInWords: 'المبلغ كتابةً',
-    amountInWordsEn: 'المبلغ كتابةً بالإنجليزية',
     amountWordsEmpty: 'أدخل المبلغ لعرضه كتابةً.',
     paymentMethod: 'طريقة الدفع',
     methods: { cash: 'نقداً', bank_transfer: 'تحويل بنكي', cheque: 'شيك', card: 'بطاقة' },
@@ -635,8 +629,6 @@ const ar: DocumentCopy = {
     signatoryRole: 'صفة المفوّض',
     signatoryHint: 'اختياري: يظهر فوق سطر التوقيع.',
     total: 'إجمالي الراتب الشهري',
-    amountInWords: 'الإجمالي كتابةً',
-    amountInWordsEn: 'الإجمالي كتابةً بالإنجليزية',
     amountWordsEmpty: 'أدخل الراتب لعرض الإجمالي كتابةً.',
     notice:
       'الخطاب يصدر باسم منشأتك وعلى مسؤوليتها. اطبعه على الورق الرسمي للمنشأة ثم وقّعه واختمه، وقد تطلب بعض الجهات تصديقه من الغرفة التجارية.',
@@ -738,8 +730,6 @@ const en: DocumentCopy = {
     receivedFrom: 'Received from',
     amount: 'Amount (SAR)',
     amountHint: 'The amount is written in words automatically.',
-    amountInWords: 'Amount in words (Arabic)',
-    amountInWordsEn: 'Amount in words',
     amountWordsEmpty: 'Enter the amount to see it in words.',
     paymentMethod: 'Payment method',
     methods: { cash: 'Cash', bank_transfer: 'Bank transfer', cheque: 'Cheque', card: 'Card' },
@@ -1047,8 +1037,6 @@ const en: DocumentCopy = {
     signatoryRole: 'Signatory position',
     signatoryHint: 'Optional: shown above the signature line.',
     total: 'Total monthly salary',
-    amountInWords: 'Total in words (Arabic)',
-    amountInWordsEn: 'Total in words',
     amountWordsEmpty: 'Enter the salary to see the total in words.',
     notice:
       'The letter is issued in your company’s name and on its responsibility. Print it on the company letterhead, then sign and stamp it. Some recipients also ask for Chamber of Commerce attestation.',

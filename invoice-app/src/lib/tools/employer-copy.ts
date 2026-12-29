@@ -13,9 +13,7 @@ type Faq = { question: string; answer: string }[];
 type CalculatorCopy = {
   seo: Seo;
   /** Badge above the form. */
-  chip: string;
   cardTitle: string;
-  cardNote: string;
   resultsTitle: string;
   emptyHint: string;
   tooLargeHint: string;
@@ -119,9 +117,7 @@ const ar: EmployerToolsCopy = {
       description:
         "احسب مكافأة نهاية الخدمة وفق نظام العمل السعودي: أدخل آخر أجر ومدة الخدمة وسبب انتهاء العلاقة، واعرف المبلغ مع خطوات الحساب. مجاناً ودون تسجيل.",
     },
-    chip: "نظام العمل · المادة ٨٤",
     cardTitle: "حاسبة مكافأة نهاية الخدمة",
-    cardNote: "نصف شهر عن كل سنة من السنوات الخمس الأولى، وشهر عن كل سنة بعدها.",
     wageLabel: "آخر أجر شهري (ر.س)",
     amountPlaceholder: "مثال: 8000",
     wageHint: "الأجر الفعلي الأخير: الأساسي مع البدلات المستحقة بموجب العقد.",
@@ -217,9 +213,7 @@ const ar: EmployerToolsCopy = {
       description:
         "احسب خصم التأمينات الاجتماعية من راتب الموظف وحصة صاحب العمل والراتب الصافي: أدخل الأساسي وبدل السكن والجنسية، مع بيان النسب. مجاناً ودون تسجيل.",
     },
-    chip: "التأمينات الاجتماعية",
     cardTitle: "حاسبة التأمينات والراتب الصافي",
-    cardNote: "أجر الاشتراك هو الراتب الأساسي مع بدل السكن، بحد أعلى ٤٥٬٠٠٠ ريال شهرياً.",
     basicLabel: "الراتب الأساسي (ر.س)",
     housingLabel: "بدل السكن (ر.س)",
     otherLabel: "بدلات أخرى (ر.س)",
@@ -300,9 +294,7 @@ const en: EmployerToolsCopy = {
       description:
         "Calculate the end-of-service award under the Saudi Labor Law: enter the last wage, service period and reason for leaving, and see the amount with the steps.",
     },
-    chip: "Labor Law · Article 84",
     cardTitle: "End-of-service calculator",
-    cardNote: "Half a month's wage per year for the first five years, then one month's wage per year.",
     wageLabel: "Last monthly wage (SAR)",
     amountPlaceholder: "e.g. 8000",
     wageHint: "The last actual wage: basic plus the allowances due under the contract.",
@@ -400,9 +392,7 @@ const en: EmployerToolsCopy = {
       description:
         "Calculate the GOSI deduction, the employer contribution and the net salary: enter basic salary, housing allowance and nationality, with the rates shown.",
     },
-    chip: "Social insurance (GOSI)",
     cardTitle: "GOSI and net salary calculator",
-    cardNote: "The contributory wage is basic salary plus housing allowance, capped at SAR 45,000 a month.",
     basicLabel: "Basic salary (SAR)",
     housingLabel: "Housing allowance (SAR)",
     otherLabel: "Other allowances (SAR)",
