@@ -12,24 +12,34 @@ const markClass: Record<ComparisonMark, string> = {
 }
 
 /** Qaftr vs accounting suites vs free templates. Qaftr column is highlighted. */
-export function ComparisonTable({ lang, showHeading = true }: { lang: MarketingLang; showHeading?: boolean }) {
+export function ComparisonTable({
+  lang,
+  showHeading = true,
+  rowIds,
+}: {
+  lang: MarketingLang
+  showHeading?: boolean
+  /** Show only these rows (the home page); all rows by default. */
+  rowIds?: readonly string[]
+}) {
   const c = getComparison(lang)
+  const rows = rowIds ? c.rows.filter((row) => rowIds.includes(row.id)) : c.rows
   return (
     <div>
       {showHeading ? (
         <div className="mb-8 max-w-2xl">
-          <h2 className="font-[family-name:var(--font-qaftr-display)] text-2xl font-bold text-foreground md:text-3xl">
+          <h2 className="qaftr-h2">
             {c.title}
           </h2>
           <p className="mt-3 text-muted-foreground">{c.subtitle}</p>
         </div>
       ) : null}
-      <div className="relative overflow-x-auto rounded-2xl border border-border bg-card">
-        <table className="w-full min-w-[40rem] border-collapse text-sm">
+      <div className="relative overflow-x-auto rounded-md border border-border bg-card">
+        <table className="w-full min-w-[36rem] border-collapse text-sm">
           <caption className="sr-only">{c.title}</caption>
           <thead>
             <tr className="border-b border-border">
-              <td className="w-[28%] px-4 py-4" />
+              <td className="w-[26%] px-4 py-4" />
               {c.columns.map((col, i) => (
                 <th
                   key={col}
@@ -45,7 +55,7 @@ export function ComparisonTable({ lang, showHeading = true }: { lang: MarketingL
             </tr>
           </thead>
           <tbody>
-            {c.rows.map((row) => (
+            {rows.map((row) => (
               <tr key={row.id} className="border-b border-border/60 last:border-0">
                 <th scope="row" className="px-4 py-3 text-start font-medium text-foreground">
                   {row.label}

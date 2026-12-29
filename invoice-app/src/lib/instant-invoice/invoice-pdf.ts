@@ -139,7 +139,7 @@ export function pdfDocumentTitle(invoice: Pick<InvoiceForPdf, "invoiceType" | "s
 }
 
 /** Every label is printed in both languages: Arabic is required, English is the translation. */
-const LABELS = {
+export const LABELS = {
   invoiceNum: { ar: "رقم الفاتورة", en: "Invoice no." },
   noteNum: { ar: "رقم الإشعار", en: "Note no." },
   issueDate: { ar: "تاريخ الإصدار", en: "Issue date" },
@@ -166,7 +166,7 @@ const LABELS = {
   iban: { ar: "رقم الآيبان", en: "IBAN" },
   notes: { ar: "ملاحظات", en: "Notes" },
 } as const;
-type LabelKey = keyof typeof LABELS;
+export type LabelKey = keyof typeof LABELS;
 
 export async function buildInvoiceHtml(
   invoice: InvoiceForPdf,

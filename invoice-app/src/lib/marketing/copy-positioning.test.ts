@@ -71,7 +71,7 @@ describe('business positioning (not freelancers)', () => {
     it(`home, pricing, CTA and footer speak to businesses [${lang}]`, () => {
       const c = t(lang)
       expect(text([c.home, c.cta, c.footer])).not.toMatch(FREELANCER)
-      expect(`${c.home.kicker} ${c.home.subtitle}`).toMatch(BUSINESS)
+      expect(c.home.subtitle).toMatch(BUSINESS)
       expect(c.footer.tagline).toMatch(BUSINESS)
       expect(c.footer.taglineAe).toMatch(BUSINESS)
     })
@@ -325,11 +325,16 @@ describe('home sections below the hero', () => {
   for (const lang of LANGS) {
     it(`calls Phase 2 a private beta wherever the home page mentions it [${lang}]`, () => {
       const c = getHomeContent(lang)
-      const tile = c.bento.find((b) => b.id === 'phase2')!
-      expect(`${tile.title} ${tile.body}`).toMatch(lang === 'en' ? /private beta/i : /تجريبية خاصة/)
-      expect(tile.body).toContain('support@qaftr.com')
+      expect(c.phases.two.status).toMatch(lang === 'en' ? /private beta/i : /تجريبية خاصة/)
+      expect(c.phases.two.body).toMatch(lang === 'en' ? /simulation environment/ : /بيئة المحاكاة/)
+      expect(text(c.features)).not.toMatch(/Phase 2|المرحلة الثانية|الربط والتكامل/)
       const phase2Row = getComparison(lang).rows.find((r) => r.id === 'phase2')!
       expect(phase2Row.cells[0].text).toMatch(lang === 'en' ? /private beta/i : /تجريبية خاصة/)
+    })
+
+    it(`says Qaftr is independent of ZATCA and claims no popularity [${lang}]`, () => {
+      expect(getHomeContent(lang).phases.disclaimer).toMatch(lang === 'en' ? /not affiliated with ZATCA/ : /ولا يتبع هيئة الزكاة/)
+      expect(text([t(lang).home, getHomeContent(lang)])).not.toMatch(/most popular|الأكثر طلباً|trusted by/i)
     })
 
     it(`speaks to businesses, not freelancers [${lang}]`, () => {

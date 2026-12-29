@@ -21,8 +21,8 @@ export function ProCardCta({
       <Button
         type="button"
         size="lg"
-        variant="secondary"
-        className="w-full text-primary"
+        variant="outline"
+        className="w-full"
         disabled
         data-cta="pricing_pro_soon"
       >
@@ -36,8 +36,7 @@ export function ProCardCta({
       label={lang === 'ar' ? 'إنشاء حساب' : 'Create account'}
       onSignUp={onSignUp}
       size="lg"
-      variant="secondary"
-      className="w-full text-primary"
+      className="w-full"
       data-cta="pricing_pro"
       signedIn={{
         to: '/workspace/billing',

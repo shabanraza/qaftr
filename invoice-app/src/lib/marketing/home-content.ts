@@ -5,19 +5,10 @@ import type { SeoLandingSlug } from './seo-landing-pages'
 import { seoLandingSlugs } from './seo-landing-pages'
 
 /**
- * Home page sections below the hero (docs/LANDING_SEO_PLAN_2026-11-15.md §2).
- * Kept out of t(lang).home so the Phase 1 H1 rule keeps covering the hero only;
- * the Phase 2 tile and FAQ say "private beta" (copy-positioning.test.ts).
+ * Home page sections below the hero. Kept out of t(lang).home so the Phase 1
+ * H1 rule keeps covering the hero only; everything here that mentions Phase 2
+ * says "private beta" (copy-positioning.test.ts).
  */
-export type BentoTile = {
-  id: string
-  size: 'lg' | 'md' | 'sm'
-  title: string
-  body: string
-  href?: string
-  linkLabel?: string
-}
-
 export type ResourceItem = { href: string; label: string; group: 'guides' | 'solutions' | 'tools' }
 
 const SOLUTION_LABELS: Record<MarketingLang, Record<SeoLandingSlug, string>> = {
@@ -70,71 +61,60 @@ function resources(lang: MarketingLang): ResourceItem[] {
 
 const en = {
   demo: {
-    label: 'Live demo · no sign-up',
-    hint: 'Fill in the form below and download a real PDF. Nothing is saved until you create an account.',
+    title: 'Make an invoice now',
+    hint: 'Nothing is saved until you create an account.',
     secondaryCta: 'Create a free account',
-    signedInLabel: 'New invoice',
-    signedInHint: 'Fill in the form below, then download the PDF or save it to your invoices.',
+    signedInHint: 'Download the PDF or save it to your invoices.',
   },
-  bentoTitle: 'Everything a Saudi SME needs to invoice, nothing it does not',
-  bentoSubtitle: 'Built for businesses that sell to companies and to consumers.',
-  bento: [
-    {
-      id: 'qr-pdf-whatsapp',
-      size: 'lg',
-      title: 'Tax invoice, QR code and PDF in one step',
-      body: 'Enter the buyer and the items. Qaftr calculates 15% VAT, adds the ZATCA Phase 1 QR code to simplified tax invoices and gives you a PDF to send on WhatsApp or keep for your records.',
-      href: '/tools/fatora',
-      linkLabel: 'Open the invoice tool',
-    },
-    {
-      id: 'arabic',
-      size: 'md',
-      title: 'Arabic first',
-      body: 'Right-to-left screens and invoices in Arabic or English.',
-    },
-    {
-      id: 'vat',
-      size: 'md',
-      title: '15% VAT, worked out for you',
-      body: 'Totals excluding VAT, the VAT amount and the total due, with no spreadsheet.',
-      href: '/tools/vat-calculator',
-      linkLabel: 'VAT calculator',
-    },
-    {
-      id: 'notes',
-      size: 'md',
-      title: 'Credit and debit notes',
-      body: 'Correct an invoice the way ZATCA expects: a note that cites the original invoice number.',
+  sample: {
+    label: 'Sample invoice made with Qaftr',
+    typeLabel: 'Who is the invoice for?',
+    types: { standard: 'A company', simplified: 'A consumer' },
+    seller: { name: 'Example Cooling Est.', address: 'Al Olaya, Riyadh' },
+    buyer: { name: 'Example Contracting Co.', address: 'Al Malaz, Riyadh' },
+    items: { standard: ['Split AC installation', 'Yearly maintenance contract'], simplified: ['Split AC cleaning', 'Gas refill'] },
+  },
+  phases: {
+    title: 'Phase 1 works today. Phase 2 is in private beta.',
+    subtitle: 'E-invoicing in Saudi Arabia has two phases. Check which one your business is in before you choose software.',
+    one: {
+      status: 'Available now',
+      body: 'Issue and store invoices electronically. Every simplified tax invoice carries the QR code.',
+      points: ['Tax invoices and simplified tax invoices', 'Arabic on every invoice, with English beside it', 'Credit and debit notes that cite the original invoice'],
       href: '/guides/saudi-tax-invoice-requirements',
-      linkLabel: 'Tax invoice rules',
+      linkLabel: 'Tax invoice requirements',
     },
-    {
-      id: 'phase2',
-      size: 'md',
-      title: 'ZATCA Phase 2: private beta',
-      body: 'Signing, clearance and reporting are being tested with a small group of businesses on ZATCA’s simulation environment. In Wave 25? Email support@qaftr.com for early access.',
-      href: '/guides/zatca-wave-25',
-      linkLabel: 'Wave 25 guide',
+    two: {
+      name: 'ZATCA Phase 2 (Integration)',
+      status: 'Private beta',
+      body: 'Your software connects to the FATOORA platform. We are testing signing, clearance and reporting with a small group of businesses on ZATCA’s simulation environment. Until it opens, Qaftr issues Phase 1 invoices.',
+      wave: 'Wave 25 includes businesses with VAT-subject revenue above SAR 187,500 in any year from 2022 to 2025. They must connect by 1 February 2027.',
+      source: 'ZATCA announcement',
+      cta: 'Check your wave',
+      emailLead: 'For early access, email',
     },
-    {
-      id: 'accountant',
-      size: 'sm',
-      title: 'Ready for your accountant',
-      body: 'Monthly totals and a CSV export of your invoices.',
+    disclaimer: 'Qaftr is an independent product. It is not affiliated with ZATCA.',
+  },
+  features: {
+    title: 'See who has paid and who has not',
+    subtitle: 'A free account keeps your invoices, customers and quotes together.',
+    windowLabel: 'The Qaftr dashboard with sample invoices',
+    window: {
+      month: 'This month', awaiting: 'Awaiting collection', paid: 'Collected',
+      invoices: (n: string) => `${n} invoices`, unpaid: (n: string) => `${n} unpaid`, paidCount: (n: string) => `${n} paid`,
+      followUps: 'Follow up today', invoice: 'Invoice', customer: 'Customer', due: 'Due', amount: 'Amount', status: 'Status',
     },
-    {
-      id: 'tools',
-      size: 'sm',
-      title: 'Free tools',
-      body: 'Wave checker, QR checker, VAT number check and more.',
-      href: '/tools',
-      linkLabel: 'All tools',
-    },
-  ] satisfies BentoTile[],
+    customers: ['Example Contracting Co.', 'Example Hotel', 'Example Clinic', 'Example Trading Est.'],
+    list: [
+      { id: 'reminders', title: 'Remind on WhatsApp', body: 'Open a ready message with the invoice number and amount.' },
+      { id: 'quotes', title: 'Turn a quote into an invoice', body: 'Send the quote first, then convert it when the customer accepts.' },
+      { id: 'notes', title: 'Correct an invoice properly', body: 'Issue a credit or debit note linked to the original invoice.' },
+      { id: 'payment', title: 'Put your IBAN on the invoice', body: 'Add bank details, a due date and the customer’s PO number.' },
+      { id: 'accountant', title: 'Give your accountant access', body: 'Read-only invoices, monthly VAT totals and CSV files.' },
+    ],
+  },
   comparisonCta: 'See the full comparison',
-  resourcesTitle: 'Guides and free tools',
-  resourcesSubtitle: 'Plain-language answers on Saudi tax invoices and e-invoicing.',
+  resourcesTitle: 'Free tools, no account',
   groups: { guides: 'Guides', solutions: 'Solutions', tools: 'Free tools' },
   faqTitle: 'Questions businesses ask',
   faq: [
@@ -161,78 +141,67 @@ const en = {
     },
     {
       question: 'Can I send invoices on WhatsApp?',
-      answer: 'Yes. Every invoice exports as a PDF that you can share with your customer on WhatsApp in one tap.',
+      answer: 'Yes. Download the PDF, then open WhatsApp from the invoice with its number and total already written, and attach the file.',
     },
   ],
 }
 
 const ar: typeof en = {
   demo: {
-    label: 'تجربة حية · بدون تسجيل',
-    hint: 'املأ النموذج أدناه ونزّل ملف PDF حقيقياً. لا يُحفظ شيء حتى تُنشئ حساباً.',
+    title: 'أصدر فاتورة الآن',
+    hint: 'لا يُحفظ شيء حتى تُنشئ حساباً.',
     secondaryCta: 'أنشئ حساباً مجانياً',
-    signedInLabel: 'فاتورة جديدة',
-    signedInHint: 'املأ النموذج أدناه، ثم نزّل ملف PDF أو احفظه في فواتيرك.',
+    signedInHint: 'نزّل ملف PDF أو احفظه في فواتيرك.',
   },
-  bentoTitle: 'كل ما تحتاجه منشأتك لإصدار الفواتير، بلا تعقيد',
-  bentoSubtitle: 'مصمم للمنشآت التي تبيع للشركات والأفراد.',
-  bento: [
-    {
-      id: 'qr-pdf-whatsapp',
-      size: 'lg',
-      title: 'فاتورة ضريبية ورمز QR وملف PDF في خطوة واحدة',
-      body: 'أدخل المشتري والبنود، ويحسب قافتر ضريبة ١٥٪، ويضيف رمز QR للمرحلة الأولى من زاتكا إلى الفاتورة المبسطة، ويمنحك ملف PDF ترسله عبر واتساب أو تحفظه في سجلاتك.',
-      href: '/tools/fatora',
-      linkLabel: 'افتح أداة الفاتورة',
-    },
-    {
-      id: 'arabic',
-      size: 'md',
-      title: 'عربي أولاً',
-      body: 'واجهة من اليمين إلى اليسار، وفواتير بالعربية أو الإنجليزية.',
-    },
-    {
-      id: 'vat',
-      size: 'md',
-      title: 'ضريبة ١٥٪ محسوبة تلقائياً',
-      body: 'الإجمالي غير شامل الضريبة، ومبلغ الضريبة، والإجمالي المستحق، بلا جداول بيانات.',
-      href: '/tools/vat-calculator',
-      linkLabel: 'حاسبة الضريبة',
-    },
-    {
-      id: 'notes',
-      size: 'md',
-      title: 'إشعارات الدائن والمدين',
-      body: 'صحّح الفاتورة كما تطلب زاتكا: بإشعار يذكر رقم الفاتورة الأصلية.',
+  sample: {
+    label: 'نموذج فاتورة صادرة من قافتر',
+    typeLabel: 'لمن الفاتورة؟',
+    types: { standard: 'لشركة', simplified: 'لفرد' },
+    seller: { name: 'مؤسسة مثال للتبريد', address: 'العليا، الرياض' },
+    buyer: { name: 'شركة مثال للمقاولات', address: 'الملز، الرياض' },
+    items: { standard: ['تركيب مكيف سبليت', 'عقد صيانة سنوي'], simplified: ['تنظيف مكيف سبليت', 'تعبئة غاز'] },
+  },
+  phases: {
+    title: 'المرحلة الأولى متاحة، والثانية تجريبية خاصة',
+    subtitle: 'للفوترة الإلكترونية في السعودية مرحلتان. اعرف مرحلة منشأتك قبل اختيار البرنامج.',
+    one: {
+      status: 'متاحة الآن',
+      body: 'إصدار الفواتير وحفظها إلكترونياً، مع رمز QR على كل فاتورة ضريبية مبسطة.',
+      points: ['فواتير ضريبية وفواتير ضريبية مبسطة', 'العربية على كل فاتورة، وبجانبها الإنجليزية', 'إشعارات دائن ومدين تذكر الفاتورة الأصلية'],
       href: '/guides/saudi-tax-invoice-requirements',
       linkLabel: 'متطلبات الفاتورة الضريبية',
     },
-    {
-      id: 'phase2',
-      size: 'md',
-      title: 'المرحلة الثانية من زاتكا: تجريبية خاصة',
-      body: 'نختبر التوقيع والاعتماد والإبلاغ مع عدد محدود من المنشآت على بيئة المحاكاة لدى زاتكا. منشأتك ضمن الموجة ٢٥؟ راسلنا على support@qaftr.com للوصول المبكر.',
-      href: '/guides/zatca-wave-25',
-      linkLabel: 'دليل الموجة ٢٥',
+    two: {
+      name: 'زاتكا · مرحلة الربط والتكامل (المرحلة الثانية)',
+      status: 'تجريبية خاصة',
+      body: 'يرتبط برنامجك بمنصة فاتورة. نختبر التوقيع والاعتماد والإبلاغ مع عدد محدود من المنشآت على بيئة المحاكاة لدى زاتكا. وحتى الإتاحة يُصدر قافتر فواتير وفق المرحلة الأولى.',
+      wave: 'تشمل الموجة ٢٥ المنشآت التي تجاوزت إيراداتها الخاضعة للضريبة ١٨٧٬٥٠٠ ريال في أي سنة من ٢٠٢٢ إلى ٢٠٢٥، وآخر موعد لربطها ١ فبراير ٢٠٢٧.',
+      source: 'إعلان زاتكا',
+      cta: 'اعرف موجة منشأتك',
+      emailLead: 'للوصول المبكر راسلنا على',
     },
-    {
-      id: 'accountant',
-      size: 'sm',
-      title: 'جاهز لمحاسبك',
-      body: 'إجماليات شهرية وتصدير فواتيرك بصيغة CSV.',
+    disclaimer: 'قافتر منتج مستقل، ولا يتبع هيئة الزكاة والضريبة والجمارك.',
+  },
+  features: {
+    title: 'اعرف من دفع ومن لم يدفع',
+    subtitle: 'يجمع الحساب المجاني فواتيرك وعملاءك وعروض أسعارك في مكان واحد.',
+    windowLabel: 'لوحة التحكم في قافتر مع فواتير نموذجية',
+    window: {
+      month: 'إجمالي هذا الشهر', awaiting: 'بانتظار التحصيل', paid: 'تم تحصيله',
+      invoices: (n: string) => `${n} فواتير`, unpaid: (n: string) => `${n} غير مدفوعة`, paidCount: (n: string) => `${n} مدفوعة`,
+      followUps: 'المتابعة اليوم', invoice: 'الفاتورة', customer: 'العميل', due: 'تستحق في', amount: 'المبلغ', status: 'الحالة',
     },
-    {
-      id: 'tools',
-      size: 'sm',
-      title: 'أدوات مجانية',
-      body: 'فاحص الموجة، وفاحص رمز QR، والتحقق من الرقم الضريبي، وغيرها.',
-      href: '/tools',
-      linkLabel: 'كل الأدوات',
-    },
-  ],
+    customers: ['شركة مثال للمقاولات', 'فندق مثال', 'عيادة مثال', 'مؤسسة مثال التجارية'],
+    list: [
+      { id: 'reminders', title: 'ذكّر عميلك عبر واتساب', body: 'افتح رسالة جاهزة فيها رقم الفاتورة ومبلغها.' },
+      { id: 'quotes', title: 'حوّل عرض السعر إلى فاتورة', body: 'أرسل العرض أولاً، ثم حوّله عند موافقة العميل.' },
+      { id: 'notes', title: 'صحّح الفاتورة بالطريقة الصحيحة', body: 'أصدر إشعاراً دائناً أو مديناً مرتبطاً بالفاتورة الأصلية.' },
+      { id: 'payment', title: 'أضف الآيبان إلى الفاتورة', body: 'مع بيانات البنك وتاريخ الاستحقاق ورقم أمر الشراء.' },
+      { id: 'accountant', title: 'أعطِ محاسبك صلاحية الاطلاع', body: 'يرى الفواتير وإجماليات الضريبة الشهرية وينزّل ملفات CSV.' },
+    ],
+  },
   comparisonCta: 'اطّلع على المقارنة كاملة',
-  resourcesTitle: 'أدلة وأدوات مجانية',
-  resourcesSubtitle: 'إجابات واضحة عن الفاتورة الضريبية والفوترة الإلكترونية في السعودية.',
+  resourcesTitle: 'أدوات مجانية بلا حساب',
   groups: { guides: 'الأدلة', solutions: 'الحلول', tools: 'أدوات مجانية' },
   faqTitle: 'أسئلة تطرحها المنشآت',
   faq: [
@@ -259,15 +228,18 @@ const ar: typeof en = {
     },
     {
       question: 'هل يمكن إرسال الفواتير عبر واتساب؟',
-      answer: 'نعم. تُصدَّر كل فاتورة بصيغة PDF يمكنك مشاركتها مع عميلك عبر واتساب بلمسة واحدة.',
+      answer: 'نعم. نزّل ملف PDF، ثم افتح واتساب من الفاتورة برسالة جاهزة فيها رقمها وإجماليها، وأرفق الملف.',
     },
   ],
 }
 
 export function getHomeContent(lang: MarketingLang) {
   const c = lang === 'ar' ? ar : en
-  return { ...c, resources: { title: c.resourcesTitle, subtitle: c.resourcesSubtitle, items: resources(lang) } }
+  return { ...c, resources: { title: c.resourcesTitle, items: resources(lang) } }
 }
+
+/** Tools shown on the home page: the ones a small business needs next to its invoices. */
+export const HOME_TOOLS = ['zatca-wave-checker', 'quotation', 'vat-calculator', 'zatca-qr', 'gosi-calculator', 'end-of-service-calculator'] as const
 
 export type FooterColumn = { title: string; links: Array<{ href: string; label: string }> }
 

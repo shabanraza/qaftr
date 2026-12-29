@@ -131,11 +131,11 @@ describe('document tools save box', () => {
 })
 
 describe('home live-demo copy', () => {
-  it('has a signed-in label and hint that do not pitch an account', async () => {
+  it('has a signed-in hint that does not pitch an account', async () => {
     const { getHomeContent } = await import('#/lib/marketing/home-content')
     for (const lang of ['ar', 'en'] as const) {
       const d = getHomeContent(lang).demo
-      expect(`${d.signedInLabel} ${d.signedInHint}`).not.toMatch(/account|sign-up|حساب|تسجيل/i)
+      expect(d.signedInHint).not.toMatch(/account|sign-up|حساب|تسجيل/i)
     }
   })
 })

@@ -3,7 +3,7 @@ import type { MarketingLang } from '#/lib/marketing/lang'
 /**
  * Self-hosted web fonts (public/fonts, @font-face in styles.css). Preload only
  * the two files the first paint needs: body text (IBM Plex Sans Arabic 400)
- * and headings (Noto Kufi Arabic, variable), in the page's script. Other
+ * and headings (Noto Kufi Arabic for Arabic, Plex 700 for English). Other
  * weights load on demand through unicode-range.
  */
 const CRITICAL = {
@@ -13,7 +13,7 @@ const CRITICAL = {
   ],
   en: [
     '/fonts/ibm-plex-sans-arabic-latin-400-normal.woff2',
-    '/fonts/noto-kufi-arabic-latin-wght-normal.woff2',
+    '/fonts/ibm-plex-sans-arabic-latin-700-normal.woff2',
   ],
 } as const
 

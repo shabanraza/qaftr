@@ -59,7 +59,7 @@ export function RegionPicker({
         <Button
           variant="outline"
           size="sm"
-          className={cn('gap-1 rounded-full px-2.5', className)}
+          className={cn('gap-1 px-2.5', className)}
           aria-label={copy.pickerCurrent(region)}
         >
           <RegionFlag region={region} />
@@ -201,9 +201,9 @@ export function RegionSuggestionBanner({ lang }: { lang: MarketingLang }) {
   return (
     <section
       aria-label={copy.banner.label}
-      className="relative z-20 border-b border-primary/20 bg-primary/5"
+      className="relative border-b border-primary/20 bg-primary/5"
     >
-      <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-2 text-sm sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4 sm:px-5 sm:py-2.5 md:px-8">
+      <div className="qaftr-wrap flex flex-col gap-2 py-2 text-sm sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4">
         <p className="flex min-w-0 items-center gap-2 leading-snug font-medium text-foreground sm:flex-1">
           <RegionFlag region={target} className="shrink-0" />
           <span>{copy.banner.message(target)}</span>

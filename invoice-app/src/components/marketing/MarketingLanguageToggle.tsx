@@ -26,7 +26,7 @@ export function MarketingLanguageToggle({ lang }: MarketingLanguageToggleProps) 
       }}
       variant="outline"
       size="sm"
-      className="rounded-full border border-border bg-card p-0.5 shadow-sm"
+      className="border border-border bg-card p-0.5 shadow-none"
       aria-label={lang === 'ar' ? 'Switch to English' : 'التبديل إلى العربية'}
     >
       <ToggleGroupItem value="ar" className="px-2.5">

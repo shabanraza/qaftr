@@ -44,7 +44,7 @@ export function InvoiceTypePicker({
             <Label
               key={type}
               htmlFor={id}
-              className="flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-card p-4 text-start text-base font-normal leading-normal select-text transition-colors hover:border-primary/40 has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary/[0.04] has-[[data-state=checked]]:shadow-[inset_0_0_0_1px_var(--color-primary)] has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50"
+              className="flex cursor-pointer items-start gap-3 rounded-md border border-border bg-card p-3.5 text-start text-base font-normal leading-normal select-text transition-colors hover:border-primary/40 has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-accent has-[[data-state=checked]]:shadow-[inset_0_0_0_1px_var(--primary)] has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50"
             >
               <RadioGroupItem
                 id={id}

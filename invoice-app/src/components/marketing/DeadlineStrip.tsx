@@ -58,16 +58,16 @@ export function DeadlineStrip({
       aria-label={copy.label}
       dir={langDir(lang)}
       lang={lang}
-      className="relative z-10 border-b border-secondary/30 bg-accent/70"
+      className="relative border-b border-border bg-accent"
     >
-      <div className="mx-auto flex max-w-6xl items-start gap-3 px-5 py-2.5 text-sm md:items-center md:px-8">
+      <div className="qaftr-wrap flex items-start gap-3 py-2 text-sm md:items-center">
         <CalendarClock aria-hidden className="mt-0.5 size-4 shrink-0 text-primary md:mt-0" />
         <p className="min-w-0 flex-1 text-foreground">
           <span>{item.message}</span>{' '}
           <Link
             to={TARGETS[region]}
             search={lang === 'en' ? { lang: 'en' } : {}}
-            className="inline-flex items-center gap-1 whitespace-nowrap font-semibold text-primary underline-offset-4 hover:underline"
+            className="inline-flex items-center gap-1 whitespace-nowrap font-semibold !text-primary !underline underline-offset-4"
           >
             {item.link}
             <ArrowLeft aria-hidden className="size-3.5 ltr:rotate-180" />

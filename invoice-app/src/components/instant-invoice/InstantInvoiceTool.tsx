@@ -350,7 +350,7 @@ export function InstantInvoiceTool({
   const isDownloading = busy === copy.downloadPdf;
   const isSaving = busy === copy.auth.saving;
 
-  const cardClass = "gap-4 border-border/80 bg-card py-5 shadow-none";
+  const cardClass = "gap-3 bg-card py-4 shadow-none";
   const cardTitleClass =
     "font-[family-name:var(--font-qaftr-display)] text-base font-semibold text-foreground";
   const exportBlocked = showExportChecks && !draftReady;
@@ -367,12 +367,12 @@ export function InstantInvoiceTool({
           variant === "workspace"
             ? "bg-card"
             : cn(
-                "scroll-mt-24 pb-28 lg:pb-16",
+                "scroll-mt-16 pb-28 lg:pb-14",
                 showIntro ? "border-y border-border bg-muted/40 pt-14" : "pt-2",
               )
         }
       >
-        <div className={variant === "workspace" ? "px-5 py-5" : "mx-auto max-w-6xl px-5 md:px-8"}>
+        <div className={variant === "workspace" ? "px-5 py-5" : "qaftr-wrap"}>
           {variant === "marketing" && showIntro ? (
             <header className="mb-8 max-w-2xl">
               <Badge variant="outline" className="mb-3 border-primary/20 bg-accent/50 text-primary">
@@ -394,8 +394,8 @@ export function InstantInvoiceTool({
             </Alert>
           ) : null}
 
-          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-10">
-            <div className="flex min-w-0 flex-col gap-5">
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] lg:gap-8">
+            <div className="flex min-w-0 flex-col gap-4">
               <InvoiceTypePicker lang={lang} value={invoiceType} onChange={changeInvoiceType} />
 
               <Card className={cardClass}>
@@ -403,7 +403,7 @@ export function InstantInvoiceTool({
                   <CardTitle className={cardTitleClass}>{copy.sellerTitle}</CardTitle>
                 </CardHeader>
                 <CardContent className="px-5">
-                  <FieldGroup className="gap-4">
+                  <FieldGroup className="items-start gap-4 sm:grid sm:grid-cols-2">
                     <Field data-invalid={!!fieldErrors.sellerName}>
                       <FieldLabel htmlFor="seller-name">{copy.sellerName}</FieldLabel>
                       <Input
@@ -436,7 +436,7 @@ export function InstantInvoiceTool({
                         <FieldError>{fieldErrors.sellerVat}</FieldError>
                       ) : null}
                     </Field>
-                    <Field data-invalid={!!fieldErrors.sellerAddress}>
+                    <Field data-invalid={!!fieldErrors.sellerAddress} className="sm:col-span-2">
                       <FieldLabel htmlFor="seller-address">
                         {copy.sellerAddress}
                       </FieldLabel>
@@ -462,7 +462,7 @@ export function InstantInvoiceTool({
                   <CardTitle className={cardTitleClass}>{copy.clientTitle}</CardTitle>
                 </CardHeader>
                 <CardContent className="px-5">
-                  <FieldGroup className="gap-4">
+                  <FieldGroup className="items-start gap-4 sm:grid sm:grid-cols-2">
                     <Field data-invalid={!!fieldErrors.clientName}>
                       <FieldLabel htmlFor="client-name">
                         {isStandard ? copy.clientName : copy.clientNameOptional}
@@ -480,7 +480,7 @@ export function InstantInvoiceTool({
                       ) : null}
                     </Field>
                     {isStandard ? (
-                      <Field data-invalid={!!fieldErrors.clientAddress}>
+                      <Field data-invalid={!!fieldErrors.clientAddress} className="sm:order-last sm:col-span-2">
                         <FieldLabel htmlFor="client-address">{copy.clientAddress}</FieldLabel>
                         <Input
                           id="client-address"
@@ -516,7 +516,7 @@ export function InstantInvoiceTool({
                     {suggestStandard ? (
                       <div
                         role="status"
-                        className="flex flex-col gap-3 rounded-xl border border-secondary/40 bg-accent/60 p-3 text-sm sm:flex-row sm:items-center"
+                        className="flex flex-col gap-3 rounded-md border border-border bg-accent/60 p-3 text-sm sm:order-last sm:col-span-2 sm:flex-row sm:items-center"
                       >
                         <Lightbulb aria-hidden className="size-4 shrink-0 text-primary" />
                         <p className="flex-1 text-foreground">{copy.suggestStandard.body}</p>
@@ -567,7 +567,7 @@ export function InstantInvoiceTool({
                           ) : null}
                         </CardHeader>
                         <CardContent className="px-4">
-                          <FieldGroup className="gap-3">
+                          <FieldGroup className="items-start gap-3 sm:grid sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
                             <Field data-invalid={!!descriptionError} className="gap-1.5">
                               <FieldLabel
                                 htmlFor={`invoice-line-${index}-desc`}
@@ -691,7 +691,7 @@ export function InstantInvoiceTool({
               </Card>
             </div>
 
-            <div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-6 lg:self-start">
+            <div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-18 lg:self-start">
               <Card ref={actionsRef} className="gap-4 py-5 shadow-sm">
                 <CardContent className="flex flex-col gap-4 px-5">
                   <dl className="flex flex-col gap-1.5 text-sm">

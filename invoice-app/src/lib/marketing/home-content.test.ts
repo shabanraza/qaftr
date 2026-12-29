@@ -2,6 +2,9 @@ import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { GUIDE_SLUGS, getGuide, getGuideList } from '#/lib/guides/content'
+import { PRO_PRICE_SAR } from '#/lib/billing/copy'
+import { toArabicIndic } from '#/lib/sa/format'
+import { t } from './i18n'
 import { getComparison } from './comparison'
 import { getHomeContent } from './home-content'
 import type { MarketingLang } from './lang'
@@ -19,16 +22,22 @@ function routeExists(href: string): boolean {
 
 describe('home page content', () => {
   for (const lang of LANGS) {
-    it(`has one large bento tile and 6–8 tiles in all [${lang}]`, () => {
-      const { bento } = getHomeContent(lang)
-      expect(bento.filter((tile) => tile.size === 'lg')).toHaveLength(1)
-      expect(bento.length).toBeGreaterThanOrEqual(6)
-      expect(bento.length).toBeLessThanOrEqual(8)
+    it(`lists what an account adds [${lang}]`, () => {
+      const { list } = getHomeContent(lang).features
+      expect(list.length).toBeGreaterThanOrEqual(4)
+      expect(new Set(list.map((f) => f.id)).size).toBe(list.length)
+    })
+
+    it(`takes the Pro price from the billing code [${lang}]`, () => {
+      const { pro } = t(lang).home
+      const n = (v: number) => (lang === 'ar' ? toArabicIndic(String(v)) : String(v))
+      expect(pro.priceMonthly).toBe(n(PRO_PRICE_SAR.monthly))
+      expect(pro.priceYearly).toBe(n(PRO_PRICE_SAR.yearly))
     })
 
     it(`links only to pages that exist [${lang}]`, () => {
       const c = getHomeContent(lang)
-      const hrefs = [...c.bento.flatMap((t) => (t.href ? [t.href] : [])), ...c.resources.items.map((i) => i.href)]
+      const hrefs = [c.phases.one.href, ...c.resources.items.map((i) => i.href)]
       for (const href of hrefs) expect(routeExists(href), href).toBe(true)
     })
 
