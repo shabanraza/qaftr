@@ -60,7 +60,7 @@ function WorkspaceNewInvoicePage() {
 
   // The page detail: the number and date this invoice will get.
   const title =
-    loading || invoicesQuery.isLoading
+    loading || !invoicesQuery.data
       ? countLabel('invoices', undefined, lang)
       : `INV-${String(nextSeq).padStart(3, '0')} · ${formatDocDate(new Date(), lang)}`
 

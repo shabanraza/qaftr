@@ -192,6 +192,8 @@ function WorkspaceNewQuotePage() {
       })
 
       void queryClient.invalidateQueries(trpc.quotes.list.queryFilter())
+      // A typed-in customer was saved too; without this the list shows the quote as a walk-in sale.
+      void queryClient.invalidateQueries(trpc.clients.list.queryFilter())
       void navigate({ to: '/workspace/quotes/$id', params: { id: quote.id }, search })
     } catch (err) {
       console.error(err)

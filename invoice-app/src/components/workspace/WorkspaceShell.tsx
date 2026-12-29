@@ -23,7 +23,7 @@ import {
   useSidebar,
 } from '#/components/ui/sidebar'
 import { cn } from '#/lib/utils'
-import { getWorkspaceNav, workspaceSectionForPath } from './workspace-nav'
+import { getWorkspaceNav, workspaceSectionForPath, type WorkspaceNavPath } from './workspace-nav'
 
 /**
  * The persistent workspace frame (sidebar + scrolling main area).
@@ -39,7 +39,6 @@ export function WorkspaceLayout({ lang, children }: { lang: MarketingLang; child
   const isArabic = lang === 'ar'
   const dir = isArabic ? 'rtl' : 'ltr'
   const tooltipSide = isArabic ? 'left' : 'right'
-  const search = lang === 'en' ? { lang: 'en' as const } : {}
   const active = workspaceSectionForPath(pathname)
   const trpc = useTRPC()
   const { data: firmClients } = useQuery(trpc.seat.clients.queryOptions())
@@ -89,7 +88,7 @@ export function WorkspaceLayout({ lang, children }: { lang: MarketingLang; child
             <Brand lang={lang} label={copy.home} name={copy.brand} />
           </SidebarHeader>
           <SidebarContent>
-            <SidebarGroup>
+            <SidebarGroup className="pt-0">
               <nav aria-label={copy.menu}>
                 <SidebarMenu className="gap-0.5">
                   {nav.map((item) => {
@@ -104,10 +103,10 @@ export function WorkspaceLayout({ lang, children }: { lang: MarketingLang; child
                           tooltip={{ children: item.label, side: tooltipSide }}
                           className={cn(MENU_ITEM, isActive && '!text-foreground [&>svg]:text-primary')}
                         >
-                          <Link to={item.to} search={search} aria-current={isActive ? 'page' : undefined}>
+                          <NavLink to={item.to} lang={lang} aria-current={isActive ? 'page' : undefined}>
                             <Icon />
                             <span>{item.label}</span>
-                          </Link>
+                          </NavLink>
                         </SidebarMenuButton>
                       </SidebarMenuItem>
                     )
@@ -141,7 +140,7 @@ export function WorkspaceLayout({ lang, children }: { lang: MarketingLang; child
 
 /** Compact rows on a computer, taller ones for tapping in the phone drawer. */
 const MENU_ITEM =
-  'h-8 gap-2.5 text-[13px] font-medium !text-muted-foreground hover:!text-foreground max-md:h-10 max-md:text-sm'
+  'h-8 gap-2.5 text-[13px] font-medium !text-muted-foreground hover:!text-foreground max-lg:h-10 max-lg:text-sm'
 
 function Brand({ lang, label, name }: { lang: MarketingLang; label: string; name: string }) {
   return (
@@ -154,6 +153,29 @@ function Brand({ lang, label, name }: { lang: MarketingLang; label: string; name
       <img src="/logo192.png" alt="" width={24} height={24} className="size-6 shrink-0 rounded-md" aria-hidden />
       <span className="text-sm font-bold tracking-tight text-primary group-data-[collapsible=icon]:hidden">{name}</span>
     </Link>
+  )
+}
+
+function NavLink({
+  to,
+  lang,
+  onClick,
+  ...props
+}: Omit<React.ComponentProps<'a'>, 'href'> & { to: WorkspaceNavPath; lang: MarketingLang }) {
+  const { setOpenMobile } = useSidebar()
+  return (
+    <Link
+      {...props}
+      to={to}
+      search={lang === 'en' ? { lang: 'en' as const } : {}}
+      // Home's address is the start of every other one; only the exact page is current.
+      activeOptions={{ exact: true }}
+      onClick={(event) => {
+        onClick?.(event)
+        // Also when this page is already open, so the address does not change.
+        setOpenMobile(false)
+      }}
+    />
   )
 }
 
@@ -227,8 +249,8 @@ export function WorkspaceShell({ lang, title, actions, children }: WorkspaceShel
   return (
     <div className="flex h-full min-h-0 flex-col">
       {/* Same height as the logo row, so the page starts level with the first menu item. */}
-      <header className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-2 gap-y-2 border-b border-border px-3 py-2 md:py-0">
-        <SidebarTrigger className="size-9 text-muted-foreground md:size-7" aria-label={toggle} title={toggle} />
+      <header className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-2 gap-y-2 border-b border-border px-3 py-1.5">
+        <SidebarTrigger className="size-9 text-muted-foreground lg:size-7" aria-label={toggle} title={toggle} />
         <h1 className="min-w-0 truncate text-sm font-semibold text-foreground">{title}</h1>
         {actions ? <div className="ms-auto flex flex-wrap items-center gap-2">{actions}</div> : null}
       </header>

@@ -182,7 +182,7 @@ function WorkspaceInvoiceDetailPage() {
       title={copy.title}
           actions={
             <>
-              <Button asChild size="sm" variant="outline">
+              <Button asChild size="sm" variant="outline" className="max-sm:hidden">
                 <Link to="/workspace/invoices" search={search}>
                   {copy.back}
                 </Link>

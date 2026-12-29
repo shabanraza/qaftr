@@ -55,6 +55,11 @@ describe('WorkspaceLayout', () => {
     expect(screen.queryByRole('link', { name: 'Invoices' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Show or hide the menu' }))
     expect(within(screen.getByRole('dialog', { name: 'Menu' })).getByRole('link', { name: 'Invoices' })).toBeTruthy()
+    // Focus must not start on Sign out, and one Escape is enough.
+    expect(document.activeElement).toBe(screen.getByRole('dialog', { name: 'Menu' }))
+    // Also when it is the page already open, where the address does not change.
+    fireEvent.click(screen.getByRole('link', { name: 'Home' }))
+    expect(screen.queryByRole('dialog', { name: 'Menu' })).toBeNull()
   })
 
   it('holds the logo on top, the menu, and Sign out at the bottom', () => {

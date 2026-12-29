@@ -6,13 +6,19 @@ describe('countLabel', () => {
     [0, 'Invoices', 'الفواتير'],
     [1, '1 invoice', 'فاتورة واحدة'],
     [2, '2 invoices', 'فاتورتان'],
-    [5, '5 invoices', '5 فواتير'],
-    [11, '11 invoices', '11 فاتورة'],
-    [103, '103 invoices', '103 فواتير'],
-    [100, '100 invoices', '100 فاتورة'],
+    [5, '5 invoices', '٥ فواتير'],
+    [11, '11 invoices', '١١ فاتورة'],
+    [103, '103 invoices', '١٠٣ فواتير'],
+    [100, '100 invoices', '١٠٠ فاتورة'],
   ])('%i invoices', (n, en, ar) => {
     expect(countLabel('invoices', n, 'en')).toBe(en)
     expect(countLabel('invoices', n, 'ar')).toBe(ar)
+  })
+
+  it('uses the right Arabic form after a round hundred', () => {
+    expect(countLabel('customers', 11, 'ar')).toBe('١١ عميلًا')
+    expect(countLabel('customers', 100, 'ar')).toBe('١٠٠ عميل')
+    expect(countLabel('customers', 102, 'ar')).toBe('١٠٢ عميل')
   })
 
   it('shows the plain name while the list is loading', () => {

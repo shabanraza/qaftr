@@ -194,6 +194,11 @@ function Sidebar({
           dir={dir}
           lang={lang}
           aria-describedby={undefined}
+          onOpenAutoFocus={(event) => {
+            // Radix skips links, so focus would start on Sign out.
+            event.preventDefault()
+            ;(event.currentTarget as HTMLElement).focus()
+          }}
           className={cn("w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground [&>button]:hidden", className)}
           style={
             {
