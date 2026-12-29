@@ -15,6 +15,9 @@ export async function createTRPCContext(request: Request): Promise<TRPCContext> 
 
 const t = initTRPC.context<TRPCContext>().create({
   transformer: superjson,
+  // tRPC adds stack traces to responses unless NODE_ENV is "production", which
+  // Workers do not set. Logs and Sentry still get the full error.
+  isDev: false,
   errorFormatter({ shape, error }) {
     const safeMessage = sanitizeClientMessage(error.message);
     if (safeMessage !== error.message) {
