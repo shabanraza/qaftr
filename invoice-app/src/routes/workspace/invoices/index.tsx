@@ -4,6 +4,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTRPC } from '#/integrations/trpc/react'
 import { WorkspaceShell } from '#/components/workspace/WorkspaceShell'
 import { formatMoney } from '#/lib/instant-invoice/copy'
+import { formatDocDate } from '#/lib/workspace/document-display'
+import { DeleteDocumentButton } from '#/components/workspace/DeleteDocumentButton'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '#/components/ui/empty'
@@ -19,6 +21,7 @@ export const Route = createFileRoute('/workspace/invoices/')({
     if (typeof window === 'undefined') return
 
     void context.queryClient.prefetchQuery(context.trpc.invoices.list.queryOptions())
+    void context.queryClient.prefetchQuery(context.trpc.clients.list.queryOptions())
   },
   head: ({ match }) => {
     const lang = resolveLang(match.search)
@@ -44,6 +47,9 @@ function WorkspaceInvoicesPage() {
   const search = lang === 'en' ? { lang: 'en' as const } : {}
 
   const { data: invoices, isLoading } = useQuery(trpc.invoices.list.queryOptions())
+  const { data: clients } = useQuery(trpc.clients.list.queryOptions())
+  const customerName = (clientId: string | null) =>
+    (clientId && clients?.find((client) => client.id === clientId)?.name) || copy.walkIn
   const deleteMutation = useMutation({
     ...trpc.invoices.delete.mutationOptions(),
     onSuccess: () => {
@@ -55,7 +61,7 @@ function WorkspaceInvoicesPage() {
     lang === 'ar'
       ? {
           title: 'الفواتير',
-          subtitle: 'قائمة تشغيلية للفواتير المحفوظة.',
+          subtitle: 'كل فواتيرك وحالة سدادها.',
           new: 'فاتورة جديدة',
           invoice: 'الفاتورة',
           date: 'التاريخ',
@@ -65,12 +71,12 @@ function WorkspaceInvoicesPage() {
           empty: 'لا توجد فواتير محفوظة بعد.',
           emptyHint: 'أنشئ أول فاتورة واحفظها لتتابع الدفع والعملاء.',
           emptyCta: 'أنشئ فاتورة',
-          delete: 'حذف',
-          view: 'عرض',
+          customer: 'العميل',
+          walkIn: 'بيع مباشر',
         }
       : {
           title: 'Invoices',
-          subtitle: 'Operational list of saved invoices.',
+          subtitle: 'All your invoices and what has been paid.',
           new: 'New invoice',
           invoice: 'Invoice',
           date: 'Date',
@@ -78,10 +84,10 @@ function WorkspaceInvoicesPage() {
           status: 'Status',
           actions: 'Actions',
           empty: 'No saved invoices yet.',
-          emptyHint: 'Create your first invoice and save it to track payments and clients.',
+          emptyHint: 'Create your first invoice and save it to track payments and customers.',
           emptyCta: 'Create invoice',
-          delete: 'Delete',
-          view: 'View',
+          customer: 'Customer',
+          walkIn: 'Walk-in sale',
         }
 
   return (
@@ -120,14 +126,17 @@ function WorkspaceInvoicesPage() {
         </Empty>
       ) : (
         <div className="relative overflow-x-auto">
-          <table className="w-full min-w-[760px] text-sm">
+          <table className="w-full text-sm">
             <thead className="border-b border-border bg-background/50 text-xs font-medium text-muted-foreground">
               <tr>
                 <th className="px-5 py-3 text-start">{copy.invoice}</th>
-                <th className="px-5 py-3 text-start">{copy.date}</th>
-                <th className="px-5 py-3 text-start">{copy.amount}</th>
-                <th className="px-5 py-3 text-start">{copy.status}</th>
-                <th className="px-5 py-3 text-start">{copy.actions}</th>
+                <th className="hidden px-5 py-3 text-start sm:table-cell">{copy.customer}</th>
+                <th className="hidden px-5 py-3 text-start sm:table-cell">{copy.date}</th>
+                <th className="px-3 py-3 text-end sm:px-5">{copy.amount}</th>
+                <th className="hidden px-5 py-3 text-start sm:table-cell">{copy.status}</th>
+                <th className="w-12 px-2 py-3">
+                  <span className="sr-only">{copy.actions}</span>
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -142,42 +151,36 @@ function WorkspaceInvoicesPage() {
                     >
                       {documentNumber(invoice.seqNumber, invoice.zatcaKind)}
                     </Link>
+                    <p className="mt-1 text-xs text-muted-foreground sm:hidden">
+                      {customerName(invoice.clientId)} · {formatDocDate(invoice.issueDate, lang)}
+                    </p>
                   </td>
-                  <td className="px-5 py-4 text-muted-foreground">
-                    {new Date(invoice.issueDate).toLocaleDateString(lang === 'ar' ? 'ar-SA' : 'en-SA')}
+                  <td className="hidden px-5 py-4 text-foreground sm:table-cell">{customerName(invoice.clientId)}</td>
+                  <td className="hidden whitespace-nowrap px-5 py-4 text-muted-foreground sm:table-cell">
+                    {formatDocDate(invoice.issueDate, lang)}
                   </td>
-                  <td className="px-5 py-4 font-medium tabular-nums text-foreground">
+                  <td className="whitespace-nowrap px-3 py-4 text-end font-medium tabular-nums text-foreground sm:px-5">
                     {formatMoney(invoice.total, lang)}
+                    <div className="mt-1 sm:hidden">
+                      <Badge className={cn('border', documentBadge(invoice, lang).tone)} variant="outline">
+                        {documentBadge(invoice, lang).label}
+                      </Badge>
+                    </div>
                   </td>
-                  <td className="px-5 py-4">
+                  <td className="hidden px-5 py-4 sm:table-cell">
                     <Badge className={cn('border', documentBadge(invoice, lang).tone)} variant="outline">
                       {documentBadge(invoice, lang).label}
                     </Badge>
                   </td>
-                  <td className="px-5 py-4">
-                    <div className="flex items-center gap-2">
-                      <Button asChild variant="ghost" size="xs">
-                        <Link
-                          to="/workspace/invoices/$id"
-                          params={{ id: invoice.id }}
-                          search={search}
-                        >
-                          {copy.view}
-                        </Link>
-                      </Button>
-                      {/* Documents sent to ZATCA are locked; they are corrected with a note. */}
-                      {invoice.zatcaStatus === 'not_required' || invoice.zatcaStatus === 'draft' ? (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="xs"
-                          className="text-destructive hover:text-destructive"
-                          onClick={() => deleteMutation.mutate({ id: invoice.id })}
-                        >
-                          {copy.delete}
-                        </Button>
-                      ) : null}
-                    </div>
+                  <td className="px-2 py-3 text-end">
+                    {/* Documents sent to ZATCA are locked; they are corrected with a note. */}
+                    {invoice.zatcaStatus === 'not_required' || invoice.zatcaStatus === 'draft' ? (
+                      <DeleteDocumentButton
+                        lang={lang}
+                        name={documentNumber(invoice.seqNumber, invoice.zatcaKind)}
+                        onDelete={() => deleteMutation.mutateAsync({ id: invoice.id })}
+                      />
+                    ) : null}
                   </td>
                 </tr>
               ))}

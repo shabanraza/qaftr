@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { Button } from '#/components/ui/button'
 import type { ComponentProps } from 'react'
-import { authClient } from '#/lib/auth-client'
+import { useSignedIn } from '#/lib/session-state'
 import type { MarketingLang } from '#/lib/marketing/lang'
 
 type ButtonProps = ComponentProps<typeof Button>
@@ -24,8 +24,8 @@ type AccountCtaProps = {
  * Money desk instead, so nobody who already has an account is asked to make one.
  */
 export function AccountCta({ lang, label, onSignUp, variant, size, className, 'data-cta': dataCta, signedIn }: AccountCtaProps) {
-  const { data: session } = authClient.useSession()
-  if (session?.user) {
+  const isSignedIn = useSignedIn()
+  if (isSignedIn) {
     return (
       <Button asChild variant={variant} size={size} className={className}>
         <Link
@@ -40,7 +40,7 @@ export function AccountCta({ lang, label, onSignUp, variant, size, className, 'd
     )
   }
   return (
-    <Button type="button" variant={variant} size={size} className={className} data-cta={dataCta} onClick={onSignUp}>
+    <Button type="button" variant={variant} size={size} className={className} data-cta={dataCta} data-signed-out onClick={onSignUp}>
       {label}
     </Button>
   )

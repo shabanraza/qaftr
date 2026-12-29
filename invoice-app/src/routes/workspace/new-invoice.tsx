@@ -80,6 +80,9 @@ function WorkspaceNewInvoicePage() {
           lang={lang}
           business={businessQuery.data ?? null}
           clients={clientsQuery.data ?? []}
+          onCustomerChange={() => {
+            if (initialClientId) void navigate({ to: '/workspace/new-invoice', search: lang === 'en' ? { lang: 'en' } : {}, replace: true })
+          }}
           nextSeq={nextSeq}
           zatcaConnected={Boolean(zatcaStatus?.unit && !zatcaStatus.gate)}
           onSave={handleSave}

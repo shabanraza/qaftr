@@ -1,10 +1,11 @@
 import { Link, useRouterState } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui'
 import { FileText, LogOut, Plus, ReceiptText, UserPlus } from 'lucide-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTRPC } from '#/integrations/trpc/react'
 import { authClient } from '#/lib/auth-client'
+import { clearEditorDraft } from '#/lib/workspace/editor-draft'
 import { clearCachedSession } from '#/lib/session-cache'
 import type { MarketingLang } from '#/lib/marketing/lang'
 import { Button } from '#/components/ui/button'
@@ -36,10 +37,17 @@ export function WorkspaceLayout({ lang, children }: { lang: MarketingLang; child
     setHasMounted(true)
   }, [])
 
+  // On phones the menu scrolls sideways: keep the current page's tab in view.
+  const navRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    navRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ block: 'nearest', inline: 'center' })
+  }, [active])
+
   async function signOut() {
     clearCachedSession(queryClient)
     await authClient.signOut()
     queryClient.clear()
+    clearEditorDraft()
   }
 
   return (
@@ -70,7 +78,7 @@ export function WorkspaceLayout({ lang, children }: { lang: MarketingLang; child
 
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:grid lg:grid-cols-[208px_1fr]">
         <aside className="border-b border-border bg-background/60 lg:overflow-y-auto lg:border-b-0 lg:border-e">
-          <nav aria-label={copy.menu} className="relative flex gap-1 overflow-x-auto px-3 py-2 lg:flex-col lg:overflow-visible lg:pt-4">
+          <nav ref={navRef} aria-label={copy.menu} className="relative flex gap-1 overflow-x-auto px-3 py-2 lg:flex-col lg:overflow-visible lg:pt-4">
             {nav.map((item) => {
               const Icon = item.icon
               const isActive = active === item.id

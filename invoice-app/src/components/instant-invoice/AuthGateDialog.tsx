@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { authClient } from "#/lib/auth-client";
+import { refreshSession } from "#/lib/session-state";
 import { track } from "#/lib/analytics/track";
 import { getInstantInvoiceCopy } from "#/lib/instant-invoice/copy";
 import type { MarketingLang } from "#/lib/marketing/lang";
@@ -136,6 +137,9 @@ export function AuthGateDialog({
           return;
         }
       }
+      // Close only once the page knows the user, or the header behind the
+      // dialog would still offer "Sign in".
+      await refreshSession();
       onSuccess();
     } catch {
       setError(copy.errors.INTERNAL_ERROR);

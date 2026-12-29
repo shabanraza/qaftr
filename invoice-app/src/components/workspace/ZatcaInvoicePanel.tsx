@@ -65,7 +65,7 @@ const TEXT = {
     errorCodes: 'ZATCA codes',
     creditNote: 'Issue credit or debit note',
     errors: {
-      BUYER_NOT_READY: 'The client’s B2B details are incomplete. Complete them on the Clients page.',
+      BUYER_NOT_READY: 'The customer’s B2B details are incomplete. Complete them on the Customers page.',
       SELLER_NOT_READY: 'The business profile is not complete for Phase 2.',
       INVOICE_TOTALS_MISMATCH: 'The invoice totals do not match the e-invoice calculation.',
       EGS_NOT_ONBOARDED: 'Connect your business to ZATCA first, from the business profile.',

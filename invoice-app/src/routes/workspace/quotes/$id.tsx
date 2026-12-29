@@ -8,10 +8,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
 import { Badge } from '#/components/ui/badge'
 import { Alert, AlertDescription } from '#/components/ui/alert'
 import { Skeleton } from '#/components/ui/skeleton'
-import { ArrowLeft, ArrowRight, FileCheck, CheckCircle2, XCircle, Trash2, ArrowUpRight } from 'lucide-react'
+import { ArrowLeft, ArrowRight, FileCheck, CheckCircle2, XCircle, ArrowUpRight } from 'lucide-react'
 import { marketingSearchSchema, resolveLang } from '#/lib/marketing/lang'
 import { buildMarketingHead } from '#/lib/marketing/seo'
 import { formatMoney } from '#/lib/instant-invoice/copy'
+import { formatDocDate } from '#/lib/workspace/document-display'
+import { DeleteDocumentButton } from '#/components/workspace/DeleteDocumentButton'
 import { quoteStatusTone, renderQuoteStatus } from './index'
 
 export const Route = createFileRoute('/workspace/quotes/$id')({
@@ -102,10 +104,9 @@ function WorkspaceQuoteDetailPage() {
         convert: 'تحويل إلى فاتورة',
         converting: 'جاري التحويل…',
         convertedLink: 'عرض الفاتورة المرتبطة',
-        markPending: 'إرسال العرض (معلق)',
+        markPending: 'تعليم كمُرسل',
         markAccepted: 'قبول العرض',
         markRejected: 'رفض العرض',
-        delete: 'حذف العرض',
         seller: 'البائع',
         client: 'العميل',
         issueDate: 'تاريخ الإصدار',
@@ -124,12 +125,11 @@ function WorkspaceQuoteDetailPage() {
         convert: 'Convert to Invoice',
         converting: 'Converting…',
         convertedLink: 'View Linked Invoice',
-        markPending: 'Send Quote (Pending)',
-        markAccepted: 'Accept Quote',
-        markRejected: 'Reject Quote',
-        delete: 'Delete Quote',
+        markPending: 'Mark as sent',
+        markAccepted: 'Mark as accepted',
+        markRejected: 'Mark as rejected',
         seller: 'Seller',
-        client: 'Client',
+        client: 'Customer',
         issueDate: 'Issue Date',
         validUntil: 'Valid Until',
         notSet: 'Not set',
@@ -167,16 +167,7 @@ function WorkspaceQuoteDetailPage() {
           </Button>
 
           {/* Delete action */}
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-destructive hover:bg-destructive/10 hover:text-destructive gap-1.5"
-            onClick={() => deleteMutation.mutate({ id })}
-            disabled={deleteMutation.isPending}
-          >
-            <Trash2 className="size-4" />
-            <span className="hidden sm:inline">{copy.delete}</span>
-          </Button>
+          <DeleteDocumentButton lang={lang} name={copy.title} onDelete={() => deleteMutation.mutateAsync({ id })} />
         </div>
       }
     >
@@ -306,7 +297,7 @@ function WorkspaceQuoteDetailPage() {
                   {quote.client.phone && <p className="text-muted-foreground text-xs">{quote.client.phone}</p>}
                 </>
               ) : (
-                <p className="text-muted-foreground font-bold">{isArabic ? 'عميل يدوي' : 'Manual client'}</p>
+                <p className="text-muted-foreground font-bold">{isArabic ? 'بدون عميل' : 'No customer'}</p>
               )}
             </CardContent>
           </Card>
@@ -318,14 +309,14 @@ function WorkspaceQuoteDetailPage() {
             <div>
               <span className="font-semibold text-muted-foreground">{copy.issueDate}: </span>
               <span className="text-foreground">
-                {new Date(quote.issueDate).toLocaleDateString(isArabic ? 'ar-SA' : 'en-SA')}
+                {formatDocDate(quote.issueDate, lang)}
               </span>
             </div>
             <div>
               <span className="font-semibold text-muted-foreground">{copy.validUntil}: </span>
               <span className="text-foreground">
                 {quote.validUntil
-                  ? new Date(quote.validUntil).toLocaleDateString(isArabic ? 'ar-SA' : 'en-SA')
+                  ? formatDocDate(quote.validUntil, lang)
                   : copy.notSet}
               </span>
             </div>
@@ -352,7 +343,7 @@ function WorkspaceQuoteDetailPage() {
                   {quote.lineItems?.map((item) => (
                     <tr key={item.id} className="hover:bg-background/30">
                       <td className="px-5 py-3 text-foreground font-medium">{item.description}</td>
-                      <td className="px-5 py-3 text-muted-foreground tabular-nums">{item.qty}</td>
+                      <td className="px-5 py-3 text-muted-foreground tabular-nums">{Number(item.qty)}</td>
                       <td className="px-5 py-3 text-muted-foreground tabular-nums">
                         {formatMoney(item.unitPrice, lang)}
                       </td>

@@ -1,5 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
+import { z } from 'zod'
+import { ExpiredLinkNotice } from '#/components/workspace/ExpiredLinkNotice'
 import { useTRPC } from '#/integrations/trpc/react'
 import { MoneyDeskDashboard } from '#/components/workspace/MoneyDeskDashboard'
 import { WorkspaceShell } from '#/components/workspace/WorkspaceShell'
@@ -14,8 +16,13 @@ import {
 } from '#/components/ui/empty'
 import { Button } from '#/components/ui/button'
 
+const searchSchema = marketingSearchSchema.extend({
+  // Added by the sign-in service when an email confirmation link fails.
+  error: z.string().optional().catch(undefined),
+})
+
 export const Route = createFileRoute('/workspace/')({
-  validateSearch: marketingSearchSchema,
+  validateSearch: searchSchema,
   loader: async ({ context }) => {
     if (typeof window === 'undefined') return
 
@@ -28,7 +35,7 @@ export const Route = createFileRoute('/workspace/')({
 })
 
 function WorkspacePageIndex() {
-  const { lang: searchLang } = Route.useSearch()
+  const { lang: searchLang, error } = Route.useSearch()
   const lang = resolveLang({ lang: searchLang })
   const trpc = useTRPC()
   const search = lang === 'en' ? { lang: 'en' as const } : {}
@@ -52,12 +59,13 @@ function WorkspacePageIndex() {
       : {
           emptyTitle: 'Start with your first saved invoice',
           emptyBody:
-            'Once you save your first invoice, this workspace will show collections, follow-ups, and saved clients.',
+            'Once you save your first invoice, this workspace will show collections, follow-ups, and saved customers.',
           emptyCta: 'Create an invoice',
         }
 
   return (
     <>
+      {error ? <ExpiredLinkNotice lang={lang} /> : null}
       {isLoading ? (
         <WorkspaceShell lang={lang} active="overview" title={lang === 'ar' ? 'نظرة عامة' : 'Overview'}>
           <div className="space-y-0">
@@ -83,6 +91,7 @@ function WorkspacePageIndex() {
             dueDate: invoice.dueDate ? new Date(invoice.dueDate) : null,
             total: invoice.total,
             clientName: invoice.clientId ? clientsById.get(invoice.clientId)?.name ?? null : null,
+            clientPhone: invoice.clientId ? clientsById.get(invoice.clientId)?.phone ?? null : null,
             zatcaKind: invoice.zatcaKind,
           }))}
           clientCount={clients.length}

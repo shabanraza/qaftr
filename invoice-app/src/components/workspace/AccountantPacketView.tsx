@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { formatDocDate } from '#/lib/workspace/document-display'
 import { Briefcase, Download } from 'lucide-react'
 import { documentNumber } from '#/lib/zatca/document-kind'
 import { csvAmounts, documentBadge, groupByMonth, overallTotals as computeOverallTotals } from '#/lib/workspace/money-totals'
@@ -39,7 +40,7 @@ export function AccountantPacketView({ lang, invoices, isLoading, filePrefix = '
 
     const csvRows = monthInvoices.map((inv) => [
       documentNumber(inv.seqNumber, inv.zatcaKind),
-      new Date(inv.issueDate).toLocaleDateString(isArabic ? 'ar-SA' : 'en-US'),
+      formatDocDate(inv.issueDate, lang),
       ...csvAmounts(inv),
       documentBadge(inv, lang).label,
     ])

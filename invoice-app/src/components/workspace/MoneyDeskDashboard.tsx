@@ -10,12 +10,13 @@ import {
 } from 'lucide-react'
 import type { MarketingLang } from '#/lib/marketing/lang'
 import { formatMoney } from '#/lib/instant-invoice/copy'
+import { formatDocDate, isAwaitingPayment, whatsappMessage, whatsappUrl } from '#/lib/workspace/document-display'
 import { documentBadge, monthSalesTotal } from '#/lib/workspace/money-totals'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { WorkspaceShell } from '#/components/workspace/WorkspaceShell'
 import { cn } from '#/lib/utils'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { useTRPC } from '#/integrations/trpc/react'
 
 type InvoiceSummary = {
@@ -26,6 +27,7 @@ type InvoiceSummary = {
   dueDate: Date | null
   total: string
   clientName: string | null
+  clientPhone?: string | null
   zatcaKind?: 'invoice' | 'credit-note' | 'debit-note' | null
 }
 
@@ -48,31 +50,23 @@ export function MoneyDeskDashboard({ lang, invoices, clientCount }: MoneyDeskDas
   const isArabic = lang === 'ar'
   const now = new Date()
   const trpc = useTRPC()
-  const queryClient = useQueryClient()
   const logEventMutation = useMutation(trpc.invoices.logEvent.mutationOptions())
 
-  const handleQuickReminder = async (invoice: InvoiceSummary) => {
+  const handleQuickReminder = (invoice: InvoiceSummary) => {
     const invoiceNum = documentNumber(invoice.seqNumber, invoice.zatcaKind)
     const formattedAmount = formatMoney(invoice.total, lang)
-    const clientName = invoice.clientName ?? (isArabic ? 'العميل' : 'Client')
-    const messageText = isArabic
-      ? `مرحباً ${clientName}، يرجى مراجعة الفاتورة ${invoiceNum} بمبلغ ${formattedAmount}.`
-      : `Hi ${clientName}, please find invoice ${invoiceNum} for ${formattedAmount} attached.`
+    const messageText = whatsappMessage({
+      lang,
+      name: invoice.clientName,
+      number: invoiceNum,
+      amount: formattedAmount,
+      status: invoice.status,
+      zatcaKind: invoice.zatcaKind,
+    })
 
-    try {
-      await logEventMutation.mutateAsync({
-        invoiceId: invoice.id,
-        type: 'reminder_sent',
-        channel: 'whatsapp',
-        notes: `WhatsApp reminder shared from Dashboard with ${clientName}.`,
-      })
-      void queryClient.invalidateQueries(trpc.invoices.list.queryFilter())
-    } catch (err) {
-      console.error('Failed to log reminder event:', err)
-    }
-
-    const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(messageText)}`
-    window.open(whatsappUrl, '_blank', 'noopener,noreferrer')
+    // Open first: phones block a window that opens after waiting for the server.
+    window.open(whatsappUrl(invoice.clientPhone, messageText), '_blank', 'noopener,noreferrer')
+    logEventMutation.mutate({ invoiceId: invoice.id, type: 'reminder_sent', channel: 'whatsapp', notes: 'Shared on WhatsApp.' })
     track('whatsapp_share', { tool: 'workspace' })
   }
 
@@ -112,39 +106,39 @@ export function MoneyDeskDashboard({ lang, invoices, clientCount }: MoneyDeskDas
         amount: 'المبلغ',
         status: 'الحالة',
         noFollowUps: 'لا توجد فواتير تحتاج متابعة الآن.',
-        unnamed: 'عميل بدون اسم',
+        unnamed: 'بيع مباشر',
         metrics: {
           monthTotal: 'إجمالي هذا الشهر',
           unpaid: 'بانتظار التحصيل',
           paid: 'تم تحصيله',
           clients: 'العملاء',
           monthHint: `${monthInvoices.length} فاتورة`,
-          unpaidHint: `${unpaidInvoices.length + overdueInvoices.length} متابعة`,
+          unpaidHint: `${unpaidInvoices.length + overdueInvoices.length} غير مدفوعة`,
           paidHint: `${paidInvoices.length} مدفوعة`,
           clientsHint: 'محفوظون',
         },
       }
     : {
         title: 'Money desk',
-        subtitle: 'Invoices, clients, and collections in one workspace.',
+        subtitle: 'Invoices, customers, and collections in one workspace.',
         overview: 'Overview',
         followUps: 'Follow up today',
         recentInvoices: 'Recent invoices',
         invoice: 'Invoice',
-        client: 'Client',
+        client: 'Customer',
         date: 'Date',
         due: 'Due',
         amount: 'Amount',
         status: 'Status',
         noFollowUps: 'Nothing needs follow-up right now.',
-        unnamed: 'Unnamed client',
+        unnamed: 'Walk-in sale',
         metrics: {
           monthTotal: 'This month',
           unpaid: 'Awaiting collection',
           paid: 'Collected',
-          clients: 'Clients',
-          monthHint: `${monthInvoices.length} invoices`,
-          unpaidHint: `${unpaidInvoices.length + overdueInvoices.length} follow-ups`,
+          clients: 'Customers',
+          monthHint: `${monthInvoices.length} ${monthInvoices.length === 1 ? 'invoice' : 'invoices'}`,
+          unpaidHint: `${unpaidInvoices.length + overdueInvoices.length} unpaid`,
           paidHint: `${paidInvoices.length} paid`,
           clientsHint: 'saved',
         },
@@ -185,9 +179,9 @@ export function MoneyDeskDashboard({ lang, invoices, clientCount }: MoneyDeskDas
       active="overview"
       title={copy.overview}
     >
-          <section className="grid border-b border-border md:grid-cols-2 xl:grid-cols-4">
+          <section className="grid grid-cols-2 border-b border-border xl:grid-cols-4">
             {metrics.map((metric, index) => (
-              <MetricCell key={metric.label} metric={metric} isLast={index === metrics.length - 1} />
+              <MetricCell key={metric.label} metric={metric} index={index} />
             ))}
           </section>
 
@@ -196,13 +190,13 @@ export function MoneyDeskDashboard({ lang, invoices, clientCount }: MoneyDeskDas
               <SectionHeader title={copy.followUps} />
               {followUps.length ? (
                 <div className="relative overflow-x-auto">
-                  <table className="w-full min-w-[640px] text-sm">
+                  <table className="w-full text-sm">
                     <thead className="border-b border-border bg-background/50 text-xs font-medium text-muted-foreground">
                       <tr>
                         <th className="px-5 py-3 text-start">{copy.client}</th>
-                        <th className="px-5 py-3 text-start">{copy.due}</th>
+                        <th className="hidden px-5 py-3 text-start sm:table-cell">{copy.due}</th>
                         <th className="px-5 py-3 text-start">{copy.amount}</th>
-                        <th className="px-5 py-3 text-start">{copy.status}</th>
+                        <th className="hidden px-5 py-3 text-start sm:table-cell">{copy.status}</th>
                         <th className="px-5 py-3 text-start">{isArabic ? 'تذكير' : 'Follow up'}</th>
                       </tr>
                     </thead>
@@ -222,9 +216,9 @@ export function MoneyDeskDashboard({ lang, invoices, clientCount }: MoneyDeskDas
                               {invoice.clientName ?? copy.unnamed}
                             </p>
                           </td>
-                          <td className="px-5 py-4 text-muted-foreground">
+                          <td className="hidden px-5 py-4 text-muted-foreground sm:table-cell">
                             {invoice.dueDate
-                              ? invoice.dueDate.toLocaleDateString(isArabic ? 'ar-SA' : 'en-SA')
+                              ? formatDocDate(invoice.dueDate, lang)
                               : isArabic
                                 ? 'غير محدد'
                                 : 'Not set'}
@@ -232,7 +226,7 @@ export function MoneyDeskDashboard({ lang, invoices, clientCount }: MoneyDeskDas
                           <td className="px-5 py-4 font-medium tabular-nums text-foreground">
                             {formatMoney(invoice.total, lang)}
                           </td>
-                          <td className="px-5 py-4">
+                          <td className="hidden px-5 py-4 sm:table-cell">
                             <Badge className={cn('border', documentBadge(invoice, lang).tone)} variant="outline">
                               {documentBadge(invoice, lang).label}
                             </Badge>
@@ -242,7 +236,7 @@ export function MoneyDeskDashboard({ lang, invoices, clientCount }: MoneyDeskDas
                               type="button"
                               size="xs"
                               className="gap-1.5 qaftr-btn-primary"
-                              onClick={() => void handleQuickReminder(invoice)}
+                              onClick={() => handleQuickReminder(invoice)}
                             >
                               <Send className="size-3" />
                               {isArabic ? 'واتساب' : 'WhatsApp'}
@@ -262,14 +256,14 @@ export function MoneyDeskDashboard({ lang, invoices, clientCount }: MoneyDeskDas
                     <>
                       <SectionHeader title={copy.recentInvoices} />
                       <div className="relative overflow-x-auto">
-                        <table className="w-full min-w-[640px] text-sm">
+                        <table className="w-full text-sm">
                           <thead className="border-y border-border bg-background/50 text-xs font-medium text-muted-foreground">
                             <tr>
                               <th className="px-5 py-3 text-start">{copy.invoice}</th>
-                              <th className="px-5 py-3 text-start">{copy.client}</th>
-                              <th className="px-5 py-3 text-start">{copy.date}</th>
+                              <th className="hidden px-5 py-3 text-start sm:table-cell">{copy.client}</th>
+                              <th className="hidden px-5 py-3 text-start sm:table-cell">{copy.date}</th>
                               <th className="px-5 py-3 text-start">{copy.amount}</th>
-                              <th className="px-5 py-3 text-start">{copy.status}</th>
+                              <th className="hidden px-5 py-3 text-start sm:table-cell">{copy.status}</th>
                               <th className="px-5 py-3 text-start">{isArabic ? 'تذكير' : 'Remind'}</th>
                             </tr>
                           </thead>
@@ -286,27 +280,27 @@ export function MoneyDeskDashboard({ lang, invoices, clientCount }: MoneyDeskDas
                                     {documentNumber(invoice.seqNumber, invoice.zatcaKind)}
                                   </Link>
                                 </td>
-                                <td className="px-5 py-4 text-muted-foreground">
+                                <td className="hidden px-5 py-4 text-muted-foreground sm:table-cell">
                                   {invoice.clientName ?? copy.unnamed}
                                 </td>
-                                <td className="px-5 py-4 text-muted-foreground">
-                                  {invoice.issueDate.toLocaleDateString(isArabic ? 'ar-SA' : 'en-SA')}
+                                <td className="hidden px-5 py-4 text-muted-foreground sm:table-cell">
+                                  {formatDocDate(invoice.issueDate, lang)}
                                 </td>
                                 <td className="px-5 py-4 font-medium tabular-nums text-foreground">
                                   {formatMoney(invoice.total, lang)}
                                 </td>
-                                <td className="px-5 py-4">
+                                <td className="hidden px-5 py-4 sm:table-cell">
                                   <Badge className={cn('border', documentBadge(invoice, lang).tone)} variant="outline">
                                     {documentBadge(invoice, lang).label}
                                   </Badge>
                                 </td>
                                 <td className="px-5 py-4">
-                                  {invoice.status !== 'paid' ? (
+                                  {isAwaitingPayment(invoice) ? (
                                     <Button
                                       type="button"
                                       size="xs"
                                       className="gap-1.5 qaftr-btn-primary"
-                                      onClick={() => void handleQuickReminder(invoice)}
+                                      onClick={() => handleQuickReminder(invoice)}
                                     >
                                       <Send className="size-3" />
                                       {isArabic ? 'تذكير' : 'Remind'}
@@ -328,20 +322,25 @@ export function MoneyDeskDashboard({ lang, invoices, clientCount }: MoneyDeskDas
   )
 }
 
-function MetricCell({ metric, isLast }: { metric: MetricItem; isLast: boolean }) {
+function MetricCell({ metric, index }: { metric: MetricItem; index: number }) {
   const Icon = metric.icon
 
   return (
-    <div className={cn('min-h-28 p-5', !isLast && 'border-b border-border md:border-inline-end xl:border-b-0')}>
+    <div className={cn(
+        'min-w-0 border-border p-4 sm:min-h-28 sm:p-5 xl:border-b-0',
+        index < 2 && 'border-b',
+        index % 2 === 0 && 'border-e',
+        index === 1 && 'xl:border-e',
+      )}>
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <p className="text-sm font-medium text-muted-foreground">{metric.label}</p>
-          <p className="mt-2 truncate text-2xl font-semibold tabular-nums text-foreground">{metric.value}</p>
+          <p className="mt-2 truncate text-lg font-semibold sm:text-2xl tabular-nums text-foreground">{metric.value}</p>
           <p className="mt-1 text-xs text-muted-foreground">{metric.hint}</p>
         </div>
         <span
           className={cn(
-            'flex size-9 shrink-0 items-center justify-center rounded-md bg-background text-primary ring-1 ring-border',
+            'hidden size-9 shrink-0 items-center sm:flex justify-center rounded-md bg-background text-primary ring-1 ring-border',
             metric.accent === 'gold' && 'bg-[var(--qaftr-gold)]/10 text-primary',
             metric.accent === 'sage' && 'bg-[var(--qaftr-sage)]/20 text-primary',
           )}

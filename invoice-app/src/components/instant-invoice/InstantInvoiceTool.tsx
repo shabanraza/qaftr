@@ -827,11 +827,8 @@ export function InstantInvoiceTool({
           clearPendingSave();
           setAuthOpen(false);
         }}
-        onSuccess={async () => {
-          setAuthOpen(false);
-          await authClient.getSession();
-          markPendingSave();
-        }}
+        // handleSave queued the save; the signed-in effect above runs it.
+        onSuccess={() => setAuthOpen(false)}
       />
     </>
   );

@@ -12,7 +12,8 @@ vi.mock('@tanstack/react-query', () => ({
   useMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }))
 vi.mock('#/components/instant-invoice/AuthGateDialog', () => ({
-  AuthGateDialog: ({ open }: { open: boolean }) => (open ? <div role="dialog">auth</div> : null),
+  AuthGateDialog: ({ open, onSuccess }: { open: boolean; onSuccess: () => void }) =>
+    open ? <div role="dialog">auth<button onClick={onSuccess}>finish login</button></div> : null,
 }))
 
 const downloadInvoicePdf = vi.fn()
@@ -281,3 +282,22 @@ describe('complete invoice: seller address and supply date', () => {
   })
 })
 
+describe('saving after login', () => {
+  it('does not queue another save once the login has finished', async () => {
+    await renderEn()
+    fireEvent.change(screen.getByLabelText('Trade name'), { target: { value: 'Qaftr Trading' } })
+    fireEvent.change(screen.getByLabelText('VAT number'), { target: { value: '300000000000003' } })
+    fireEvent.change(screen.getByLabelText('Address'), { target: { value: 'Riyadh, Olaya' } })
+    fireEvent.change(screen.getByRole('textbox', { name: 'Item 1: Description' }), { target: { value: 'Supply' } })
+    fireEvent.change(screen.getByRole('textbox', { name: /^Item 1: Unit price/ }), { target: { value: '100' } })
+    fireEvent.click(screen.getAllByRole('button', { name: /^Save/ })[0]!)
+    const finish = await screen.findByRole('button', { name: 'finish login' })
+    // The signed-in effect has already taken the queued save by now.
+    sessionStorage.clear()
+    fireEvent.click(finish)
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(sessionStorage.getItem('qaftr:pending-save')).toBeNull()
+    expect(Object.keys(sessionStorage).filter((key) => /pending/i.test(key))).toEqual([])
+  })
+})

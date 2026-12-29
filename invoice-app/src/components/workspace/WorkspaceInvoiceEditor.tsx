@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { getBillingCopy } from '#/lib/billing/copy'
 import { Link } from '@tanstack/react-router'
 import { AlertTriangle, ChevronDown, Download, Plus, Trash2 } from 'lucide-react'
@@ -14,6 +14,7 @@ import {
   type EditorClient,
   type EditorLine,
 } from '#/lib/workspace/invoice-editor'
+import { clearEditorDraft, loadEditorDraft, saveEditorDraft } from '#/lib/workspace/editor-draft'
 import type { MarketingLang } from '#/lib/marketing/lang'
 import { Alert, AlertDescription } from '#/components/ui/alert'
 import { Button } from '#/components/ui/button'
@@ -35,6 +36,8 @@ type Props = {
   onSave: (input: CreateInvoiceInput, opts: { sendToZatca: boolean }) => Promise<void>
   /** Customer to start with, e.g. after adding or editing them on the Customers page. */
   initialClientId?: string
+  /** The user picked a customer here, so the one from the link no longer applies. */
+  onCustomerChange?: () => void
 }
 
 const CASH = '__cash__'
@@ -139,16 +142,18 @@ function newLine(): EditorLine {
   return { id: `line-${lineCounter}-${Date.now()}`, description: '', qty: '1', unitPrice: '' }
 }
 
-export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatcaConnected, onSave, initialClientId }: Props) {
+export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatcaConnected, onSave, initialClientId, onCustomerChange }: Props) {
   const copy = getCopy(lang)
   const search = lang === 'en' ? { lang: 'en' as const } : {}
-  const [clientId, setClientId] = useState<string>(() =>
-    initialClientId && clients.some((c) => c.id === initialClientId) ? initialClientId : CASH,
+  // Unsaved work from before the user left to add a customer, upgrade or refresh.
+  const [restored] = useState(() => loadEditorDraft(business?.id))
+  const [clientId, setClientId] = useState<string>(
+    () => [initialClientId, restored?.clientId].find((id) => clients.some((c) => c.id === id)) ?? CASH,
   )
-  const [lines, setLines] = useState<EditorLine[]>(() => [newLine()])
-  const [notes, setNotes] = useState('')
-  const [dueDate, setDueDate] = useState('')
-  const [supplyDate, setSupplyDate] = useState('')
+  const [lines, setLines] = useState<EditorLine[]>(() => restored?.lines ?? [newLine()])
+  const [notes, setNotes] = useState(restored?.notes ?? '')
+  const [dueDate, setDueDate] = useState(restored?.dueDate ?? '')
+  const [supplyDate, setSupplyDate] = useState(restored?.supplyDate ?? '')
   const [tab, setTab] = useState<'edit' | 'preview'>('edit')
   const [busy, setBusy] = useState<null | 'draft' | 'save' | 'pdf'>(null)
   const [error, setError] = useState<string | null>(null)
@@ -174,6 +179,14 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
       }),
     [business, client, lines, notes, supplyDate, issueDate, nextSeq, lang],
   )
+
+  const businessId = business?.id
+  useEffect(() => {
+    if (!businessId) return
+    const started = Boolean(notes.trim()) || lines.some((line) => line.description.trim() || line.unitPrice.trim())
+    if (started) saveEditorDraft({ businessId, clientId, lines, notes, dueDate, supplyDate })
+    else clearEditorDraft()
+  }, [businessId, clientId, lines, notes, dueDate, supplyDate])
 
   function updateLine(id: string, patch: Partial<EditorLine>) {
     setLines((prev) => prev.map((line) => (line.id === id ? { ...line, ...patch } : line)))
@@ -204,6 +217,7 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
     try {
       const input = buildCreateInvoiceInput({ business, client, lines, notes, supplyDate, dueDate, issueDate: new Date(), status })
       await onSave(input, { sendToZatca: status === 'unpaid' && zatcaConnected && !issues.includes('BUYER_INCOMPLETE') })
+      clearEditorDraft()
     } catch (err) {
       // Server error codes (e.g. FREE_INVOICE_LIMIT) have their own message.
       const code = err instanceof Error ? err.message : ''
@@ -257,7 +271,10 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
           <select
             id="invoice-customer"
             value={clientId}
-            onChange={(e) => setClientId(e.target.value)}
+            onChange={(e) => {
+              setClientId(e.target.value)
+              onCustomerChange?.()
+            }}
             aria-describedby="invoice-customer-hint"
             className="h-10 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-sm"
           >
@@ -312,7 +329,7 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
             return (
               <li
                 key={line.id}
-                className="grid grid-cols-[80px_112px_minmax(0,1fr)_32px] items-center gap-2 rounded-md border border-border p-2"
+                className="grid grid-cols-[72px_112px_minmax(0,1fr)_32px] items-end gap-2 rounded-md border border-border p-2"
               >
                 <Input
                   data-field="description"
@@ -322,31 +339,39 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
                   onChange={(e) => updateLine(line.id, { description: e.target.value })}
                   className="col-span-4"
                 />
-                <Input
-                  aria-label={`${copy.qty} ${index + 1}`}
-                  title={copy.qty}
-                  inputMode="decimal"
-                  dir="ltr"
-                  placeholder={copy.qtyPh}
-                  value={line.qty}
-                  onChange={(e) => updateLine(line.id, { qty: e.target.value })}
-                />
-                <Input
-                  aria-label={`${copy.price} ${index + 1}`}
-                  inputMode="decimal"
-                  dir="ltr"
-                  placeholder={copy.pricePh}
-                  title={copy.price}
-                  value={line.unitPrice}
-                  onChange={(e) => updateLine(line.id, { unitPrice: e.target.value })}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && index === lines.length - 1) {
-                      e.preventDefault()
-                      addLine()
-                    }
-                  }}
-                />
-                <span className="text-end text-sm tabular-nums text-foreground" dir="ltr">
+                <div className="flex flex-col gap-1">
+                  <span className="px-1 text-xs text-muted-foreground" aria-hidden>
+                    {copy.qty}
+                  </span>
+                  <Input
+                    aria-label={`${copy.qty} ${index + 1}`}
+                    inputMode="decimal"
+                    dir="ltr"
+                    placeholder={copy.qtyPh}
+                    value={line.qty}
+                    onChange={(e) => updateLine(line.id, { qty: e.target.value })}
+                  />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <span className="px-1 text-xs text-muted-foreground" aria-hidden>
+                    {copy.price}
+                  </span>
+                  <Input
+                    aria-label={`${copy.price} ${index + 1}`}
+                    inputMode="decimal"
+                    dir="ltr"
+                    placeholder={copy.pricePh}
+                    value={line.unitPrice}
+                    onChange={(e) => updateLine(line.id, { unitPrice: e.target.value })}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && index === lines.length - 1) {
+                        e.preventDefault()
+                        addLine()
+                      }
+                    }}
+                  />
+                </div>
+                <span className="flex h-9 items-center justify-end text-sm tabular-nums text-foreground" dir="ltr">
                   {computed ? formatMoney(computed.lineTotal, lang) : '—'}
                 </span>
                 <Button

@@ -58,10 +58,7 @@ function AcceptInvitePage() {
         lang={lang}
         open={authOpen}
         onClose={() => setAuthOpen(false)}
-        onSuccess={() => {
-          setAuthOpen(false)
-          void authClient.getSession()
-        }}
+        onSuccess={() => setAuthOpen(false)}
         initialMode="signin"
         context="general"
       />

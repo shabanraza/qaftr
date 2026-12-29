@@ -30,7 +30,7 @@ const TEXT = {
   },
   en: {
     toggle: 'Saudi address and ID (for B2B invoices)',
-    hint: 'Needed for a standard (B2B) tax invoice: a VAT number or another ID, and the national address if the client is in Saudi Arabia.',
+    hint: 'Needed for a standard (B2B) tax invoice: a VAT number or another ID, and the national address if the customer is in Saudi Arabia.',
     ready: 'Ready for B2B invoices',
     missing: 'B2B details missing',
   },
@@ -105,7 +105,7 @@ export function ClientB2bBadge({
       <Badge variant="outline" className="border-amber-500/50 text-amber-700 dark:text-amber-400">
         {TEXT[lang].missing}
       </Badge>
-      <span className="mt-1 block text-xs text-muted-foreground">{missing}</span>
+      <span className="mt-1 hidden text-xs text-muted-foreground md:block">{missing}</span>
     </>
   )
   if (!onFix) return <div className="text-start">{content}</div>

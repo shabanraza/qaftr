@@ -1,3 +1,5 @@
+import { todayInSaudi } from '#/lib/sa/format'
+
 /**
  * Shared status badge color tokens for invoice status badges.
  * Used consistently across workspace list views and detail pages.
@@ -31,5 +33,7 @@ export function withEffectiveStatus<T extends { status: string; dueDate: Date | 
   now: Date = new Date(),
 ): T {
   if (invoice.status !== 'unpaid' || !invoice.dueDate) return invoice
-  return new Date(invoice.dueDate).getTime() < now.getTime() ? { ...invoice, status: 'overdue' } : invoice
+  // The due date is a whole day in Saudi Arabia: overdue starts the day after.
+  const dueDay = todayInSaudi(new Date(invoice.dueDate))
+  return dueDay < todayInSaudi(now) ? { ...invoice, status: 'overdue' } : invoice
 }

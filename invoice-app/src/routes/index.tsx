@@ -29,7 +29,7 @@ import { InstantInvoiceTool } from '#/components/instant-invoice/InstantInvoiceT
 import { AuthGateDialog } from '#/components/instant-invoice/AuthGateDialog'
 import { getInstantInvoiceCopy } from '#/lib/instant-invoice/copy'
 import { cn } from '#/lib/utils'
-import { authClient } from '#/lib/auth-client'
+import { useSignedIn } from '#/lib/session-state'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
@@ -66,7 +66,7 @@ function HomePage() {
   const search = lang === 'en' ? { lang: 'en' as const } : {}
   const [signupOpen, setSignupOpen] = useState(false)
   // Account pitches (no-account notes, demo hint) are for signed-out visitors only.
-  const signedIn = Boolean(authClient.useSession().data?.user)
+  const signedIn = useSignedIn()
 
   return (
     <MarketingLayout lang={lang} deadline>

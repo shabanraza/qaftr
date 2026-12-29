@@ -20,7 +20,7 @@ import { getWaveCopy } from '#/lib/sa/wave-copy'
 import { buildWaveReminder } from '#/lib/sa/wave-reminder'
 import { downloadBlob } from '#/lib/invoice/pdf-render'
 import { AuthGateDialog } from '#/components/instant-invoice/AuthGateDialog'
-import { authClient } from '#/lib/auth-client'
+import { useSignedIn } from '#/lib/session-state'
 import { Button } from '#/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
 import { FieldError } from '#/components/ui/field'
@@ -108,7 +108,7 @@ export function ZatcaWaveChecker({ lang, today }: ZatcaWaveCheckerProps) {
   const resultRef = useRef<HTMLElement>(null)
   const [scrollToken, setScrollToken] = useState(0)
   const [signupOpen, setSignupOpen] = useState(false)
-  const { data: session } = authClient.useSession()
+  const signedIn = useSignedIn()
 
   useEffect(() => {
     if (!scrollToken || !resultRef.current) return
@@ -390,7 +390,7 @@ export function ZatcaWaveChecker({ lang, today }: ZatcaWaveCheckerProps) {
                     </Button>
                   </div>
                   <p className="mt-3 text-xs text-muted-foreground">{copy.reminder.privacy}</p>
-                  {session?.user ? null : (
+                  {signedIn ? null : (
                     <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-border/60 pt-3 text-sm text-muted-foreground">
                       <span>{copy.reminder.signupBody}</span>
                       <button

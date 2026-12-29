@@ -3,6 +3,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTRPC } from '#/integrations/trpc/react'
 import { WorkspaceShell } from '#/components/workspace/WorkspaceShell'
 import { formatMoney } from '#/lib/instant-invoice/copy'
+import { formatDocDate } from '#/lib/workspace/document-display'
+import { DeleteDocumentButton } from '#/components/workspace/DeleteDocumentButton'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '#/components/ui/empty'
@@ -47,6 +49,7 @@ export const Route = createFileRoute('/workspace/quotes/')({
     if (typeof window === 'undefined') return
 
     void context.queryClient.prefetchQuery(context.trpc.quotes.list.queryOptions())
+    void context.queryClient.prefetchQuery(context.trpc.clients.list.queryOptions())
   },
   head: ({ match }) => {
     const lang = resolveLang(match.search)
@@ -71,6 +74,9 @@ function WorkspaceQuotesPage() {
   const search = lang === 'en' ? { lang: 'en' as const } : {}
 
   const { data: quotes, isLoading } = useQuery(trpc.quotes.list.queryOptions())
+  const { data: clients } = useQuery(trpc.clients.list.queryOptions())
+  const customerName = (clientId: string | null) =>
+    (clientId && clients?.find((client) => client.id === clientId)?.name) || copy.walkIn
   const deleteMutation = useMutation({
     ...trpc.quotes.delete.mutationOptions(),
     onSuccess: () => {
@@ -82,7 +88,7 @@ function WorkspaceQuotesPage() {
     lang === 'ar'
       ? {
           title: 'عروض الأسعار',
-          subtitle: 'قائمة تشغيلية للعروض السعرية المحفوظة.',
+          subtitle: 'كل عروض أسعارك وحالتها.',
           new: 'عرض سعر جديد',
           quote: 'عرض السعر',
           date: 'التاريخ',
@@ -92,12 +98,12 @@ function WorkspaceQuotesPage() {
           empty: 'لا توجد عروض أسعار محفوظة بعد.',
           emptyHint: 'أنشئ أول عرض سعر واحفظه وقم بتحويله لاحقاً إلى فاتورة بضغطة زر.',
           emptyCta: 'أنشئ عرض سعر',
-          delete: 'حذف',
-          view: 'عرض',
+          customer: 'العميل',
+          walkIn: 'بيع مباشر',
         }
       : {
           title: 'Quotes',
-          subtitle: 'Operational list of saved quotes.',
+          subtitle: 'All your quotes and where they stand.',
           new: 'New quote',
           quote: 'Quote',
           date: 'Date',
@@ -105,10 +111,10 @@ function WorkspaceQuotesPage() {
           status: 'Status',
           actions: 'Actions',
           empty: 'No saved quotes yet.',
-          emptyHint: 'Create your first quote, send it to a client, and convert it to an invoice later with one click.',
+          emptyHint: 'Create your first quote, send it to a customer, and convert it to an invoice later with one click.',
           emptyCta: 'Create quote',
-          delete: 'Delete',
-          view: 'View',
+          customer: 'Customer',
+          walkIn: 'Walk-in sale',
         }
 
   return (
@@ -147,14 +153,17 @@ function WorkspaceQuotesPage() {
         </Empty>
       ) : (
         <div className="relative overflow-x-auto">
-          <table className="w-full min-w-[760px] text-sm">
+          <table className="w-full text-sm">
             <thead className="border-b border-border bg-background/50 text-xs font-medium text-muted-foreground">
               <tr>
                 <th className="px-5 py-3 text-start">{copy.quote}</th>
-                <th className="px-5 py-3 text-start">{copy.date}</th>
-                <th className="px-5 py-3 text-start">{copy.amount}</th>
-                <th className="px-5 py-3 text-start">{copy.status}</th>
-                <th className="px-5 py-3 text-start">{copy.actions}</th>
+                <th className="hidden px-5 py-3 text-start sm:table-cell">{copy.customer}</th>
+                <th className="hidden px-5 py-3 text-start sm:table-cell">{copy.date}</th>
+                <th className="px-3 py-3 text-end sm:px-5">{copy.amount}</th>
+                <th className="hidden px-5 py-3 text-start sm:table-cell">{copy.status}</th>
+                <th className="w-12 px-2 py-3">
+                  <span className="sr-only">{copy.actions}</span>
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -169,14 +178,26 @@ function WorkspaceQuotesPage() {
                     >
                       QTE-{String(quote.seqNumber).padStart(3, '0')}
                     </Link>
+                    <p className="mt-1 text-xs text-muted-foreground sm:hidden">
+                      {customerName(quote.clientId)} · {formatDocDate(quote.issueDate, lang)}
+                    </p>
                   </td>
-                  <td className="px-5 py-4 text-muted-foreground">
-                    {new Date(quote.issueDate).toLocaleDateString(lang === 'ar' ? 'ar-SA' : 'en-SA')}
+                  <td className="hidden px-5 py-4 text-foreground sm:table-cell">{customerName(quote.clientId)}</td>
+                  <td className="hidden whitespace-nowrap px-5 py-4 text-muted-foreground sm:table-cell">
+                    {formatDocDate(quote.issueDate, lang)}
                   </td>
-                  <td className="px-5 py-4 font-medium tabular-nums text-foreground">
+                  <td className="whitespace-nowrap px-3 py-4 text-end font-medium tabular-nums text-foreground sm:px-5">
                     {formatMoney(quote.total, lang)}
+                    <div className="mt-1 sm:hidden">
+                      <Badge
+                        className={cn('border', quoteStatusTone[quote.status as keyof typeof quoteStatusTone])}
+                        variant="outline"
+                      >
+                        {renderQuoteStatus(quote.status, lang)}
+                      </Badge>
+                    </div>
                   </td>
-                  <td className="px-5 py-4">
+                  <td className="hidden px-5 py-4 sm:table-cell">
                     <Badge
                       className={cn('border', quoteStatusTone[quote.status as keyof typeof quoteStatusTone])}
                       variant="outline"
@@ -184,27 +205,12 @@ function WorkspaceQuotesPage() {
                       {renderQuoteStatus(quote.status, lang)}
                     </Badge>
                   </td>
-                  <td className="px-5 py-4">
-                    <div className="flex items-center gap-2">
-                      <Button asChild variant="ghost" size="xs">
-                        <Link
-                          to="/workspace/quotes/$id"
-                          params={{ id: quote.id }}
-                          search={search}
-                        >
-                          {copy.view}
-                        </Link>
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="xs"
-                        className="text-destructive hover:text-destructive"
-                        onClick={() => deleteMutation.mutate({ id: quote.id })}
-                      >
-                        {copy.delete}
-                      </Button>
-                    </div>
+                  <td className="px-2 py-3 text-end">
+                    <DeleteDocumentButton
+                      lang={lang}
+                      name={`QTE-${String(quote.seqNumber).padStart(3, '0')}`}
+                      onDelete={() => deleteMutation.mutateAsync({ id: quote.id })}
+                    />
                   </td>
                 </tr>
               ))}

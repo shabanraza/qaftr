@@ -642,6 +642,11 @@ a {
   transform: scaleX(1);
 }
 
+/* Set before first paint on a device that was signed in (lib/session-state). */
+.qaftr-known-user [data-signed-out] {
+  visibility: hidden;
+}
+
 .qaftr-rise {
   animation: qaftr-rise 680ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }

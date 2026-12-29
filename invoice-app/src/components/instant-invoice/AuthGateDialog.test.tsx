@@ -3,16 +3,36 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 const requestPasswordReset = vi.fn()
 const signUpEmail = vi.fn()
+const signInEmail = vi.fn()
+const refreshSession = vi.fn()
+vi.mock('#/lib/session-state', () => ({ refreshSession: () => refreshSession() }))
 vi.mock('#/lib/auth-client', () => ({
   authClient: {
     requestPasswordReset: (...args: unknown[]) => requestPasswordReset(...args),
     signUp: { email: (...args: unknown[]) => signUpEmail(...args) },
-    signIn: { email: vi.fn() },
+    signIn: { email: (...args: unknown[]) => signInEmail(...args) },
   },
 }))
 vi.mock('#/lib/analytics/track', () => ({ track: vi.fn() }))
 
 import { AuthGateDialog } from './AuthGateDialog'
+
+describe('AuthGateDialog sign in', () => {
+  it('stays open until the page knows the user, so the header never shows "Sign in" after a login', async () => {
+    signInEmail.mockResolvedValue({ data: {}, error: null })
+    let known = () => {}
+    refreshSession.mockReturnValue(new Promise<void>((resolve) => { known = resolve }))
+    const onSuccess = vi.fn()
+    render(<AuthGateDialog lang="en" open initialMode="signin" onClose={() => {}} onSuccess={onSuccess} />)
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'sara@example.com' } })
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'long-enough' } })
+    fireEvent.submit(screen.getByLabelText('Email').closest('form')!)
+    await waitFor(() => expect(refreshSession).toHaveBeenCalled())
+    expect(onSuccess).not.toHaveBeenCalled()
+    known()
+    await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1))
+  })
+})
 
 const SENT_EN = "If this email has an account, we've sent it a link to set a new password."
 
