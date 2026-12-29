@@ -10,13 +10,12 @@ import { buildQuotationHtml } from '#/lib/documents/document-html'
 import { createEmptyQuotationDraft, writeQuotationToInvoiceTool } from '#/lib/documents/draft'
 import type { QuotationDraft } from '#/lib/documents/draft'
 import { Section, TextField } from '#/components/invoice-kit/FormKit'
+import { FieldRow } from '#/components/tools/ToolKit'
 import { Button } from '#/components/ui/button'
 import {
   DocumentShell,
   LinesEditor,
-  OutputLangPicker,
   PartyFields,
-  TotalsList,
   defaultOutputLang,
   formatSar,
   safeFilePart,
@@ -59,13 +58,12 @@ export function QuotationTool({ lang }: { lang: MarketingLang }) {
 
   const form = (
     <>
-      <OutputLangPicker lang={lang} name="q-output" value={draft.outputLang} onChange={(outputLang) => update({ outputLang })} />
-      <Section legend={copy.formTitle}>
-        <div className="grid gap-4 sm:grid-cols-3">
+      <Section legend={copy.formTitle} hideLegend>
+        <FieldRow cols={3} pairs>
           <TextField id="q-number" label={copy.number} value={draft.number} onChange={(number) => update({ number })} ltr />
           <TextField id="q-date" label={copy.date} type="date" value={draft.date} onChange={(date) => update({ date })} ltr />
           <TextField id="q-valid" label={copy.validUntil} type="date" value={draft.validUntil} onChange={(validUntil) => update({ validUntil })} ltr />
-        </div>
+        </FieldRow>
       </Section>
       <PartyFields
         idPrefix="q-seller"
@@ -88,12 +86,14 @@ export function QuotationTool({ lang }: { lang: MarketingLang }) {
         onChange={(patch) => update({ buyer: { ...draft.buyer, ...patch } })}
       />
       <LinesEditor idPrefix="q" copy={copy} lines={draft.lines} onChange={(lines) => update({ lines })} />
-      <TextField id="q-terms" label={copy.terms} hint={copy.termsHint} value={draft.terms} onChange={(terms) => update({ terms })} multiline />
+      <div className="px-4 py-3">
+        <TextField id="q-terms" label={copy.terms} hint={copy.termsHint} value={draft.terms} onChange={(terms) => update({ terms })} multiline />
+      </div>
     </>
   )
 
   const convert = (
-    <Button asChild variant="outline" size="sm">
+    <Button asChild variant="outline">
       <Link
         to="/tools/fatora"
         search={search}
@@ -123,14 +123,11 @@ export function QuotationTool({ lang }: { lang: MarketingLang }) {
       }
       alertRef={dl.alertRef}
       form={form}
-      summary={
-        <>
-          <TotalsList lang={lang} totals={totals} />
-          <p className="text-xs text-muted-foreground">{copy.convertHint}</p>
-        </>
-      }
+      outputLang={draft.outputLang}
+      onOutputLangChange={(outputLang) => update({ outputLang })}
+      totals={totals}
       extraActions={convert}
-      notice={<p>{copy.faq[1].answer}</p>}
+      notice={<p>{copy.convertHint}</p>}
       previewHtml={previewHtml}
       totalLabel={common.total}
       totalText={formatSar(totals.total, lang)}

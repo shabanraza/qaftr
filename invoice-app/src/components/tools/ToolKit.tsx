@@ -157,9 +157,9 @@ export function ToolActions({
 /** Form beside a sticky column: the actions stay put and the preview scrolls under them. */
 export function DocumentColumns({ form, side, preview }: { form: ReactNode; side: ReactNode; preview: ReactNode }) {
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)] lg:items-start">
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-start">
       <div className="min-w-0">{form}</div>
-      <div className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-17 lg:max-h-[calc(100dvh-5rem)]">
+      <div className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-18 lg:max-h-[calc(100dvh-5.5rem)]">
         {side}
         <div className="min-w-0 lg:min-h-40 lg:flex-1 lg:overflow-y-auto">{preview}</div>
       </div>
@@ -187,6 +187,25 @@ const COLS = {
 /** A row of fields inside ToolForm. `pairs`: two short fields share a row on phones. */
 export function FieldRow({ cols, pairs = false, children }: { cols: keyof typeof COLS; pairs?: boolean; children: ReactNode }) {
   return <div className={cn('grid items-start gap-3', pairs && 'grid-cols-2', COLS[cols])}>{children}</div>
+}
+
+/** Blocking problems, focused when the user tries to download. */
+export function ToolIssues({ ref, title, messages }: { ref: Ref<HTMLDivElement>; title: string; messages: string[] }) {
+  return (
+    <div
+      ref={ref}
+      role="alert"
+      tabIndex={-1}
+      className="max-h-40 overflow-y-auto rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-[0.8125rem] text-destructive outline-none"
+    >
+      <p className="font-medium">{title}</p>
+      <ul className="mt-1 list-disc ps-5">
+        {messages.map((message, i) => (
+          <li key={`${message}-${i}`}>{message}</li>
+        ))}
+      </ul>
+    </div>
+  )
 }
 
 /** Quiet line under the tool: the one note that matters and where to go next. */

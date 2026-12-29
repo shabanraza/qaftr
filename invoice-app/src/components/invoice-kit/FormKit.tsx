@@ -21,9 +21,11 @@ export function RadioCards<T extends string>({
   value,
   onChange,
   dir,
+  hideLegend = false,
 }: {
   name: string
   legend: string
+  hideLegend?: boolean
   options: ReadonlyArray<readonly [T, string]>
   value: T
   onChange: (value: T) => void
@@ -33,7 +35,7 @@ export function RadioCards<T extends string>({
   const id = useId()
   return (
     <div className="flex min-w-0 flex-col">
-      <span id={`${id}-legend`} className="mb-1.5 text-[0.8125rem] font-medium text-foreground">
+      <span id={`${id}-legend`} className={hideLegend ? 'sr-only' : 'mb-1.5 text-[0.8125rem] font-medium text-foreground'}>
         {legend}
       </span>
       <RadioGroup

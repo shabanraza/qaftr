@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode, RefObject } from 'react'
-import { Link } from '@tanstack/react-router'
-import { ArrowUpRightIcon, DownloadIcon, PlusIcon, Trash2Icon } from 'lucide-react'
+import { DownloadIcon } from 'lucide-react'
 import type { DocumentLineInput, DocumentParty } from '@zatca/shared'
 import { track } from '#/lib/analytics/track'
 import { langDir } from '#/lib/marketing/lang'
@@ -13,12 +12,13 @@ import { createEmptyDocumentLine, loadDocumentDraft, saveDocumentDraft } from '#
 import type { DocumentDrafts, DocumentOutputLang } from '#/lib/documents/draft'
 import { downloadBlob, htmlToPdfBlob } from '#/lib/invoice/pdf-render'
 import { InvoicePreview, RadioCards, Section, TextField } from '#/components/invoice-kit/FormKit'
+import { LineCell, LineRow, LineTable } from '#/components/tools/LineTable'
+import { DocumentColumns, FieldRow, ToolActions, ToolForm, ToolIssues, ToolMore } from '#/components/tools/ToolKit'
 import { MobileInvoiceActionBar } from '#/components/instant-invoice/MobileInvoiceActionBar'
 import { AuthGateDialog } from '#/components/instant-invoice/AuthGateDialog'
 import { useSignedIn } from '#/lib/session-state'
-import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
+import { Input } from '#/components/ui/input'
 import { Spinner } from '#/components/ui/spinner'
 
 export function defaultOutputLang(lang: MarketingLang): DocumentOutputLang {
@@ -102,36 +102,6 @@ export function useDocumentDownload() {
   return { status, setStatus, showIssues, alertRef, download, reset }
 }
 
-export function OutputLangPicker({
-  lang,
-  name,
-  value,
-  onChange,
-}: {
-  lang: MarketingLang
-  name: string
-  value: DocumentOutputLang
-  onChange: (value: DocumentOutputLang) => void
-}) {
-  const c = getDocumentCopy(lang).common
-  return (
-    <Section legend={c.settingsTitle}>
-      <RadioCards<DocumentOutputLang>
-        dir={langDir(lang)}
-        name={name}
-        legend={c.outputLangLabel}
-        options={[
-          ['ar', c.outputAr],
-          ['en', c.outputEn],
-          ['bilingual', c.outputBilingual],
-        ]}
-        value={value}
-        onChange={onChange}
-      />
-    </Section>
-  )
-}
-
 export function PartyFields({
   idPrefix,
   legend,
@@ -153,9 +123,11 @@ export function PartyFields({
 }) {
   return (
     <Section legend={legend}>
-      <TextField id={`${idPrefix}-name`} label={nameLabel} value={value.name} onChange={(name) => onChange({ name })} />
-      <TextField id={`${idPrefix}-address`} label={addressLabel} value={value.address} onChange={(address) => onChange({ address })} multiline />
-      <TextField id={`${idPrefix}-vat`} label={vatLabel} hint={vatHint} value={value.vatNumber} onChange={(vatNumber) => onChange({ vatNumber })} ltr inputMode="numeric" />
+      <FieldRow cols="party">
+        <TextField id={`${idPrefix}-name`} label={nameLabel} value={value.name} onChange={(name) => onChange({ name })} />
+        <TextField id={`${idPrefix}-vat`} label={vatLabel} hint={vatHint} value={value.vatNumber} onChange={(vatNumber) => onChange({ vatNumber })} ltr inputMode="numeric" />
+        <TextField id={`${idPrefix}-address`} label={addressLabel} value={value.address} onChange={(address) => onChange({ address })} multiline />
+      </FieldRow>
     </Section>
   )
 }
@@ -181,72 +153,41 @@ export function LinesEditor({
 }) {
   const update = (index: number, patch: Partial<DocumentLineInput>) =>
     onChange(lines.map((l, i) => (i === index ? { ...l, ...patch } : l)))
+  const cell = 'rtl:text-end tabular-nums'
   return (
-    <Section legend={copy.linesTitle}>
+    <LineTable
+      title={copy.linesTitle}
+      columns={[
+        { label: copy.description, width: 'minmax(0,1fr)' },
+        { label: copy.qty, width: '4.5rem' },
+        { label: copy.unitPrice, width: '8rem' },
+      ]}
+      addLabel={copy.addLine}
+      onAdd={lines.length < 50 ? () => onChange([...lines, createEmptyDocumentLine()]) : undefined}
+    >
       {lines.map((line, index) => {
         const n = index + 1
         const id = `${idPrefix}-line-${index}`
         return (
-          <fieldset key={index} className="relative flex min-w-0 flex-col gap-3 rounded-xl border border-border/80 p-4">
-            <legend className="float-start mb-1 pe-10 text-sm font-medium text-foreground">{copy.lineLabel(n)}</legend>
-            {lines.length > 1 ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="absolute end-2 top-2"
-                aria-label={copy.removeLine(n)}
-                onClick={() => onChange(lines.filter((_, i) => i !== index))}
-              >
-                <Trash2Icon aria-hidden />
-              </Button>
-            ) : null}
-            <TextField id={`${id}-desc`} label={copy.description} value={line.description} onChange={(description) => update(index, { description })} />
-            <div className="grid grid-cols-2 items-end gap-3">
-              <TextField id={`${id}-qty`} label={copy.qty} value={line.qty} onChange={(qty) => update(index, { qty })} ltr inputMode="decimal" />
-              <TextField id={`${id}-price`} label={copy.unitPrice} value={line.unitPrice} onChange={(unitPrice) => update(index, { unitPrice })} ltr inputMode="decimal" />
-            </div>
-          </fieldset>
+          <LineRow
+            key={index}
+            label={copy.lineLabel(n)}
+            removeLabel={copy.removeLine(n)}
+            onRemove={lines.length > 1 ? () => onChange(lines.filter((_, i) => i !== index)) : undefined}
+          >
+            <LineCell id={`${id}-desc`} label={copy.description} wide>
+              <Input id={`${id}-desc`} value={line.description} maxLength={200} autoComplete="off" onChange={(e) => update(index, { description: e.target.value })} />
+            </LineCell>
+            <LineCell id={`${id}-qty`} label={copy.qty}>
+              <Input id={`${id}-qty`} dir="ltr" inputMode="decimal" className={cell} value={line.qty} maxLength={200} autoComplete="off" onChange={(e) => update(index, { qty: e.target.value })} />
+            </LineCell>
+            <LineCell id={`${id}-price`} label={copy.unitPrice}>
+              <Input id={`${id}-price`} dir="ltr" inputMode="decimal" className={cell} value={line.unitPrice} maxLength={200} autoComplete="off" onChange={(e) => update(index, { unitPrice: e.target.value })} />
+            </LineCell>
+          </LineRow>
         )
       })}
-      {lines.length < 50 ? (
-        <Button type="button" variant="outline" className="w-fit" onClick={() => onChange([...lines, createEmptyDocumentLine()])}>
-          <PlusIcon data-icon="inline-start" aria-hidden />
-          {copy.addLine}
-        </Button>
-      ) : null}
-    </Section>
-  )
-}
-
-export function TotalsList({
-  lang,
-  totals,
-}: {
-  lang: MarketingLang
-  totals: { subtotal: string; vatAmount: string; total: string }
-}) {
-  const c = getDocumentCopy(lang).common
-  return (
-    <dl className="flex flex-col gap-2 text-sm">
-      <div className="flex flex-wrap justify-between gap-x-4">
-        <dt className="text-muted-foreground">{c.subtotal}</dt>
-        <dd className="tabular-nums" data-testid="doc-subtotal">{formatSar(totals.subtotal, lang)}</dd>
-      </div>
-      <div className="flex flex-wrap justify-between gap-x-4">
-        <dt className="text-muted-foreground">{c.vat}</dt>
-        <dd className="tabular-nums text-primary" data-testid="doc-vat">{formatSar(totals.vatAmount, lang)}</dd>
-      </div>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 border-t border-border pt-2">
-        <dt className="font-medium text-foreground">{c.total}</dt>
-        <dd
-          className="break-all font-[family-name:var(--font-qaftr-display)] text-2xl font-bold tabular-nums text-[var(--qaftr-gold-ink)]"
-          data-testid="doc-total"
-        >
-          {formatSar(totals.total, lang)}
-        </dd>
-      </div>
-    </dl>
+    </LineTable>
   )
 }
 
@@ -281,8 +222,13 @@ type ShellProps = {
   issues: string[] | null
   alertRef: RefObject<HTMLDivElement | null>
   form: ReactNode
-  summary: ReactNode
-  /** Short notice under the preview (e.g. "not a tax invoice"). */
+  outputLang: DocumentOutputLang
+  onOutputLangChange: (value: DocumentOutputLang) => void
+  /** Breakdown next to the total; leave out when the document has no VAT. */
+  totals?: { subtotal: string; vatAmount: string }
+  /** Total in words, for vouchers and certificates. */
+  amountWords?: { label: string; ar: string; en: string } | { empty: string }
+  /** Short notice under the tool (e.g. "not a tax invoice"). */
   notice: ReactNode
   extraActions?: ReactNode
   previewHtml: string
@@ -299,7 +245,10 @@ export function DocumentShell({
   issues,
   alertRef,
   form,
-  summary,
+  outputLang,
+  onOutputLangChange,
+  totals,
+  amountWords,
   notice,
   extraActions,
   previewHtml,
@@ -314,8 +263,7 @@ export function DocumentShell({
   const [signupOpen, setSignupOpen] = useState(false)
   const signedIn = useSignedIn()
   const sectionRef = useRef<HTMLElement>(null)
-  const summaryRef = useRef<HTMLDivElement>(null)
-  const search = lang === 'en' ? { lang: 'en' as const } : {}
+  const summaryRef = useRef<HTMLElement>(null)
   const afterResult = status === 'done'
 
   // The save box pitches a free account, so a signed-in user does not see it.
@@ -323,19 +271,18 @@ export function DocumentShell({
     <div
       data-testid="doc-save"
       data-placement={afterResult ? 'after-result' : 'bottom'}
-      className={
-        afterResult
-          ? 'rounded-xl bg-primary p-4 text-sm text-primary-foreground shadow-sm'
-          : 'rounded-xl border border-dashed border-[var(--qaftr-gold)]/60 p-4 text-sm'
-      }
+      className={`flex shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-md border px-4 py-3 text-[0.8125rem] ${
+        afterResult ? 'border-primary/30 bg-accent' : 'border-border bg-card'
+      }`}
     >
-      <p className={afterResult ? 'font-semibold' : 'font-semibold text-foreground'}>{c.saveTitle}</p>
-      <p className={afterResult ? 'mt-1 text-primary-foreground/85' : 'mt-1 text-muted-foreground'}>{c.saveBody}</p>
+      <div className="min-w-0 flex-1 basis-64">
+        <p className="font-semibold text-foreground">{c.saveTitle}</p>
+        <p className="text-muted-foreground">{c.saveBody}</p>
+      </div>
       <Button
         type="button"
-        variant={afterResult ? 'secondary' : 'outline'}
+        variant={afterResult ? 'default' : 'outline'}
         size="sm"
-        className={afterResult ? 'mt-3 text-primary' : 'mt-3'}
         onClick={() => {
           if (afterResult) track('cta_click', { cta: 'sign_up_after_download', cta_location: 'document_result' })
           setSignupOpen(true)
@@ -347,81 +294,90 @@ export function DocumentShell({
   )
 
   return (
-    <section ref={sectionRef} className="mx-auto max-w-6xl px-5 pb-28 md:px-8 lg:pb-12">
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
-        <Card className="min-w-0 overflow-hidden border-border/80 py-0 shadow-sm">
-          <CardHeader className="gap-2 border-b border-border/60 bg-muted/20 px-5 py-5">
-            <Badge variant="outline" className="w-fit">{c.badge}</Badge>
-            <CardTitle className="font-[family-name:var(--font-qaftr-display)] text-xl">
-              <h2>{page.formTitle}</h2>
-            </CardTitle>
-            <p className="text-xs text-muted-foreground">{c.draftNote}</p>
-          </CardHeader>
-          <CardContent className="qaftr-form-sections flex flex-col gap-7 px-5 py-6">{form}</CardContent>
-        </Card>
-
-        <div className="flex min-w-0 flex-col gap-6 lg:sticky lg:top-18">
-          <Card ref={summaryRef} className="min-w-0 border-border/80 py-0 shadow-sm">
-            <CardHeader className="px-5 pt-5">
-              <CardTitle className="font-[family-name:var(--font-qaftr-display)] text-xl">
-                <h2>{c.summaryTitle}</h2>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4 px-5 pb-5" aria-live="polite">
-              {summary}
-              {issues && issues.length ? (
-                <div
-                  ref={alertRef}
-                  role="alert"
-                  tabIndex={-1}
-                  className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive outline-none"
-                >
-                  <p className="font-medium">{c.issuesTitle}</p>
-                  <ul className="mt-1 list-disc ps-5">
-                    {issues.map((message, i) => (
-                      <li key={`${message}-${i}`}>{message}</li>
-                    ))}
-                  </ul>
+    <section ref={sectionRef} className="qaftr-wrap pb-24 lg:pb-6">
+      <DocumentColumns
+        form={
+          <>
+            <h2 className="sr-only">{page.formTitle}</h2>
+            <ToolForm>{form}</ToolForm>
+          </>
+        }
+        side={
+          <>
+            <ToolActions
+              ref={summaryRef}
+              title={c.summaryTitle}
+              total={{ label: totalLabel, value: totalText, testId: 'doc-total' }}
+              rows={
+                totals
+                  ? [
+                      { label: c.subtotal, value: formatSar(totals.subtotal, lang), testId: 'doc-subtotal' },
+                      { label: c.vat, value: formatSar(totals.vatAmount, lang), testId: 'doc-vat' },
+                    ]
+                  : []
+              }
+              actions={
+                <>
+                  <Button type="button" onClick={onDownload} disabled={status === 'generating'}>
+                    {status === 'generating' ? <Spinner aria-hidden /> : <DownloadIcon data-icon="inline-start" aria-hidden />}
+                    {status === 'generating' ? c.generating : c.download}
+                  </Button>
+                  {extraActions}
+                  <Button type="button" variant="ghost" onClick={onClear}>
+                    {c.clearForm}
+                  </Button>
+                </>
+              }
+            >
+              {amountWords ? (
+                <div data-testid="doc-amount-words" className="text-[0.8125rem]">
+                  {'empty' in amountWords ? (
+                    <p className="text-muted-foreground">{amountWords.empty}</p>
+                  ) : (
+                    <>
+                      <p className="text-xs text-muted-foreground">{amountWords.label}</p>
+                      <p lang="ar" dir="rtl" className="font-medium text-foreground">{amountWords.ar}</p>
+                      <p lang="en" dir="ltr" className="font-medium text-foreground">{amountWords.en}</p>
+                    </>
+                  )}
                 </div>
               ) : null}
-              <Button type="button" size="lg" className="w-full" onClick={onDownload} disabled={status === 'generating'}>
-                {status === 'generating' ? <Spinner aria-hidden /> : <DownloadIcon data-icon="inline-start" aria-hidden />}
-                {status === 'generating' ? c.generating : c.download}
-              </Button>
-              <p role="status" className="min-h-0 text-sm empty:hidden">
+              {issues && issues.length ? <ToolIssues ref={alertRef} title={c.issuesTitle} messages={issues} /> : null}
+              <p role="status" className="min-h-0 text-[0.8125rem] empty:hidden">
                 {status === 'done' ? c.downloaded : status === 'failed' ? c.pdfFailed : ''}
               </p>
-              <div className="flex flex-wrap gap-2">
-                {extraActions}
-                <Button type="button" variant="ghost" size="sm" onClick={onClear}>
-                  {c.clearForm}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-
-          {afterResult ? saveOffer : null}
-
-          <InvoicePreview html={previewHtml} title={c.previewFrameTitle} heading={c.previewTitle} />
-
-          <div className="rounded-xl border border-border/80 bg-muted/20 p-4 text-sm">
-            <div className="text-muted-foreground">{notice}</div>
-            <p className="mt-3 font-semibold text-foreground">{c.relatedTitle}</p>
-            <ul className="mt-2 flex flex-col gap-1.5">
-              {RELATED[kind].map((r) => (
-                <li key={r.to}>
-                  <Link to={r.to as never} search={search as never} className="inline-flex items-center gap-1 font-medium">
-                    {lang === 'ar' ? r.ar : r.en}
-                    <ArrowUpRightIcon className="size-4 rtl:-scale-x-100" aria-hidden />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {afterResult ? null : saveOffer}
-        </div>
-      </div>
+            </ToolActions>
+            {afterResult ? saveOffer : null}
+            <RadioCards<DocumentOutputLang>
+              dir={langDir(lang)}
+              name={`${kind}-output`}
+              legend={c.outputLangLabel}
+              hideLegend
+              options={[
+                ['ar', c.outputAr],
+                ['en', c.outputEn],
+                ['bilingual', c.outputBilingual],
+              ]}
+              value={outputLang}
+              onChange={onOutputLangChange}
+            />
+          </>
+        }
+        preview={<InvoicePreview html={previewHtml} title={c.previewFrameTitle} heading={c.previewTitle} />}
+      />
+      <ToolMore
+        lang={lang}
+        note={
+          <>
+            {notice}
+            <p>{c.draftNote}</p>
+          </>
+        }
+        linksTitle={c.relatedTitle}
+        links={RELATED[kind].map((r) => ({ to: r.to, label: lang === 'ar' ? r.ar : r.en }))}
+      >
+        {afterResult ? null : saveOffer}
+      </ToolMore>
       <MobileInvoiceActionBar
         lang={lang}
         label={c.actionsBarLabel}

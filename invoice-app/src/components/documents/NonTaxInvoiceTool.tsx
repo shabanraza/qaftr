@@ -1,6 +1,5 @@
 import { useDeferredValue, useMemo } from 'react'
 import { Link } from '@tanstack/react-router'
-import { InfoIcon } from 'lucide-react'
 import { computeNonTaxDocumentTotals, validateNonTaxInvoice } from '@zatca/shared'
 import { track } from '#/lib/analytics/track'
 import type { MarketingLang } from '#/lib/marketing/lang'
@@ -10,10 +9,10 @@ import { buildNonTaxInvoiceHtml } from '#/lib/documents/document-html'
 import { createEmptyNonTaxInvoiceDraft } from '#/lib/documents/draft'
 import type { NonTaxInvoiceDraft } from '#/lib/documents/draft'
 import { Section, TextField } from '#/components/invoice-kit/FormKit'
+import { FieldRow, toolLink } from '#/components/tools/ToolKit'
 import {
   DocumentShell,
   LinesEditor,
-  OutputLangPicker,
   defaultOutputLang,
   formatSar,
   safeFilePart,
@@ -61,69 +60,71 @@ export function NonTaxInvoiceTool({ lang }: { lang: MarketingLang }) {
 
   const form = (
     <>
-      <div className="flex gap-3 rounded-xl border border-[var(--qaftr-gold)]/50 bg-[var(--qaftr-gold)]/5 p-4 text-sm">
-        <InfoIcon className="mt-0.5 size-4 shrink-0 text-[var(--qaftr-gold)]" aria-hidden />
-        <p className="text-foreground">
-          {copy.registeredWarning}{' '}
-          <Link
-            to="/tools/fatora"
-            search={search}
-            className="font-medium underline underline-offset-4"
-            onClick={() => track('cta_click', { cta: 'non_tax_to_tax_invoice', cta_location: 'document_form' })}
-          >
-            {copy.registeredCta}
-          </Link>
-        </p>
-      </div>
-      <OutputLangPicker lang={lang} name="nt-output" value={draft.outputLang} onChange={(outputLang) => update({ outputLang })} />
-      <Section legend={copy.formTitle}>
-        <div className="grid gap-4 sm:grid-cols-2">
+      <p className="px-4 py-2.5 text-[0.8125rem] text-muted-foreground">
+        {copy.registeredWarning}{' '}
+        <Link
+          to="/tools/fatora"
+          search={search}
+          className={toolLink}
+          onClick={() => track('cta_click', { cta: 'non_tax_to_tax_invoice', cta_location: 'document_form' })}
+        >
+          {copy.registeredCta}
+        </Link>
+      </p>
+      <Section legend={copy.formTitle} hideLegend>
+        <FieldRow cols={2} pairs>
           <TextField id="nt-number" label={copy.number} value={draft.number} onChange={(number) => update({ number })} ltr />
           <TextField id="nt-date" label={copy.date} type="date" value={draft.date} onChange={(date) => update({ date })} ltr />
-        </div>
+        </FieldRow>
       </Section>
       <Section legend={copy.sellerTitle}>
-        <TextField
-          id="nt-seller-name"
-          label={copy.sellerName}
-          value={draft.seller.name}
-          onChange={(name) => update({ seller: { ...draft.seller, name } })}
-        />
-        <TextField
-          id="nt-seller-address"
-          label={copy.address}
-          value={draft.seller.address}
-          onChange={(address) => update({ seller: { ...draft.seller, address } })}
-          multiline
-        />
-        <TextField
-          id="nt-seller-cr"
-          label={copy.crNumber}
-          hint={copy.crHint}
-          value={draft.seller.crNumber}
-          onChange={(crNumber) => update({ seller: { ...draft.seller, crNumber } })}
-          ltr
-          inputMode="numeric"
-        />
+        <FieldRow cols="party">
+          <TextField
+            id="nt-seller-name"
+            label={copy.sellerName}
+            value={draft.seller.name}
+            onChange={(name) => update({ seller: { ...draft.seller, name } })}
+          />
+          <TextField
+            id="nt-seller-address"
+            label={copy.address}
+            value={draft.seller.address}
+            onChange={(address) => update({ seller: { ...draft.seller, address } })}
+            multiline
+          />
+          <TextField
+            id="nt-seller-cr"
+            label={copy.crNumber}
+            hint={copy.crHint}
+            value={draft.seller.crNumber}
+            onChange={(crNumber) => update({ seller: { ...draft.seller, crNumber } })}
+            ltr
+            inputMode="numeric"
+          />
+        </FieldRow>
       </Section>
       <Section legend={copy.buyerTitle}>
-        <TextField
-          id="nt-buyer-name"
-          label={copy.buyerName}
-          hint={copy.buyerHint}
-          value={draft.buyer.name}
-          onChange={(name) => update({ buyer: { ...draft.buyer, name } })}
-        />
-        <TextField
-          id="nt-buyer-address"
-          label={copy.address}
-          value={draft.buyer.address}
-          onChange={(address) => update({ buyer: { ...draft.buyer, address } })}
-          multiline
-        />
+        <FieldRow cols={2}>
+          <TextField
+            id="nt-buyer-name"
+            label={copy.buyerName}
+            hint={copy.buyerHint}
+            value={draft.buyer.name}
+            onChange={(name) => update({ buyer: { ...draft.buyer, name } })}
+          />
+          <TextField
+            id="nt-buyer-address"
+            label={copy.address}
+            value={draft.buyer.address}
+            onChange={(address) => update({ buyer: { ...draft.buyer, address } })}
+            multiline
+          />
+        </FieldRow>
       </Section>
       <LinesEditor idPrefix="nt" copy={copy} lines={draft.lines} onChange={(lines) => update({ lines })} />
-      <TextField id="nt-notes" label={copy.notes} hint={copy.notesHint} value={draft.notes} onChange={(notes) => update({ notes })} multiline />
+      <div className="px-4 py-3">
+        <TextField id="nt-notes" label={copy.notes} hint={copy.notesHint} value={draft.notes} onChange={(notes) => update({ notes })} multiline />
+      </div>
     </>
   )
 
@@ -141,23 +142,9 @@ export function NonTaxInvoiceTool({ lang }: { lang: MarketingLang }) {
       }
       alertRef={dl.alertRef}
       form={form}
-      summary={
-        <>
-          <dl className="flex flex-col gap-2 text-sm">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-              <dt className="font-medium text-foreground">{copy.totalLabel}</dt>
-              <dd
-                className="break-all font-[family-name:var(--font-qaftr-display)] text-2xl font-bold tabular-nums text-[var(--qaftr-gold-ink)]"
-                data-testid="doc-total"
-              >
-                {formatSar(totals.total, lang)}
-              </dd>
-            </div>
-          </dl>
-          <p className="text-xs text-muted-foreground">{copy.notRegisteredNote}</p>
-        </>
-      }
-      notice={<p>{copy.faq[2].answer}</p>}
+      outputLang={draft.outputLang}
+      onOutputLangChange={(outputLang) => update({ outputLang })}
+      notice={<p>{copy.notRegisteredNote}</p>}
       previewHtml={previewHtml}
       totalLabel={copy.totalLabel}
       totalText={formatSar(totals.total, lang)}

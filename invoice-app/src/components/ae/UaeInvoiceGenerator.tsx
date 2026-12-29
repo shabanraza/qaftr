@@ -1,14 +1,6 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from '@tanstack/react-router'
 import { track } from '#/lib/analytics/track'
-import {
-  ArrowUpRightIcon,
-  DownloadIcon,
-  FilePlusIcon,
-  InfoIcon,
-  PlusIcon,
-  Trash2Icon,
-} from 'lucide-react'
+import { DownloadIcon, FilePlusIcon } from 'lucide-react'
 import {
   buildUaeInvoiceTotals,
   getUaeInvoiceWarnings,
@@ -23,7 +15,7 @@ import type {
 } from '@zatca/shared'
 import { langDir } from '#/lib/marketing/lang'
 import type { MarketingLang } from '#/lib/marketing/lang'
-import { formatAed, langSearch, todayInUae } from '#/lib/ae/format'
+import { formatAed, todayInUae } from '#/lib/ae/format'
 import { getAeInvoiceCopy } from '#/lib/ae/invoice-copy'
 import type { AeInvoiceCopy } from '#/lib/ae/invoice-copy'
 import {
@@ -37,15 +29,14 @@ import type { UaeInvoiceDraft, UaeInvoiceDraftLine } from '#/lib/ae/invoice-draf
 import { buildUaeInvoiceHtml } from '#/lib/ae/invoice-html'
 import { downloadBlob, htmlToPdfBlob } from '#/lib/invoice/pdf-render'
 import { MobileInvoiceActionBar } from '#/components/instant-invoice/MobileInvoiceActionBar'
-import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
 import { Checkbox } from '#/components/ui/checkbox'
-import { Field, FieldLabel } from '#/components/ui/field'
+import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
 import { NativeSelect, NativeSelectOption } from '#/components/ui/native-select'
-import { Separator } from '#/components/ui/separator'
 import { Spinner } from '#/components/ui/spinner'
+import { LineCell, LineRow, LineTable } from '#/components/tools/LineTable'
+import { DocumentColumns, FieldRow, ToolActions, ToolForm, ToolIssues, ToolMore } from '#/components/tools/ToolKit'
 import { InvoicePreview, RadioCards, Section, TextField } from '#/components/invoice-kit/FormKit'
 
 type UaeInvoiceGeneratorProps = { lang: MarketingLang }
@@ -65,7 +56,6 @@ function safeFilePart(value: string) {
 
 export function UaeInvoiceGenerator({ lang }: UaeInvoiceGeneratorProps) {
   const copy = getAeInvoiceCopy(lang)
-  const search = langSearch(lang)
   // SSR and the first client render use the same empty draft (no date, no
   // storage) so hydration matches; the saved draft is applied after mount.
   const [draft, setDraft] = useState<UaeInvoiceDraft>(() =>
@@ -76,7 +66,7 @@ export function UaeInvoiceGenerator({ lang }: UaeInvoiceGeneratorProps) {
   const [status, setStatus] = useState<'idle' | 'generating' | 'done' | 'failed'>('idle')
   const alertRef = useRef<HTMLDivElement>(null)
   const sectionRef = useRef<HTMLElement>(null)
-  const summaryRef = useRef<HTMLDivElement>(null)
+  const summaryRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
     const saved = loadUaeDraft()
@@ -151,242 +141,200 @@ export function UaeInvoiceGenerator({ lang }: UaeInvoiceGeneratorProps) {
   }
 
   const full = draft.type === 'full'
+  const recipientTrn = draft.recipient.vatRegistered || draft.recipient.trn !== ''
+
+  const form = (
+    <ToolForm>
+      <Section legend={copy.settingsTitle} hideLegend>
+        <RadioCards<UaeInvoiceType>
+          dir={langDir(lang)}
+          name="ae-invoice-type"
+          legend={copy.typeLabel}
+          hideLegend
+          options={[
+            ['full', copy.typeFull],
+            ['simplified', copy.typeSimplified],
+          ]}
+          value={draft.type}
+          onChange={(type) => update({ type })}
+        />
+        {!full ? <p className="text-xs text-muted-foreground">{copy.simplifiedRule}</p> : null}
+        <FieldRow cols={3}>
+          <TextField id="ae-inv-number" label={copy.invoiceNumber} hint={copy.invoiceNumberHint} value={draft.invoiceNumber} onChange={(invoiceNumber) => update({ invoiceNumber })} ltr />
+          <TextField id="ae-inv-issue-date" label={copy.issueDate} type="date" value={draft.issueDate} onChange={(issueDate) => update({ issueDate })} ltr />
+          <TextField id="ae-inv-supply-date" label={copy.supplyDate} hint={supplyDateAfterIssue ? copy.supplyDateAfterIssue : undefined} type="date" value={draft.supplyDate} onChange={(supplyDate) => update({ supplyDate })} ltr />
+        </FieldRow>
+      </Section>
+
+      <Section legend={copy.supplierTitle}>
+        <FieldRow cols="party">
+          <TextField id="ae-inv-supplier-name" label={copy.name} value={draft.supplier.name} onChange={(name) => updateSupplier({ name })} />
+          <TextField id="ae-inv-supplier-trn" label={copy.trn} hint={copy.trnHint} value={draft.supplier.trn} onChange={(trn) => updateSupplier({ trn })} ltr inputMode="numeric" />
+          <TextField id="ae-inv-supplier-address" label={copy.address} value={draft.supplier.address} onChange={(address) => updateSupplier({ address })} multiline />
+        </FieldRow>
+      </Section>
+
+      <Section legend={copy.recipientTitle} hint={full ? undefined : copy.recipientOptional}>
+        <FieldRow cols={recipientTrn ? 'party' : 2}>
+          <TextField id="ae-inv-recipient-name" label={copy.name} value={draft.recipient.name} onChange={(name) => updateRecipient({ name })} />
+          {recipientTrn ? (
+            <TextField id="ae-inv-recipient-trn" label={copy.trn} hint={copy.trnHint} value={draft.recipient.trn} onChange={(trn) => updateRecipient({ trn })} ltr inputMode="numeric" />
+          ) : null}
+          <TextField id="ae-inv-recipient-address" label={copy.address} value={draft.recipient.address} onChange={(address) => updateRecipient({ address })} multiline />
+        </FieldRow>
+        <div className="flex items-center gap-2">
+          <Checkbox
+            id="ae-inv-recipient-registered"
+            className="border-muted-foreground data-[state=checked]:border-primary"
+            checked={draft.recipient.vatRegistered}
+            onCheckedChange={(checked) => updateRecipient({ vatRegistered: checked === true })}
+          />
+          <Label htmlFor="ae-inv-recipient-registered" className="cursor-pointer font-normal leading-normal">
+            {copy.recipientRegistered}
+          </Label>
+        </div>
+      </Section>
+
+      <LineTable
+        title={copy.linesTitle}
+        columns={[
+          { label: copy.description, width: 'minmax(0,1fr)' },
+          { label: copy.qty, width: '3.25rem' },
+          { label: copy.unitPrice, width: '5.5rem' },
+          { label: copy.discount, width: '4.5rem' },
+          { label: copy.vatCategory, width: '7rem' },
+        ]}
+        addLabel={copy.addLine}
+        onAdd={draft.lines.length < 50 ? () => setDraft((d) => ({ ...d, lines: [...d.lines, createEmptyLine()] })) : undefined}
+      >
+        {draft.lines.map((line, index) => {
+          const n = index + 1
+          const id = `ae-inv-line-${index}`
+          return (
+            <LineRow
+              key={index}
+              label={copy.lineLabel(n)}
+              removeLabel={copy.removeLine(n)}
+              onRemove={
+                draft.lines.length > 1
+                  ? () => setDraft((d) => ({ ...d, lines: d.lines.filter((_, i) => i !== index) }))
+                  : undefined
+              }
+            >
+              <LineCell id={`${id}-desc`} label={copy.description} wide>
+                <Input id={`${id}-desc`} value={line.description} maxLength={200} autoComplete="off" onChange={(e) => updateLine(index, { description: e.target.value })} />
+              </LineCell>
+              <LineCell id={`${id}-qty`} label={copy.qty}>
+                <Input id={`${id}-qty`} dir="ltr" inputMode="decimal" className="tabular-nums rtl:text-end" value={line.qty} maxLength={200} autoComplete="off" onChange={(e) => updateLine(index, { qty: e.target.value })} />
+              </LineCell>
+              <LineCell id={`${id}-price`} label={copy.unitPrice}>
+                <Input id={`${id}-price`} dir="ltr" inputMode="decimal" className="tabular-nums rtl:text-end" value={line.unitPrice} maxLength={200} autoComplete="off" onChange={(e) => updateLine(index, { unitPrice: e.target.value })} />
+              </LineCell>
+              <LineCell id={`${id}-discount`} label={copy.discount}>
+                <Input id={`${id}-discount`} dir="ltr" inputMode="decimal" className="tabular-nums rtl:text-end" value={line.discount} maxLength={200} autoComplete="off" onChange={(e) => updateLine(index, { discount: e.target.value })} />
+              </LineCell>
+              <LineCell id={`${id}-cat`} label={copy.vatCategory}>
+                <NativeSelect
+                  id={`${id}-cat`}
+                  value={line.vatCategory}
+                  onChange={(e) => updateLine(index, { vatCategory: e.target.value as UaeVatCategory })}
+                >
+                  {(['standard', 'zero', 'exempt'] as const).map((c) => (
+                    <NativeSelectOption key={c} value={c}>
+                      {copy.categories[c]}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              </LineCell>
+            </LineRow>
+          )
+        })}
+      </LineTable>
+
+      <div className="px-4 py-3">
+        <TextField id="ae-inv-notes" label={copy.notes} value={draft.notes} onChange={(notes) => update({ notes })} multiline />
+      </div>
+    </ToolForm>
+  )
 
   return (
-    <section ref={sectionRef} className="mx-auto max-w-6xl px-5 pb-28 md:px-8 lg:pb-12">
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
-        <Card className="min-w-0 overflow-hidden border-border/80 py-0 shadow-sm">
-          <CardHeader className="gap-2 border-b border-border/60 bg-muted/20 px-5 py-5">
-            <Badge variant="outline" className="w-fit">
-              {copy.badge}
-            </Badge>
-            <CardTitle className="font-[family-name:var(--font-qaftr-display)] text-xl">
-              <h2>{copy.formTitle}</h2>
-            </CardTitle>
-            <p className="text-xs text-muted-foreground">{copy.draftNote}</p>
-          </CardHeader>
-          <CardContent className="qaftr-form-sections flex flex-col gap-7 px-5 py-6">
-            <Section legend={copy.settingsTitle}>
-              <RadioCards<UaeInvoiceType>
-                dir={langDir(lang)}
-                name="ae-invoice-type"
-                legend={copy.typeLabel}
-                options={[
-                  ['full', copy.typeFull],
-                  ['simplified', copy.typeSimplified],
-                ]}
-                value={draft.type}
-                onChange={(type) => update({ type })}
-              />
-              {!full ? (
-                <p className="flex gap-2 rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground">
-                  <InfoIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
-                  <span>{copy.simplifiedRule}</span>
-                </p>
-              ) : null}
-              <RadioCards<UaeInvoiceOutputLang>
-                dir={langDir(lang)}
-                name="ae-invoice-output"
-                legend={copy.outputLangLabel}
-                options={[
-                  ['ar', copy.outputAr],
-                  ['en', copy.outputEn],
-                  ['bilingual', copy.outputBilingual],
-                ]}
-                value={draft.outputLang}
-                onChange={(outputLang) => update({ outputLang })}
-              />
-            </Section>
-
-            <Section legend={copy.supplierTitle}>
-              <TextField id="ae-inv-supplier-name" label={copy.name} value={draft.supplier.name} onChange={(name) => updateSupplier({ name })} />
-              <TextField id="ae-inv-supplier-address" label={copy.address} value={draft.supplier.address} onChange={(address) => updateSupplier({ address })} multiline />
-              <TextField id="ae-inv-supplier-trn" label={copy.trn} hint={copy.trnHint} value={draft.supplier.trn} onChange={(trn) => updateSupplier({ trn })} ltr inputMode="numeric" />
-            </Section>
-
-            <Section legend={copy.recipientTitle} hint={full ? undefined : copy.recipientOptional}>
-              <TextField id="ae-inv-recipient-name" label={copy.name} value={draft.recipient.name} onChange={(name) => updateRecipient({ name })} />
-              <TextField id="ae-inv-recipient-address" label={copy.address} value={draft.recipient.address} onChange={(address) => updateRecipient({ address })} multiline />
-              <div className="flex items-center gap-3">
-                <Checkbox
-                  id="ae-inv-recipient-registered"
-                  className="size-5 border-muted-foreground data-[state=checked]:border-primary"
-                  checked={draft.recipient.vatRegistered}
-                  onCheckedChange={(checked) => updateRecipient({ vatRegistered: checked === true })}
-                />
-                <Label htmlFor="ae-inv-recipient-registered" className="cursor-pointer font-normal leading-normal">
-                  {copy.recipientRegistered}
-                </Label>
-              </div>
-              {draft.recipient.vatRegistered || draft.recipient.trn ? (
-                <TextField id="ae-inv-recipient-trn" label={copy.trn} hint={copy.trnHint} value={draft.recipient.trn} onChange={(trn) => updateRecipient({ trn })} ltr inputMode="numeric" />
-              ) : null}
-            </Section>
-
-            <Section legend={copy.detailsTitle}>
-              <div className="grid gap-4 sm:grid-cols-3">
-                <TextField id="ae-inv-number" label={copy.invoiceNumber} hint={copy.invoiceNumberHint} value={draft.invoiceNumber} onChange={(invoiceNumber) => update({ invoiceNumber })} ltr />
-                <TextField id="ae-inv-issue-date" label={copy.issueDate} type="date" value={draft.issueDate} onChange={(issueDate) => update({ issueDate })} ltr />
-                <TextField id="ae-inv-supply-date" label={copy.supplyDate} hint={supplyDateAfterIssue ? copy.supplyDateAfterIssue : undefined} type="date" value={draft.supplyDate} onChange={(supplyDate) => update({ supplyDate })} ltr />
-              </div>
-            </Section>
-
-            <Section legend={copy.linesTitle}>
-              {draft.lines.map((line, index) => {
-                const n = index + 1
-                const id = `ae-inv-line-${index}`
-                return (
-                  <fieldset key={index} className="relative flex min-w-0 flex-col gap-3 rounded-xl border border-border/80 p-4">
-                    <legend className="float-start mb-1 pe-10 text-sm font-medium text-foreground">
-                      {copy.lineLabel(n)}
-                    </legend>
-                    {draft.lines.length > 1 ? (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="absolute end-2 top-2"
-                        aria-label={copy.removeLine(n)}
-                        onClick={() =>
-                          setDraft((d) => ({ ...d, lines: d.lines.filter((_, i) => i !== index) }))
-                        }
-                      >
-                        <Trash2Icon aria-hidden />
-                      </Button>
-                    ) : null}
-                    <TextField id={`${id}-desc`} label={copy.description} value={line.description} onChange={(description) => updateLine(index, { description })} />
-                    <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-3">
-                      <TextField id={`${id}-qty`} label={copy.qty} value={line.qty} onChange={(qty) => updateLine(index, { qty })} ltr inputMode="decimal" />
-                      <TextField id={`${id}-price`} label={copy.unitPrice} value={line.unitPrice} onChange={(unitPrice) => updateLine(index, { unitPrice })} ltr inputMode="decimal" />
-                      <TextField id={`${id}-discount`} label={copy.discount} value={line.discount} onChange={(discount) => updateLine(index, { discount })} ltr inputMode="decimal" />
-                    </div>
-                    <Field className="min-w-0 gap-1.5">
-                      <FieldLabel htmlFor={`${id}-cat`}>{copy.vatCategory}</FieldLabel>
-                      <NativeSelect
-                        id={`${id}-cat`}
-                        value={line.vatCategory}
-                        onChange={(e) => updateLine(index, { vatCategory: e.target.value as UaeVatCategory })}
-                      >
-                        {(['standard', 'zero', 'exempt'] as const).map((c) => (
-                          <NativeSelectOption key={c} value={c}>
-                            {copy.categories[c]}
-                          </NativeSelectOption>
-                        ))}
-                      </NativeSelect>
-                    </Field>
-                  </fieldset>
-                )
-              })}
-              {draft.lines.length < 50 ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="w-fit"
-                  onClick={() => setDraft((d) => ({ ...d, lines: [...d.lines, createEmptyLine()] }))}
-                >
-                  <PlusIcon data-icon="inline-start" aria-hidden />
-                  {copy.addLine}
-                </Button>
-              ) : null}
-            </Section>
-
-            <TextField id="ae-inv-notes" label={copy.notes} value={draft.notes} onChange={(notes) => update({ notes })} multiline />
-          </CardContent>
-        </Card>
-
-        <div className="flex min-w-0 flex-col gap-6 lg:sticky lg:top-18">
-          <Card ref={summaryRef} className="min-w-0 border-border/80 py-0 shadow-sm">
-            <CardHeader className="px-5 pt-5">
-              <CardTitle className="font-[family-name:var(--font-qaftr-display)] text-xl">
-                <h2>{copy.summaryTitle}</h2>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4 px-5 pb-5" aria-live="polite">
-              <dl className="flex flex-col gap-2 text-sm">
-                <div className="flex flex-wrap justify-between gap-x-4">
-                  <dt className="text-muted-foreground">{copy.totalExclVat}</dt>
-                  <dd dir="ltr" className="tabular-nums" data-testid="ae-inv-total-excl">
-                    {formatAed(totals.totalExclVat, lang)}
-                  </dd>
-                </div>
-                <div className="flex flex-wrap justify-between gap-x-4">
-                  <dt className="text-muted-foreground">{copy.totalVat}</dt>
-                  <dd dir="ltr" className="tabular-nums text-primary" data-testid="ae-inv-total-vat">
-                    {formatAed(totals.totalVat, lang)}
-                  </dd>
-                </div>
-                <Separator />
-                <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-                  <dt className="font-medium text-foreground">{copy.totalPayable}</dt>
-                  <dd
-                    dir="ltr"
-                    className="break-all font-[family-name:var(--font-qaftr-display)] text-2xl font-bold tabular-nums text-[var(--qaftr-gold-ink)]"
-                    data-testid="ae-inv-total-payable"
-                  >
-                    {formatAed(totals.totalPayable, lang)}
-                  </dd>
-                </div>
-              </dl>
-
+    <section ref={sectionRef} className="qaftr-wrap pb-24 lg:pb-6">
+      <DocumentColumns
+        form={
+          <>
+            <h2 className="sr-only">{copy.formTitle}</h2>
+            {form}
+          </>
+        }
+        side={
+          <>
+            <ToolActions
+              ref={summaryRef}
+              title={copy.summaryTitle}
+              total={{ label: copy.totalPayable, value: formatAed(totals.totalPayable, lang), testId: 'ae-inv-total-payable', ltr: true }}
+              rows={[
+                { label: copy.totalExclVat, value: formatAed(totals.totalExclVat, lang), testId: 'ae-inv-total-excl', ltr: true },
+                { label: copy.totalVat, value: formatAed(totals.totalVat, lang), testId: 'ae-inv-total-vat', ltr: true },
+              ]}
+              actions={
+                <>
+                  <Button type="button" onClick={handleDownload} disabled={status === 'generating'}>
+                    {status === 'generating' ? <Spinner aria-hidden /> : <DownloadIcon data-icon="inline-start" aria-hidden />}
+                    {status === 'generating' ? copy.generating : copy.download}
+                  </Button>
+                  <Button type="button" variant="outline" onClick={startNextInvoice}>
+                    <FilePlusIcon data-icon="inline-start" aria-hidden />
+                    {copy.nextInvoice}
+                  </Button>
+                  <Button type="button" variant="ghost" onClick={clearForm}>
+                    {copy.clearForm}
+                  </Button>
+                </>
+              }
+            >
               {showIssues && !validation.valid ? (
-                <div
+                <ToolIssues
                   ref={alertRef}
-                  role="alert"
-                  tabIndex={-1}
-                  className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive outline-none"
-                >
-                  <p className="font-medium">{copy.issuesTitle}</p>
-                  <ul className="mt-1 list-disc ps-5">
-                    {validation.issues.map((issue, i) => (
-                      <li key={`${issue.code}-${issue.line ?? ''}-${i}`}>{issueMessage(copy, issue)}</li>
-                    ))}
-                  </ul>
-                </div>
+                  title={copy.issuesTitle}
+                  messages={validation.issues.map((issue) => issueMessage(copy, issue))}
+                />
               ) : null}
-
-              <Button type="button" size="lg" className="w-full" onClick={handleDownload} disabled={status === 'generating'}>
-                {status === 'generating' ? <Spinner aria-hidden /> : <DownloadIcon data-icon="inline-start" aria-hidden />}
-                {status === 'generating' ? copy.generating : copy.download}
-              </Button>
-              <p role="status" className="min-h-0 text-sm empty:hidden">
+              <p role="status" className="min-h-0 text-[0.8125rem] empty:hidden">
                 {status === 'done' ? copy.downloaded : status === 'failed' ? copy.pdfFailed : ''}
               </p>
-              <div className="flex flex-wrap gap-2">
-                <Button type="button" variant="outline" size="sm" onClick={startNextInvoice}>
-                  <FilePlusIcon data-icon="inline-start" aria-hidden />
-                  {copy.nextInvoice}
-                </Button>
-                <Button type="button" variant="ghost" size="sm" onClick={clearForm}>
-                  {copy.clearForm}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-
-
-          <InvoicePreview html={previewHtml} title={copy.previewFrameTitle} heading={copy.previewTitle} />
-
-          <div className="rounded-xl border border-border/80 bg-muted/20 p-4 text-sm">
-            <p className="font-semibold text-foreground">{copy.notEInvoiceTitle}</p>
-            <p className="mt-1 text-muted-foreground">{copy.notEInvoice}</p>
-            <ul className="mt-3 flex flex-col gap-1.5">
-              <li>
-                <Link to="/ae/tools/e-invoicing-readiness" search={search} className="inline-flex items-center gap-1 font-medium">
-                  {copy.readinessLink}
-                  <ArrowUpRightIcon className="size-4 rtl:-scale-x-100" aria-hidden />
-                </Link>
-              </li>
-              <li>
-                <Link to="/ae/guides/uae-e-invoicing-2027" search={search} className="inline-flex items-center gap-1 font-medium">
-                  {copy.guideLink}
-                  <ArrowUpRightIcon className="size-4 rtl:-scale-x-100" aria-hidden />
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-        </div>
-      </div>
+            </ToolActions>
+            <RadioCards<UaeInvoiceOutputLang>
+              dir={langDir(lang)}
+              name="ae-invoice-output"
+              legend={copy.outputLangLabel}
+              hideLegend
+              options={[
+                ['ar', copy.outputAr],
+                ['en', copy.outputEn],
+                ['bilingual', copy.outputBilingual],
+              ]}
+              value={draft.outputLang}
+              onChange={(outputLang) => update({ outputLang })}
+            />
+          </>
+        }
+        preview={<InvoicePreview html={previewHtml} title={copy.previewFrameTitle} heading={copy.previewTitle} />}
+      />
+      <ToolMore
+        lang={lang}
+        note={
+          <>
+            <p>
+              <span className="font-medium text-foreground">{copy.notEInvoiceTitle}.</span> {copy.notEInvoice}
+            </p>
+            <p>{copy.draftNote}</p>
+          </>
+        }
+        links={[
+          { to: '/ae/tools/e-invoicing-readiness', label: copy.readinessLink },
+          { to: '/ae/guides/uae-e-invoicing-2027', label: copy.guideLink },
+        ]}
+      />
       <MobileInvoiceActionBar
         lang={lang}
         label={copy.actionsBarLabel}

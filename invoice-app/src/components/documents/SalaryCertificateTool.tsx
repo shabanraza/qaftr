@@ -13,9 +13,9 @@ import { buildSalaryCertificateHtml } from '#/lib/documents/document-html'
 import { createEmptySalaryCertificateDraft } from '#/lib/documents/draft'
 import type { SalaryCertificateDraft } from '#/lib/documents/draft'
 import { Section, TextField } from '#/components/invoice-kit/FormKit'
+import { FieldRow } from '#/components/tools/ToolKit'
 import {
   DocumentShell,
-  OutputLangPicker,
   defaultOutputLang,
   formatSar,
   safeFilePart,
@@ -60,71 +60,44 @@ export function SalaryCertificateTool({ lang }: { lang: MarketingLang }) {
 
   const form = (
     <>
-      <OutputLangPicker lang={lang} name="sc-output" value={draft.outputLang} onChange={(outputLang) => update({ outputLang })} />
       <Section legend={copy.companyTitle}>
-        <TextField id="sc-company" label={copy.companyName} value={draft.companyName} onChange={(companyName) => update({ companyName })} />
-        <TextField id="sc-address" label={copy.companyAddress} hint={copy.companyAddressHint} value={draft.companyAddress} onChange={(companyAddress) => update({ companyAddress })} />
-        <TextField id="sc-cr" label={copy.crNumber} hint={copy.crHint} value={draft.crNumber} onChange={(crNumber) => update({ crNumber })} ltr inputMode="numeric" />
+        <FieldRow cols={3}>
+          <TextField id="sc-company" label={copy.companyName} value={draft.companyName} onChange={(companyName) => update({ companyName })} />
+          <TextField id="sc-address" label={copy.companyAddress} hint={copy.companyAddressHint} value={draft.companyAddress} onChange={(companyAddress) => update({ companyAddress })} />
+          <TextField id="sc-cr" label={copy.crNumber} hint={copy.crHint} value={draft.crNumber} onChange={(crNumber) => update({ crNumber })} ltr inputMode="numeric" />
+        </FieldRow>
       </Section>
       <Section legend={copy.letterTitle}>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <FieldRow cols={3}>
           <TextField id="sc-reference" label={copy.reference} hint={copy.referenceHint} value={draft.reference} onChange={(reference) => update({ reference })} ltr />
           <TextField id="sc-date" label={copy.date} type="date" value={draft.date} onChange={(date) => update({ date })} ltr />
-        </div>
-        <TextField id="sc-to" label={copy.addressedTo} hint={copy.addressedToHint} value={draft.addressedTo} onChange={(addressedTo) => update({ addressedTo })} />
+          <TextField id="sc-to" label={copy.addressedTo} hint={copy.addressedToHint} value={draft.addressedTo} onChange={(addressedTo) => update({ addressedTo })} />
+        </FieldRow>
       </Section>
       <Section legend={copy.employeeTitle}>
-        <TextField id="sc-employee" label={copy.employeeName} value={draft.employeeName} onChange={(employeeName) => update({ employeeName })} />
-        <div className="grid gap-4 sm:grid-cols-2">
+        <FieldRow cols={3}>
+          <TextField id="sc-employee" label={copy.employeeName} value={draft.employeeName} onChange={(employeeName) => update({ employeeName })} />
           <TextField id="sc-id" label={copy.idNumber} hint={copy.idHint} value={draft.idNumber} onChange={(idNumber) => update({ idNumber })} ltr inputMode="numeric" />
           <TextField id="sc-nationality" label={copy.nationality} value={draft.nationality} onChange={(nationality) => update({ nationality })} />
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
           <TextField id="sc-job" label={copy.jobTitle} value={draft.jobTitle} onChange={(jobTitle) => update({ jobTitle })} />
           <TextField id="sc-joining" label={copy.joiningDate} type="date" value={draft.joiningDate} onChange={(joiningDate) => update({ joiningDate })} ltr />
-        </div>
+        </FieldRow>
       </Section>
       <Section legend={copy.salaryTitle}>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <FieldRow cols={4} pairs>
           <TextField id="sc-basic" label={copy.basicSalary} value={draft.basicSalary} onChange={(basicSalary) => update({ basicSalary })} ltr inputMode="decimal" />
           <TextField id="sc-housing" label={copy.housingAllowance} value={draft.housingAllowance} onChange={(housingAllowance) => update({ housingAllowance })} ltr inputMode="decimal" />
           <TextField id="sc-transport" label={copy.transportAllowance} value={draft.transportAllowance} onChange={(transportAllowance) => update({ transportAllowance })} ltr inputMode="decimal" />
           <TextField id="sc-other" label={copy.otherAllowances} value={draft.otherAllowances} onChange={(otherAllowances) => update({ otherAllowances })} ltr inputMode="decimal" />
-        </div>
+        </FieldRow>
       </Section>
       <Section legend={copy.signatoryTitle} hint={copy.signatoryHint}>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <FieldRow cols={2}>
           <TextField id="sc-signatory" label={copy.signatoryName} value={draft.signatoryName} onChange={(signatoryName) => update({ signatoryName })} />
           <TextField id="sc-signatory-role" label={copy.signatoryRole} value={draft.signatoryRole} onChange={(signatoryRole) => update({ signatoryRole })} />
-        </div>
+        </FieldRow>
       </Section>
     </>
-  )
-
-  const summary = (
-    <div className="flex flex-col gap-3 text-sm">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-        <span className="font-medium text-foreground">{copy.total}</span>
-        <span
-          className="break-all font-[family-name:var(--font-qaftr-display)] text-2xl font-bold tabular-nums text-[var(--qaftr-gold-ink)]"
-          data-testid="doc-total"
-        >
-          {formatSar(totals.total, lang)}
-        </span>
-      </div>
-      <div data-testid="doc-amount-words" className="rounded-lg bg-muted/40 p-3">
-        {arWords && enWords ? (
-          <>
-            <p className="text-xs text-muted-foreground">{copy.amountInWords}</p>
-            <p lang="ar" dir="rtl" className="font-semibold text-foreground">{arWords}</p>
-            <p className="mt-2 text-xs text-muted-foreground">{copy.amountInWordsEn}</p>
-            <p lang="en" dir="ltr" className="font-semibold text-foreground">{enWords}</p>
-          </>
-        ) : (
-          <p className="text-muted-foreground">{copy.amountWordsEmpty}</p>
-        )}
-      </div>
-    </div>
   )
 
   return (
@@ -135,7 +108,11 @@ export function SalaryCertificateTool({ lang }: { lang: MarketingLang }) {
       issues={dl.showIssues && !validation.valid ? validation.issues.map((i) => copy.issues[i.code]) : null}
       alertRef={dl.alertRef}
       form={form}
-      summary={summary}
+      outputLang={draft.outputLang}
+      onOutputLangChange={(outputLang) => update({ outputLang })}
+      amountWords={
+        arWords && enWords ? { label: copy.amountInWords, ar: arWords, en: enWords } : { empty: copy.amountWordsEmpty }
+      }
       notice={<p>{copy.notice}</p>}
       previewHtml={previewHtml}
       totalLabel={copy.total}
