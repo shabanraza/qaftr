@@ -12,6 +12,8 @@ import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from '#/components/ui/em
 import { Skeleton } from '#/components/ui/skeleton'
 import { cn } from '#/lib/utils'
 import { documentBadge } from '#/lib/workspace/money-totals'
+import { countLabel } from '#/lib/workspace/count-label'
+import { Plus } from 'lucide-react'
 import { marketingSearchSchema, resolveLang } from '#/lib/marketing/lang'
 import { buildMarketingHead } from '#/lib/marketing/seo'
 
@@ -62,7 +64,7 @@ function WorkspaceInvoicesPage() {
   const copy =
     lang === 'ar'
       ? {
-          title: 'الفواتير',
+          new: 'فاتورة جديدة',
           invoice: 'الفاتورة',
           date: 'التاريخ',
           amount: 'المبلغ',
@@ -74,7 +76,7 @@ function WorkspaceInvoicesPage() {
           walkIn: 'بيع مباشر',
         }
       : {
-          title: 'Invoices',
+          new: 'New invoice',
           invoice: 'Invoice',
           date: 'Date',
           amount: 'Amount',
@@ -90,7 +92,15 @@ function WorkspaceInvoicesPage() {
     <WorkspaceShell
       lang={lang}
       active="invoices"
-      title={copy.title}
+      title={countLabel('invoices', invoices?.length, lang)}
+      actions={
+        <Button asChild size="sm" className="qaftr-btn-primary">
+          <Link to="/workspace/new-invoice" search={search}>
+            <Plus className="size-3.5" />
+            {copy.new}
+          </Link>
+        </Button>
+      }
     >
       {isLoading ? (
         <div className="p-5">

@@ -16,7 +16,6 @@ import {
   type EditorClient,
   type EditorLine,
 } from '#/lib/workspace/invoice-editor'
-import { formatDocDate } from '#/lib/workspace/document-display'
 import { clearEditorDraft, loadEditorDraft, saveEditorDraft } from '#/lib/workspace/editor-draft'
 import type { MarketingLang } from '#/lib/marketing/lang'
 import { Alert, AlertDescription } from '#/components/ui/alert'
@@ -282,11 +281,6 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
             <Link to="/workspace/business" search={search} className="ms-2 text-xs !text-primary !underline underline-offset-2">
               {copy.editSeller}
             </Link>
-          </span>
-          <span className="text-muted-foreground" data-testid="invoice-meta">
-            <bdi className="font-medium text-foreground">{`INV-${String(nextSeq).padStart(3, '0')}`}</bdi>
-            {' · '}
-            {formatDocDate(issueDate, lang)}
           </span>
         </div>
       )}

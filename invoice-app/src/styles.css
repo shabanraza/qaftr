@@ -611,6 +611,13 @@ body:has(.qaftr-workspace) .qaftr-marketing {
     height: 2rem;
     padding-block: 0.25rem;
   }
+
+  /* Compact buttons. Icon-only and link buttons keep their own size. */
+  body:has(.qaftr-workspace) [data-slot='button']:is([data-size='default'], [data-size='sm'], [data-size='lg']):not([data-variant='link']) {
+    height: 1.75rem;
+    padding: 0 0.625rem;
+    font-size: 0.8125rem;
+  }
 }
 
 .qaftr-marketing a:not([data-slot='button']) {

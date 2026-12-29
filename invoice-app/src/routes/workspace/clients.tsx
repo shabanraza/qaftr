@@ -4,6 +4,7 @@ import { useRef, useState } from 'react'
 import { PencilIcon } from 'lucide-react'
 import { useTRPC } from '#/integrations/trpc/react'
 import { WorkspaceShell } from '#/components/workspace/WorkspaceShell'
+import { countLabel } from '#/lib/workspace/count-label'
 import { marketingSearchSchema, resolveLang } from '#/lib/marketing/lang'
 import { buildMarketingHead } from '#/lib/marketing/seo'
 import { Button } from '#/components/ui/button'
@@ -41,14 +42,12 @@ export const Route = createFileRoute('/workspace/clients')({
 
 const COPY = {
   ar: {
-    title: 'العملاء',
     status: 'فواتير الشركات',
     edit: 'تعديل',
     saved: 'تم حفظ العميل.',
     empty: 'لا يوجد عملاء محفوظون بعد.',
   },
   en: {
-    title: 'Customers',
     status: 'B2B invoices',
     edit: 'Edit',
     saved: 'Customer saved.',
@@ -123,7 +122,7 @@ function WorkspaceClientsPage() {
     <WorkspaceShell
       lang={lang}
       active="clients"
-      title={copy.title}
+      title={countLabel('customers', clients?.length, lang)}
     >
       <form
         id="client-form"

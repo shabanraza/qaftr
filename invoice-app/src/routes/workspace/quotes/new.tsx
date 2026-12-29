@@ -12,6 +12,9 @@ import { FormSection } from '#/components/workspace/FormSection'
 import { Field, FieldLabel, FieldGroup } from '#/components/ui/field'
 import { Alert, AlertDescription } from '#/components/ui/alert'
 import { Plus, Trash2 } from 'lucide-react'
+import { countLabel } from '#/lib/workspace/count-label'
+import { formatDocDate } from '#/lib/workspace/document-display'
+import { nextDocumentSeq } from '#/lib/workspace/invoice-editor'
 import { marketingSearchSchema, resolveLang } from '#/lib/marketing/lang'
 import { buildMarketingHead } from '#/lib/marketing/seo'
 import { formatMoney } from '#/lib/instant-invoice/copy'
@@ -60,6 +63,7 @@ function WorkspaceNewQuotePage() {
   // Load backend data
   const { data: business } = useQuery(trpc.business.get.queryOptions())
   const { data: clients = [] } = useQuery(trpc.clients.list.queryOptions())
+  const { data: quotes } = useQuery(trpc.quotes.list.queryOptions())
 
   // Local Form state
   const [selectedClientId, setSelectedClientId] = useState<string>('manual')
@@ -199,7 +203,6 @@ function WorkspaceNewQuotePage() {
 
   const copy = isArabic
     ? {
-        title: 'عرض سعر جديد',
         clientTitle: 'بيانات العميل',
         selectClient: 'اختر عميلاً سابقاً',
         manualClient: 'كتابة بيانات العميل يدوياً',
@@ -223,7 +226,6 @@ function WorkspaceNewQuotePage() {
         },
       }
     : {
-        title: 'New Quote',
         clientTitle: 'Customer Details',
         selectClient: 'Select saved customer',
         manualClient: 'Manual entry',
@@ -247,11 +249,16 @@ function WorkspaceNewQuotePage() {
         },
       }
 
+  // The page detail: the number and date this quote will get.
+  const title = quotes
+    ? `QTE-${String(nextDocumentSeq(quotes)).padStart(3, '0')} · ${formatDocDate(new Date(), lang)}`
+    : countLabel('quotes', undefined, lang)
+
   return (
     <WorkspaceShell
       lang={lang}
       active="quotes"
-      title={copy.title}
+      title={title}
     >
       <form onSubmit={handleSave} className="flex max-w-4xl flex-col px-5 py-6">
         {errorMsg ? (

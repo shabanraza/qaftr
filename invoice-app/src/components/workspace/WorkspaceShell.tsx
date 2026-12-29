@@ -45,8 +45,8 @@ export function WorkspaceLayout({ lang, children }: { lang: MarketingLang; child
   const { data: firmClients } = useQuery(trpc.seat.clients.queryOptions())
   const nav = getWorkspaceNav(lang, { firm: Boolean(firmClients?.length) })
   const copy = isArabic
-    ? { brand: 'قافتر', signOut: 'خروج', home: 'قافتر — الرئيسية', menu: 'القائمة', toggle: 'إظهار القائمة أو إخفاؤها' }
-    : { brand: 'Qaftr', signOut: 'Sign out', home: 'Qaftr — Home', menu: 'Menu', toggle: 'Show or hide the menu' }
+    ? { brand: 'قافتر', signOut: 'خروج', home: 'قافتر — الرئيسية', menu: 'القائمة' }
+    : { brand: 'Qaftr', signOut: 'Sign out', home: 'Qaftr — Home', menu: 'Menu' }
 
   useEffect(() => {
     setHasMounted(true)
@@ -85,15 +85,11 @@ export function WorkspaceLayout({ lang, children }: { lang: MarketingLang; child
         className="qaftr-marketing font-[family-name:var(--font-qaftr-body)]"
       >
         <aside className="flex min-h-0 flex-1 flex-col">
-          <SidebarHeader>
-            <div className="flex items-center justify-between gap-1 group-data-[collapsible=icon]:flex-col">
-              <Brand lang={lang} label={copy.home} name={copy.brand} />
-              <SidebarTrigger className="size-8 text-muted-foreground lg:size-7" aria-label={copy.toggle} title={copy.toggle} />
-            </div>
-            <NewMenu lang={lang} className="w-full group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:[&>span]:sr-only" />
+          <SidebarHeader className="h-12 shrink-0 justify-center border-b border-sidebar-border group-data-[collapsible=icon]:items-center">
+            <Brand lang={lang} label={copy.home} name={copy.brand} />
           </SidebarHeader>
           <SidebarContent>
-            <SidebarGroup className="pt-0">
+            <SidebarGroup>
               <nav aria-label={copy.menu}>
                 <SidebarMenu className="gap-0.5">
                   {nav.map((item) => {
@@ -138,13 +134,6 @@ export function WorkspaceLayout({ lang, children }: { lang: MarketingLang; child
         </aside>
       </Sidebar>
 
-      {/* Phones have no room for a sidebar: one slim row opens it as a drawer. */}
-      <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-3 md:hidden">
-        <SidebarTrigger className="size-10" aria-label={copy.toggle} />
-        <Brand lang={lang} label={copy.home} name={copy.brand} />
-        <NewMenu lang={lang} className="ms-auto" />
-      </div>
-
       <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-card">{children}</main>
     </SidebarProvider>
   )
@@ -174,7 +163,8 @@ function CloseDrawerOnNavigate({ pathname }: { pathname: string }) {
   return null
 }
 
-function NewMenu({ lang, className }: { lang: MarketingLang; className?: string }) {
+/** New invoice, quote or customer, from the home page header. */
+export function NewMenu({ lang, className }: { lang: MarketingLang; className?: string }) {
   const search = lang === 'en' ? { lang: 'en' as const } : {}
   const copy =
     lang === 'ar'
@@ -193,7 +183,7 @@ function NewMenu({ lang, className }: { lang: MarketingLang; className?: string 
       </DropdownMenuPrimitive.Trigger>
       <DropdownMenuPrimitive.Portal>
         <DropdownMenuPrimitive.Content
-          align="start"
+          align="end"
           sideOffset={6}
           className="z-50 min-w-44 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md"
         >
@@ -225,31 +215,24 @@ type WorkspaceShellProps = {
   lang: MarketingLang
   /** Kept for call-site compatibility; the active nav item comes from the URL. */
   active?: string
-  /** The page name; screen readers only, since the menu already shows where you are. */
+  /** What the page holds: a count, a document number, or the page name. */
   title: string
-  /** Show it when it is information, e.g. an invoice number. */
-  showTitle?: boolean
   actions?: React.ReactNode
   children: React.ReactNode
 }
 
 /** A workspace page: no header, only a slim toolbar when it has actions. */
-export function WorkspaceShell({ title, showTitle = false, actions, children }: WorkspaceShellProps) {
-  const heading = <h1 className={showTitle ? 'text-base font-semibold text-foreground' : 'sr-only'}>{title}</h1>
+export function WorkspaceShell({ lang, title, actions, children }: WorkspaceShellProps) {
+  const toggle = lang === 'ar' ? 'إظهار القائمة أو إخفاؤها' : 'Show or hide the menu'
   return (
-    <>
-      {actions ? (
-        <div
-          data-slot="page-toolbar"
-          className="flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border px-5 py-2"
-        >
-          {heading}
-          <div className="ms-auto flex flex-wrap items-center gap-2">{actions}</div>
-        </div>
-      ) : (
-        heading
-      )}
-      {children}
-    </>
+    <div className="flex h-full min-h-0 flex-col">
+      {/* Same height as the logo row, so the page starts level with the first menu item. */}
+      <header className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-2 gap-y-2 border-b border-border px-3 py-2 md:py-0">
+        <SidebarTrigger className="size-9 text-muted-foreground md:size-7" aria-label={toggle} title={toggle} />
+        <h1 className="min-w-0 truncate text-sm font-semibold text-foreground">{title}</h1>
+        {actions ? <div className="ms-auto flex flex-wrap items-center gap-2">{actions}</div> : null}
+      </header>
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">{children}</div>
+    </div>
   )
 }

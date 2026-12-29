@@ -70,7 +70,7 @@ function WorkspaceBusinessPage() {
     <WorkspaceShell
       lang={lang}
       active="business"
-      title={lang === 'ar' ? 'ملف المنشأة' : 'Business profile'}
+      title={lang === 'ar' ? 'الإعدادات' : 'Settings'}
     >
       <div className="flex flex-col gap-0 px-5 py-6">
         {isLoading ? (

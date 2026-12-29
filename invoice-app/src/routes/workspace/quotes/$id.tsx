@@ -155,7 +155,6 @@ function WorkspaceQuoteDetailPage() {
       lang={lang}
       active="quotes"
       title={copy.title}
-      showTitle
       actions={
         <div className="flex flex-wrap items-center gap-2">
           <Button asChild variant="ghost" size="sm" className="gap-1.5">

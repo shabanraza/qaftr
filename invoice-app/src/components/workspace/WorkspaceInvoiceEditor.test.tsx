@@ -151,10 +151,9 @@ describe('WorkspaceInvoiceEditor', () => {
     expect(screen.getByRole('button', { name: 'Hide preview' }).getAttribute('aria-expanded')).toBe('true')
   })
 
-  it('keeps the due date in view and shows the number the invoice will get', () => {
+  it('keeps the due date in view', () => {
     setup()
     expect(screen.getByLabelText('Due date').closest('details')).toBeNull()
-    expect(screen.getByTestId('invoice-meta').textContent).toContain('INV-004')
   })
 
   it('asks for an item before saving', async () => {

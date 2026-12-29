@@ -14,7 +14,7 @@ import { formatDocDate, isAwaitingPayment, whatsappMessage, whatsappUrl } from '
 import { documentBadge, monthSalesTotal } from '#/lib/workspace/money-totals'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
-import { WorkspaceShell } from '#/components/workspace/WorkspaceShell'
+import { NewMenu, WorkspaceShell } from '#/components/workspace/WorkspaceShell'
 import { cn } from '#/lib/utils'
 import { useMutation } from '@tanstack/react-query'
 import { useTRPC } from '#/integrations/trpc/react'
@@ -94,7 +94,7 @@ export function MoneyDeskDashboard({ lang, invoices, clientCount }: MoneyDeskDas
 
   const copy = isArabic
     ? {
-        overview: 'نظرة عامة',
+        overview: 'الرئيسية',
         followUps: 'المتابعة اليوم',
         recentInvoices: 'آخر الفواتير',
         invoice: 'الفاتورة',
@@ -117,7 +117,7 @@ export function MoneyDeskDashboard({ lang, invoices, clientCount }: MoneyDeskDas
         },
       }
     : {
-        overview: 'Overview',
+        overview: 'Home',
         followUps: 'Follow up today',
         recentInvoices: 'Recent invoices',
         invoice: 'Invoice',
@@ -174,6 +174,7 @@ export function MoneyDeskDashboard({ lang, invoices, clientCount }: MoneyDeskDas
       lang={lang}
       active="overview"
       title={copy.overview}
+      actions={<NewMenu lang={lang} />}
     >
           <section className="grid grid-cols-2 border-b border-border xl:grid-cols-4">
             {metrics.map((metric, index) => (

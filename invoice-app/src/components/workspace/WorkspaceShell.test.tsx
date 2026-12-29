@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
+import { SidebarProvider } from '#/components/ui/sidebar'
 import { WorkspaceLayout, WorkspaceShell } from './WorkspaceShell'
 import { FormSection } from './FormSection'
 
@@ -20,6 +21,13 @@ const setWidth = (width: number) => {
   window.matchMedia = vi.fn().mockReturnValue({ matches: width < 768, addEventListener: vi.fn(), removeEventListener: vi.fn() })
 }
 
+const renderLayout = (lang: 'ar' | 'en') =>
+  render(
+    <WorkspaceLayout lang={lang}>
+      <WorkspaceShell lang={lang} title="Page">body</WorkspaceShell>
+    </WorkspaceLayout>,
+  )
+
 describe('WorkspaceLayout', () => {
   beforeEach(() => {
     document.cookie = 'sidebar_state=; path=/; max-age=0'
@@ -27,51 +35,50 @@ describe('WorkspaceLayout', () => {
   })
 
   it('shrinks to icons and stays that way on the next visit', () => {
-    const first = render(<WorkspaceLayout lang="en">body</WorkspaceLayout>)
-    // The second one is the phone row, hidden by CSS at this width.
-    fireEvent.click(screen.getAllByRole('button', { name: 'Show or hide the menu' })[0]!)
+    const first = renderLayout('en')
+    fireEvent.click(screen.getByRole('button', { name: 'Show or hide the menu' }))
     expect(screen.getByRole('complementary').closest('[data-state]')?.getAttribute('data-state')).toBe('collapsed')
     expect(screen.getByRole('link', { name: 'Invoices' })).toBeTruthy()
     first.unmount()
-    render(<WorkspaceLayout lang="en">body</WorkspaceLayout>)
+    renderLayout('en')
     expect(screen.getByRole('complementary').closest('[data-state]')?.getAttribute('data-state')).toBe('collapsed')
   })
 
   it('sits on the right in Arabic', () => {
-    render(<WorkspaceLayout lang="ar">body</WorkspaceLayout>)
+    renderLayout('ar')
     expect(screen.getByRole('complementary').closest('[data-side]')?.getAttribute('data-side')).toBe('right')
   })
 
   it('opens the menu in a drawer on phones', () => {
     setWidth(375)
-    render(<WorkspaceLayout lang="en">body</WorkspaceLayout>)
+    renderLayout('en')
     expect(screen.queryByRole('link', { name: 'Invoices' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Show or hide the menu' }))
     expect(within(screen.getByRole('dialog', { name: 'Menu' })).getByRole('link', { name: 'Invoices' })).toBeTruthy()
   })
 
-  it('has no top bar: the logo, New, menu and Sign out are in the sidebar, in that order', () => {
-    render(<WorkspaceLayout lang="en">body</WorkspaceLayout>)
+  it('holds the logo on top, the menu, and Sign out at the bottom', () => {
+    renderLayout('en')
     const sidebar = screen.getByRole('complementary')
     const names = [...sidebar.querySelectorAll('a, button')].map((el) => el.getAttribute('aria-label') ?? el.textContent)
-    expect(names[0]).toBe('Qaftr — Home')
-    expect(names[2]).toBe('New')
+    expect(names.slice(0, 2)).toEqual(['Qaftr — Home', 'Home'])
     expect(names.at(-1)).toBe('Sign out')
     expect(within(sidebar).getByRole('navigation', { name: 'Menu' })).toBeTruthy()
   })
 })
 
 describe('WorkspaceShell', () => {
-  it('names the page for screen readers only, without a header bar', () => {
-    const { container } = render(<WorkspaceShell lang="en" title="Customers">body</WorkspaceShell>)
-    expect(screen.getByRole('heading', { name: 'Customers' }).className).toBe('sr-only')
-    expect(container.querySelector('[data-slot="page-toolbar"]')).toBeNull()
-  })
-
-  it('shows a document number next to its actions', () => {
-    render(<WorkspaceShell lang="en" title="INV-005" showTitle actions={<button>PDF</button>}>body</WorkspaceShell>)
-    expect(screen.getByRole('heading', { name: 'INV-005' }).className).not.toContain('sr-only')
-    expect(screen.getByRole('button', { name: 'PDF' })).toBeTruthy()
+  it('has one small header with the menu button, the page detail and its action', () => {
+    setWidth(1280)
+    render(
+      <SidebarProvider>
+        <WorkspaceShell lang="en" title="3 invoices" actions={<button>New invoice</button>}>body</WorkspaceShell>
+      </SidebarProvider>,
+    )
+    const header = within(screen.getByRole('banner'))
+    expect(header.getByRole('button', { name: 'Show or hide the menu' })).toBeTruthy()
+    expect(header.getByRole('heading', { name: '3 invoices' }).className).not.toContain('sr-only')
+    expect(header.getByRole('button', { name: 'New invoice' })).toBeTruthy()
   })
 })
 

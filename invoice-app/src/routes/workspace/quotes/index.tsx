@@ -10,6 +10,8 @@ import { Button } from '#/components/ui/button'
 import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from '#/components/ui/empty'
 import { Skeleton } from '#/components/ui/skeleton'
 import { cn } from '#/lib/utils'
+import { countLabel } from '#/lib/workspace/count-label'
+import { Plus } from 'lucide-react'
 import { marketingSearchSchema, resolveLang } from '#/lib/marketing/lang'
 import { buildMarketingHead } from '#/lib/marketing/seo'
 
@@ -87,7 +89,7 @@ function WorkspaceQuotesPage() {
   const copy =
     lang === 'ar'
       ? {
-          title: 'عروض الأسعار',
+          new: 'عرض سعر جديد',
           quote: 'عرض السعر',
           date: 'التاريخ',
           amount: 'المبلغ',
@@ -99,7 +101,7 @@ function WorkspaceQuotesPage() {
           walkIn: 'بيع مباشر',
         }
       : {
-          title: 'Quotes',
+          new: 'New quote',
           quote: 'Quote',
           date: 'Date',
           amount: 'Amount',
@@ -115,7 +117,15 @@ function WorkspaceQuotesPage() {
     <WorkspaceShell
       lang={lang}
       active="quotes"
-      title={copy.title}
+      title={countLabel('quotes', quotes?.length, lang)}
+      actions={
+        <Button asChild size="sm" className="qaftr-btn-primary">
+          <Link to="/workspace/quotes/new" search={search}>
+            <Plus className="size-3.5" />
+            {copy.new}
+          </Link>
+        </Button>
+      }
     >
       {isLoading ? (
         <div className="p-5">

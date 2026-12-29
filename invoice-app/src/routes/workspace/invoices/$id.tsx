@@ -180,7 +180,6 @@ function WorkspaceInvoiceDetailPage() {
       lang={lang}
       active="invoices"
       title={copy.title}
-      showTitle={Boolean(invoice)}
           actions={
             <>
               <Button asChild size="sm" variant="outline">
