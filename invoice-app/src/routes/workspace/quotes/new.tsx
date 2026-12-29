@@ -1,30 +1,16 @@
-import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { useState, useMemo } from 'react'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { checkBuyerFormat } from '@zatca/shared'
-import { digitChars } from '#/lib/workspace/number-input'
 import { useTRPC } from '#/integrations/trpc/react'
 import { WorkspaceShell } from '#/components/workspace/WorkspaceShell'
-import { Button } from '#/components/ui/button'
-import { Input } from '#/components/ui/input'
-import { Textarea } from '#/components/ui/textarea'
-import { FormSection } from '#/components/workspace/FormSection'
-import { Field, FieldLabel, FieldGroup } from '#/components/ui/field'
-import { Alert, AlertDescription } from '#/components/ui/alert'
-import { Plus, Trash2 } from 'lucide-react'
+import { WorkspaceQuoteForm } from '#/components/workspace/WorkspaceQuoteForm'
+import type { NewQuote } from '#/components/workspace/WorkspaceQuoteForm'
+import { buildClientPayload } from '#/lib/workspace/client-form'
+import type { ClientForm } from '#/lib/workspace/client-form'
 import { countLabel } from '#/lib/workspace/count-label'
 import { formatDocDate } from '#/lib/workspace/document-display'
 import { nextDocumentSeq } from '#/lib/workspace/invoice-editor'
 import { marketingSearchSchema, resolveLang } from '#/lib/marketing/lang'
 import { buildMarketingHead } from '#/lib/marketing/seo'
-import { formatMoney } from '#/lib/instant-invoice/copy'
-
-type QuoteLineItemDraft = {
-  id: string
-  description: string
-  qty: string
-  unitPrice: string
-}
 
 export const Route = createFileRoute('/workspace/quotes/new')({
   validateSearch: marketingSearchSchema,
@@ -54,202 +40,35 @@ export const Route = createFileRoute('/workspace/quotes/new')({
 function WorkspaceNewQuotePage() {
   const { lang: searchLang } = Route.useSearch()
   const lang = resolveLang({ lang: searchLang })
-  const isArabic = lang === 'ar'
   const navigate = useNavigate()
   const trpc = useTRPC()
   const queryClient = useQueryClient()
   const search = lang === 'en' ? { lang: 'en' as const } : {}
 
-  // Load backend data
   const { data: business } = useQuery(trpc.business.get.queryOptions())
   const { data: clients = [] } = useQuery(trpc.clients.list.queryOptions())
   const { data: quotes } = useQuery(trpc.quotes.list.queryOptions())
-
-  // Local Form state
-  const [selectedClientId, setSelectedClientId] = useState<string>('manual')
-  const [manualClientName, setManualClientName] = useState('')
-  const [manualClientVat, setManualClientVat] = useState('')
-  const [validUntil, setValidUntil] = useState('')
-  const [notes, setNotes] = useState('')
-  const [lineItems, setLineItems] = useState<QuoteLineItemDraft[]>([
-    { id: crypto.randomUUID(), description: '', qty: '1', unitPrice: '' },
-  ])
-  const [errorMsg, setErrorMsg] = useState<string | null>(null)
-  const [isSubmitting, setIsSubmitting] = useState(false)
-
-  // Auto-populate manual inputs if client is selected
-  const handleClientChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const id = e.target.value
-    setSelectedClientId(id)
-    if (id !== 'manual') {
-      const selected = clients.find((c) => c.id === id)
-      if (selected) {
-        setManualClientName(selected.name)
-        setManualClientVat(selected.vatNumber || '')
-      }
-    } else {
-      setManualClientName('')
-      setManualClientVat('')
-    }
-  }
-
-  // Add/remove line items
-  const addLineItem = () => {
-    setLineItems((prev) => [
-      ...prev,
-      { id: crypto.randomUUID(), description: '', qty: '1', unitPrice: '' },
-    ])
-  }
-
-  const removeLineItem = (id: string) => {
-    setLineItems((prev) => (prev.length > 1 ? prev.filter((item) => item.id !== id) : prev))
-  }
-
-  const updateLineItem = (id: string, patch: Partial<QuoteLineItemDraft>) => {
-    setLineItems((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, ...patch } : item))
-    )
-  }
-
-  // Calculate totals
-  const totals = useMemo(() => {
-    let subtotal = 0
-    const items = lineItems.map((item, index) => {
-      const q = parseFloat(item.qty) || 0
-      const p = parseFloat(item.unitPrice) || 0
-      const lineTotal = (q * p).toFixed(2)
-      subtotal += q * p
-      return {
-        description: item.description,
-        qty: item.qty,
-        unitPrice: item.unitPrice,
-        lineTotal,
-        sortOrder: index,
-      }
-    })
-    const vatAmount = (subtotal * 0.15).toFixed(2)
-    const total = (subtotal * 1.15).toFixed(2)
-    return {
-      lineItems: items,
-      subtotal: subtotal.toFixed(2),
-      vatAmount,
-      total,
-    }
-  }, [lineItems])
-
   const createQuoteMutation = useMutation(trpc.quotes.create.mutationOptions())
   const createClientMutation = useMutation(trpc.clients.create.mutationOptions())
+  const updateClientMutation = useMutation(trpc.clients.update.mutationOptions())
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!business) {
-      setErrorMsg(isArabic ? 'يرجى إكمال بيانات المنشأة أولاً.' : 'Please complete business profile first.')
-      return
-    }
-
-    if (!manualClientName.trim()) {
-      setErrorMsg(isArabic ? 'اسم العميل مطلوب.' : 'Customer name is required.')
-      return
-    }
-
-    if (selectedClientId === 'manual' && checkBuyerFormat({ vatNumber: manualClientVat }).length) {
-      setErrorMsg(isArabic ? 'الرقم الضريبي: ١٥ رقماً تبدأ وتنتهي بـ ٣.' : 'VAT number: 15 digits, starting and ending with 3.')
-      return
-    }
-
-    const invalidItem = lineItems.find((item) => !item.description.trim() || !item.unitPrice || parseFloat(item.unitPrice) <= 0)
-    if (invalidItem) {
-      setErrorMsg(isArabic ? 'يرجى ملء البنود وتحديد سعر صحيح أكبر من الصفر.' : 'Please fill all line items with a valid price greater than zero.')
-      return
-    }
-
-    setIsSubmitting(true)
-    setErrorMsg(null)
-
-    try {
-      let clientId = selectedClientId === 'manual' ? null : selectedClientId
-
-      // If client is typed manually, create the client in the DB so it is saved for future reuse
-      if (selectedClientId === 'manual') {
-        const newClient = await createClientMutation.mutateAsync({
-          name: manualClientName.trim(),
-          vatNumber: manualClientVat.trim() || undefined,
-        })
-        clientId = newClient.id
-      }
-
-      const quote = await createQuoteMutation.mutateAsync({
-        businessId: business.id,
-        clientId: clientId || undefined,
-        issueDate: new Date().toISOString(),
-        validUntil: validUntil ? new Date(validUntil).toISOString() : undefined,
-        notes: notes.trim() || undefined,
-        currency: 'SAR',
-        subtotal: totals.subtotal,
-        vatAmount: totals.vatAmount,
-        total: totals.total,
-        lineItems: totals.lineItems,
-      })
-
-      void queryClient.invalidateQueries(trpc.quotes.list.queryFilter())
-      // A typed-in customer was saved too; without this the list shows the quote as a walk-in sale.
-      void queryClient.invalidateQueries(trpc.clients.list.queryFilter())
-      void navigate({ to: '/workspace/quotes/$id', params: { id: quote.id }, search })
-    } catch (err) {
-      console.error(err)
-      setErrorMsg(isArabic ? 'حدث خطأ أثناء حفظ عرض السعر.' : 'An error occurred while saving the quote.')
-    } finally {
-      setIsSubmitting(false)
-    }
+  async function handleSaveCustomer(form: ClientForm, id?: string) {
+    const saved = id
+      ? await updateClientMutation.mutateAsync({ id, data: buildClientPayload(form, 'update') })
+      : await createClientMutation.mutateAsync(buildClientPayload(form, 'create'))
+    // Put it in the list at once, so the form can select it without waiting for a refetch.
+    queryClient.setQueryData(trpc.clients.list.queryKey(), (list) => [...(list ?? []).filter((c) => c.id !== saved.id), saved])
+    void queryClient.invalidateQueries(trpc.clients.list.queryFilter())
+    return saved.id
   }
 
-  const copy = isArabic
-    ? {
-        clientTitle: 'بيانات العميل',
-        selectClient: 'اختر عميلاً سابقاً',
-        manualClient: 'كتابة بيانات العميل يدوياً',
-        clientName: 'اسم العميل',
-        clientVat: 'الرقم الضريبي للعميل (اختياري)',
-        itemsTitle: 'البنود والخدمات',
-        itemN: (n: number) => `البند #${n}`,
-        removeItem: 'حذف البند',
-        itemDescription: 'وصف البند أو الخدمة',
-        itemQty: 'الكمية',
-        itemPrice: 'سعر الوحدة',
-        addItem: 'إضافة بند جديد',
-        validUntil: 'صلاحية العرض حتى تاريخ',
-        notes: 'ملاحظات وشروط إضافية',
-        save: 'حفظ عرض السعر',
-        saving: 'جاري الحفظ…',
-        totals: {
-          subtotal: 'الإجمالي قبل الضريبة',
-          vat: 'الضريبة 15٪',
-          total: 'الإجمالي المستحق',
-        },
-      }
-    : {
-        clientTitle: 'Customer Details',
-        selectClient: 'Select saved customer',
-        manualClient: 'Manual entry',
-        clientName: 'Customer name',
-        clientVat: 'Customer VAT number (optional)',
-        itemsTitle: 'Line Items',
-        itemN: (n: number) => `Item #${n}`,
-        removeItem: 'Delete item',
-        itemDescription: 'Item description or service',
-        itemQty: 'Qty',
-        itemPrice: 'Unit price',
-        addItem: 'Add item',
-        validUntil: 'Valid until date',
-        notes: 'Additional notes or terms',
-        save: 'Save Quote',
-        saving: 'Saving…',
-        totals: {
-          subtotal: 'Subtotal (excl. VAT)',
-          vat: 'VAT 15%',
-          total: 'Total amount',
-        },
-      }
+  async function handleCreateQuote(input: NewQuote) {
+    const quote = await createQuoteMutation.mutateAsync(input)
+    void queryClient.invalidateQueries(trpc.quotes.list.queryFilter())
+    // A typed-in customer was saved too; without this the list shows the quote as a walk-in sale.
+    void queryClient.invalidateQueries(trpc.clients.list.queryFilter())
+    void navigate({ to: '/workspace/quotes/$id', params: { id: quote.id }, search })
+  }
 
   // The page detail: the number and date this quote will get.
   const title = quotes
@@ -257,186 +76,15 @@ function WorkspaceNewQuotePage() {
     : countLabel('quotes', undefined, lang)
 
   return (
-    <WorkspaceShell
-      lang={lang}
-      active="quotes"
-      title={title}
-    >
-      <form onSubmit={handleSave} className="flex max-w-4xl flex-col px-5 py-6">
-        {errorMsg ? (
-          <Alert variant="destructive">
-            <AlertDescription>{errorMsg}</AlertDescription>
-          </Alert>
-        ) : null}
-
-        {/* 1. Seller */}
-        <div className="pb-5 text-sm">
-          {business ? (
-            <span className="text-muted-foreground">
-              {isArabic ? 'من' : 'From'}:{' '}
-              <span className="font-medium text-foreground">{isArabic ? business.nameAr : business.nameEn || business.nameAr}</span>{' '}
-              <Link to="/workspace/business" search={search} className="ms-2 text-xs !text-primary !underline underline-offset-2">
-                {isArabic ? 'تعديل' : 'Edit'}
-              </Link>
-            </span>
-          ) : (
-            <p className="text-destructive">
-              {isArabic ? 'لم يتم العثور على منشأة مفعلة. يرجى تهيئة الملف الشخصي.' : 'No active business setup found.'}
-            </p>
-          )}
-        </div>
-
-        {/* 2. Client Selection & Details */}
-        <FormSection label={copy.clientTitle}>
-            {clients.length ? (
-              <Field>
-                <FieldLabel htmlFor="client-select">{copy.selectClient}</FieldLabel>
-                <select
-                  id="client-select"
-                  value={selectedClientId}
-                  onChange={handleClientChange}
-                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <option value="manual">{copy.manualClient}</option>
-                  {clients.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-            ) : null}
-
-            <FieldGroup className="grid gap-4 sm:grid-cols-2">
-              <Field>
-                <FieldLabel htmlFor="client-name">{copy.clientName}</FieldLabel>
-                <Input
-                  id="client-name"
-                  value={manualClientName}
-                  onChange={(e) => setManualClientName(e.target.value)}
-                  disabled={selectedClientId !== 'manual'}
-                  required
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="client-vat">{copy.clientVat}</FieldLabel>
-                <Input
-                  id="client-vat"
-                  value={manualClientVat}
-                  dir="ltr"
-                  inputMode="numeric"
-                  onChange={(e) => setManualClientVat(digitChars(e.target.value))}
-                  disabled={selectedClientId !== 'manual'}
-                />
-              </Field>
-            </FieldGroup>
-        </FormSection>
-
-        {/* 3. Line Items */}
-        <FormSection label={copy.itemsTitle}>
-          <div className="divide-y divide-border border-y border-border">
-            {lineItems.map((item, index) => (
-              <div key={item.id} className="py-3">
-                <div className="flex items-center justify-between mb-3">
-                  <span className="text-xs font-semibold text-muted-foreground">{copy.itemN(index + 1)}</span>
-                  {lineItems.length > 1 && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="xs"
-                      className="text-destructive hover:text-destructive"
-                      onClick={() => removeLineItem(item.id)}
-                    >
-                      <Trash2 className="size-3.5 me-1" />
-                      {copy.removeItem}
-                    </Button>
-                  )}
-                </div>
-                <FieldGroup className="grid gap-3 sm:grid-cols-3">
-                  <div className="sm:col-span-2">
-                    <Input
-                      value={item.description}
-                      onChange={(e) => updateLineItem(item.id, { description: e.target.value })}
-                      aria-label={`${copy.itemDescription} ${index + 1}`}
-                      placeholder={copy.itemDescription}
-                      required
-                    />
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <Input
-                      value={item.qty}
-                      onChange={(e) => updateLineItem(item.id, { qty: e.target.value })}
-                      aria-label={`${copy.itemQty} ${index + 1}`}
-                      placeholder={copy.itemQty}
-                      type="number"
-                      step="any"
-                      min="0.001"
-                      required
-                    />
-                    <Input
-                      value={item.unitPrice}
-                      onChange={(e) => updateLineItem(item.id, { unitPrice: e.target.value })}
-                      aria-label={`${copy.itemPrice} ${index + 1}`}
-                      placeholder={copy.itemPrice}
-                      type="number"
-                      step="0.01"
-                      min="0.01"
-                      required
-                    />
-                  </div>
-                </FieldGroup>
-              </div>
-            ))}
-          </div>
-          <Button type="button" variant="ghost" size="sm" className="self-start" onClick={addLineItem}>
-            <Plus className="size-4 me-1.5" />
-            {copy.addItem}
-          </Button>
-        </FormSection>
-
-        {/* 4. Dates & Notes */}
-        <FormSection label={isArabic ? 'تفاصيل إضافية' : 'More details'}>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field>
-            <FieldLabel htmlFor="valid-until">{copy.validUntil}</FieldLabel>
-            <Input
-              id="valid-until"
-              type="date"
-              value={validUntil}
-              onChange={(e) => setValidUntil(e.target.value)}
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="notes">{copy.notes}</FieldLabel>
-            <Textarea
-              id="notes"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              className="min-h-10 max-h-32"
-            />
-          </Field>
-        </div>
-        </FormSection>
-
-        {/* 5. Totals Overview & Submit */}
-        <div className="flex flex-col gap-3 border-t-2 border-foreground/80 pt-4 sm:ms-auto sm:w-80">
-            <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">{copy.totals.subtotal}</span>
-              <span className="font-semibold tabular-nums">{formatMoney(totals.subtotal, lang)}</span>
-            </div>
-            <div className="flex justify-between text-sm border-b border-border pb-3">
-              <span className="text-muted-foreground">{copy.totals.vat}</span>
-              <span className="font-semibold tabular-nums">{formatMoney(totals.vatAmount, lang)}</span>
-            </div>
-            <div className="flex justify-between text-base font-bold text-primary">
-              <span>{copy.totals.total}</span>
-              <span className="tabular-nums">{formatMoney(totals.total, lang)}</span>
-            </div>
-            <Button type="submit" disabled={isSubmitting || !business} className="qaftr-btn-primary mt-2 w-full">
-              {isSubmitting ? copy.saving : copy.save}
-            </Button>
-        </div>
-      </form>
+    <WorkspaceShell lang={lang} active="quotes" title={title}>
+      <WorkspaceQuoteForm
+        lang={lang}
+        business={business ?? null}
+        clients={clients}
+        onCreateClient={(client) => createClientMutation.mutateAsync(client)}
+        onCreateQuote={handleCreateQuote}
+        onSaveCustomer={handleSaveCustomer}
+      />
     </WorkspaceShell>
   )
 }

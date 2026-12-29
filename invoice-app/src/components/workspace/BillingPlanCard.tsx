@@ -4,12 +4,12 @@ import { track } from '#/lib/analytics/track'
 import { Alert, AlertDescription } from '#/components/ui/alert'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '#/components/ui/card'
 import { Skeleton } from '#/components/ui/skeleton'
 import { getBillingCopy } from '#/lib/billing/copy'
 import { langDir } from '#/lib/marketing/lang'
 import type { MarketingLang } from '#/lib/marketing/lang'
 import { formatSaDate } from '#/lib/sa/format'
+import { STATUS_TONE } from '#/lib/workspace/status-tone'
 
 export type BillingUsage = {
   plan: 'free' | 'pro'
@@ -51,7 +51,12 @@ export function BillingPlanCard({ lang, usage, isLoading, pending, error, justPa
     onUpgradeProp(interval)
   }
   if (isLoading || !usage) {
-    return <Skeleton className="h-64 w-full max-w-2xl" />
+    return (
+      <div aria-busy="true" className="flex max-w-4xl flex-col gap-4">
+        <Skeleton className="h-32" />
+        <Skeleton className="h-48" />
+      </div>
+    )
   }
 
   const isPro = usage.plan === 'pro'
@@ -61,7 +66,7 @@ export function BillingPlanCard({ lang, usage, isLoading, pending, error, justPa
     : null
 
   return (
-    <div dir={langDir(lang)} lang={lang} className="flex max-w-2xl flex-col gap-4">
+    <div dir={langDir(lang)} lang={lang} className="flex max-w-4xl flex-col gap-4">
       {justPaid && !isPro ? (
         <Alert role="status">
           {stillProcessing ? null : <Loader2 className="size-4 animate-spin" aria-hidden />}
@@ -80,19 +85,18 @@ export function BillingPlanCard({ lang, usage, isLoading, pending, error, justPa
         </Alert>
       ) : null}
 
-      <Card className="border-border/60 shadow-none">
-        <CardHeader>
+      <section className="flex flex-col gap-4 rounded-lg border border-border p-5 text-sm">
+        <div>
           <div className="flex items-center justify-between gap-3">
-            <CardTitle className="text-lg">{isPro ? c.proName : c.freeName}</CardTitle>
+            <h2 className="text-base font-semibold">{isPro ? c.proName : c.freeName}</h2>
             {isPro ? (
-              <Badge>
+              <Badge variant="outline" className={STATUS_TONE.good}>
                 <Sparkles className="size-3" aria-hidden /> {c.proName}
               </Badge>
             ) : null}
           </div>
-          <CardDescription>{isPro ? c.proBody : c.freeBody}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4 text-sm">
+          <p className="mt-1 text-muted-foreground">{isPro ? c.proBody : c.freeBody}</p>
+        </div>
           {!isPro && usage.limit !== null ? (
             <div>
               <p className="font-semibold">{c.usage(usage.used, usage.limit)}</p>
@@ -120,24 +124,21 @@ export function BillingPlanCard({ lang, usage, isLoading, pending, error, justPa
           ) : null}
 
           {isPro && !usage.webSubscription ? <p className="text-muted-foreground">{c.storeManaged}</p> : null}
-        </CardContent>
-      </Card>
+      </section>
 
       {!isPro ? (
-        <Card className="border-primary/40 shadow-none">
-          <CardHeader>
-            <CardTitle className="text-lg">{c.upgradeTitle}</CardTitle>
-            <CardDescription>{c.proBody}</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4 text-sm">
-            <>
+        <section className="flex flex-col gap-4 rounded-lg border border-primary/40 p-5 text-sm">
+          <div>
+            <h2 className="text-base font-semibold">{c.upgradeTitle}</h2>
+            <p className="mt-1 text-muted-foreground">{c.proBody}</p>
+          </div>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <Button type="button" size="lg" variant="outline" onClick={() => onUpgrade('monthly')} disabled={busy || !usage.checkoutAvailable}>
+                  <Button type="button" variant="outline" onClick={() => onUpgrade('monthly')} disabled={busy || !usage.checkoutAvailable}>
                     {pending === 'monthly' ? <Loader2 className="animate-spin" aria-hidden /> : null}
                     {c.monthly}
                   </Button>
                   <div className="flex flex-col gap-1">
-                    <Button type="button" size="lg" onClick={() => onUpgrade('yearly')} disabled={busy || !usage.checkoutAvailable}>
+                    <Button type="button" onClick={() => onUpgrade('yearly')} disabled={busy || !usage.checkoutAvailable}>
                       {pending === 'yearly' ? <Loader2 className="animate-spin" aria-hidden /> : null}
                       {c.yearly}
                     </Button>
@@ -150,9 +151,7 @@ export function BillingPlanCard({ lang, usage, isLoading, pending, error, justPa
                 ) : (
                   <p className="text-muted-foreground">{c.unavailable}</p>
                 )}
-              </>
-          </CardContent>
-        </Card>
+        </section>
       ) : null}
     </div>
   )

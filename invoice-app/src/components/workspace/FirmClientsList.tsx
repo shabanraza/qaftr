@@ -1,13 +1,15 @@
 import { Link } from '@tanstack/react-router'
-import { Briefcase, Building2 } from 'lucide-react'
+import { Building2 } from 'lucide-react'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '#/components/ui/card'
 import { Skeleton } from '#/components/ui/skeleton'
 import { getSeatCopy } from '#/lib/accountant/copy'
 import { langDir } from '#/lib/marketing/lang'
 import type { MarketingLang } from '#/lib/marketing/lang'
-import { formatSaDate, toArabicIndic } from '#/lib/sa/format'
+import { formatSaDate } from '#/lib/sa/format'
+import { formatQty } from '#/lib/workspace/document-display'
+import { STATUS_TONE } from '#/lib/workspace/status-tone'
+import { WorkspaceEmpty } from './WorkspaceState'
 
 export type FirmClient = {
   membershipId: string
@@ -32,82 +34,75 @@ type Props = {
 export function FirmClientsList({ lang, isLoading, clients, onLeave }: Props) {
   const c = getSeatCopy(lang).firm
   const search = lang === 'en' ? { lang: 'en' as const } : {}
-  const digits = (n: string | number) => (lang === 'ar' ? toArabicIndic(String(n)) : String(n))
 
   if (isLoading) {
     return (
-      <div className="grid gap-4 p-5 sm:grid-cols-2">
-        <Skeleton className="h-36 w-full" />
-        <Skeleton className="h-36 w-full" />
+      <div aria-busy="true" className="max-w-4xl divide-y divide-border p-5">
+        <Skeleton className="mb-5 h-20" />
+        <Skeleton className="my-5 h-20" />
       </div>
     )
   }
 
   if (clients.length === 0) {
     return (
-      <div dir={langDir(lang)} lang={lang} className="max-w-3xl p-5">
-        <Card className="border-border/60 p-8 text-center shadow-none">
-          <CardHeader className="flex flex-col items-center">
-            <Briefcase className="mb-3 size-10 text-muted-foreground" aria-hidden />
-            <CardTitle className="text-sm font-semibold">{c.emptyTitle}</CardTitle>
-            <CardDescription>{c.emptyBody}</CardDescription>
-          </CardHeader>
-        </Card>
+      <div dir={langDir(lang)} lang={lang}>
+        <WorkspaceEmpty text={c.emptyTitle}>
+          <p className="max-w-md text-sm text-muted-foreground">{c.emptyBody}</p>
+        </WorkspaceEmpty>
       </div>
     )
   }
 
   return (
-    <ul dir={langDir(lang)} lang={lang} className="grid gap-4 p-5 sm:grid-cols-2">
+    <ul dir={langDir(lang)} lang={lang} className="max-w-4xl divide-y divide-border p-5">
       {clients.map((client) => {
         const name = (lang === 'ar' ? client.nameAr : client.nameEn || client.nameAr) || client.nameAr
         return (
-          <li key={client.membershipId}>
-            <Card className="h-full border-border/60 shadow-none">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-base">
-                  <Link
-                    to="/workspace/firm/$businessId"
-                    params={{ businessId: client.businessId }}
-                    search={search}
-                    className="flex items-center gap-2 text-primary no-underline hover:underline"
-                  >
-                    <Building2 className="size-4 shrink-0" aria-hidden />
-                    <span className="truncate">{name}</span>
-                  </Link>
-                </CardTitle>
-                {client.vatNumber ? (
-                  <CardDescription>
-                    {c.vat}: <span dir="ltr" className="tabular-nums">{client.vatNumber}</span>
-                  </CardDescription>
-                ) : null}
-              </CardHeader>
-              <CardContent className="flex flex-col gap-3 text-sm">
-                <dl className="grid grid-cols-2 gap-2">
-                  <div>
-                    <dt className="text-xs text-muted-foreground">{c.invoices}</dt>
-                    <dd className="font-semibold tabular-nums">{digits(client.invoiceCount)}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs text-muted-foreground">{c.lastIssued}</dt>
-                    <dd className="font-semibold">
-                      {client.lastIssued
-                        ? formatSaDate(
-                            typeof client.lastIssued === 'string' ? client.lastIssued.slice(0, 10) : client.lastIssued.toISOString().slice(0, 10),
-                            lang,
-                          )
-                        : c.never}
-                    </dd>
-                  </div>
-                </dl>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Badge variant={client.phase2 === 'none' ? 'outline' : 'secondary'}>{c.phase2[client.phase2]}</Badge>
-                  <Button type="button" size="xs" variant="ghost" onClick={() => onLeave(client.membershipId)}>
-                    {c.stop}
-                  </Button>
+          <li key={client.membershipId} className="flex flex-col gap-3 py-5 text-sm first:pt-0 last:pb-0">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="min-w-0 text-base font-semibold">
+                <Link
+                  to="/workspace/firm/$businessId"
+                  params={{ businessId: client.businessId }}
+                  search={search}
+                  className="flex items-center gap-2 text-primary no-underline hover:underline"
+                >
+                  <Building2 className="size-4 shrink-0" aria-hidden />
+                  <bdi className="truncate">{name}</bdi>
+                </Link>
+              </h2>
+              <Badge variant="outline" className={STATUS_TONE[client.phase2 === 'active' ? 'good' : client.phase2 === 'started' ? 'waiting' : 'neutral']}>
+                {c.phase2[client.phase2]}
+              </Badge>
+            </div>
+            {client.vatNumber ? (
+              <p className="text-muted-foreground">
+                {c.vat}: <span dir="ltr" className="tabular-nums">{client.vatNumber}</span>
+              </p>
+            ) : null}
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <dl className="flex gap-8">
+                <div>
+                  <dt className="text-xs text-muted-foreground">{c.invoices}</dt>
+                  <dd className="font-semibold tabular-nums">{formatQty(client.invoiceCount, lang)}</dd>
                 </div>
-              </CardContent>
-            </Card>
+                <div>
+                  <dt className="text-xs text-muted-foreground">{c.lastIssued}</dt>
+                  <dd className="font-semibold">
+                    {client.lastIssued
+                      ? formatSaDate(
+                          typeof client.lastIssued === 'string' ? client.lastIssued.slice(0, 10) : client.lastIssued.toISOString().slice(0, 10),
+                          lang,
+                        )
+                      : c.never}
+                  </dd>
+                </div>
+              </dl>
+              <Button type="button" size="xs" variant="ghost" onClick={() => onLeave(client.membershipId)}>
+                {c.stop}
+              </Button>
+            </div>
           </li>
         )
       })}

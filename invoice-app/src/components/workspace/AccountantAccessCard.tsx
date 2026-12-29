@@ -3,13 +3,16 @@ import { Check, Copy, MessageCircle, UserRoundPlus, X } from 'lucide-react'
 import { Alert, AlertDescription } from '#/components/ui/alert'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '#/components/ui/card'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
 import { getSeatCopy } from '#/lib/accountant/copy'
 import { langDir } from '#/lib/marketing/lang'
 import type { MarketingLang } from '#/lib/marketing/lang'
 import { formatSaDate } from '#/lib/sa/format'
+import { STATUS_TONE } from '#/lib/workspace/status-tone'
+import { cn } from '#/lib/utils'
+import { FormSection } from './FormSection'
+import { WorkspaceError } from './WorkspaceState'
 
 export type SeatMember = {
   id: string
@@ -32,10 +35,12 @@ type Props = {
   onInvite: (email: string | undefined) => void
   onRevoke: (id: string) => void
   onDismissLink: () => void
+  /** Given when the list could not be loaded. */
+  onRetry?: () => void
 }
 
 /** Business owner: invite an accountant (read-only) and manage who has access. */
-export function AccountantAccessCard({ lang, members, inviteLink, creating, error, onInvite, onRevoke, onDismissLink }: Props) {
+export function AccountantAccessCard({ lang, members, inviteLink, creating, error, onInvite, onRevoke, onDismissLink, onRetry }: Props) {
   const c = getSeatCopy(lang).owner
   const [email, setEmail] = useState('')
   const [copied, setCopied] = useState(false)
@@ -52,15 +57,18 @@ export function AccountantAccessCard({ lang, members, inviteLink, creating, erro
   }
 
   return (
-    <Card dir={langDir(lang)} lang={lang} className="max-w-3xl border-border/60 shadow-none">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <UserRoundPlus className="size-5 text-primary" aria-hidden />
+    <FormSection
+      dir={langDir(lang)}
+      lang={lang}
+      title={
+        <>
+          <UserRoundPlus className="size-4 text-primary" aria-hidden />
           {c.title}
-        </CardTitle>
-        <CardDescription className="leading-relaxed">{c.intro}</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-5">
+        </>
+      }
+      description={c.intro}
+    >
+      <div className="flex flex-col gap-5">
         {error ? (
           <Alert variant="destructive" role="alert">
             <AlertDescription>{c.errors[error] ?? c.errors.DEFAULT}</AlertDescription>
@@ -68,10 +76,10 @@ export function AccountantAccessCard({ lang, members, inviteLink, creating, erro
         ) : null}
 
         {inviteLink ? (
-          <div className="flex flex-col gap-3 rounded-xl border border-[var(--qaftr-gold)]/50 bg-[var(--qaftr-gold)]/10 p-4">
+          <div className={cn('flex flex-col gap-3 rounded-lg border p-4', STATUS_TONE.waiting)}>
             <Label htmlFor="seat-invite-link">{c.linkLabel}</Label>
-            <Input id="seat-invite-link" readOnly value={inviteLink} dir="ltr" onFocus={(e) => e.currentTarget.select()} />
-            <p className="text-xs text-muted-foreground">{c.linkNote}</p>
+            <Input id="seat-invite-link" className="bg-background text-foreground" readOnly value={inviteLink} dir="ltr" onFocus={(e) => e.currentTarget.select()} />
+            <p className="text-xs">{c.linkNote}</p>
             <div className="flex flex-wrap gap-2">
               <Button type="button" size="sm" variant="outline" onClick={copyLink}>
                 {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
@@ -128,12 +136,14 @@ export function AccountantAccessCard({ lang, members, inviteLink, creating, erro
         )}
 
         <div>
-          {members.length === 0 ? (
+          {onRetry ? (
+            <WorkspaceError lang={lang} onRetry={onRetry} />
+          ) : members.length === 0 ? (
             <p className="text-sm text-muted-foreground">{c.empty}</p>
           ) : (
-            <ul aria-label={c.listLabel} className="flex flex-col divide-y divide-border rounded-xl border border-border">
+            <ul aria-label={c.listLabel} className="flex flex-col divide-y divide-border border-y border-border">
               {members.map((m) => (
-                <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-foreground">
                       {m.accountantName ?? m.email ?? '—'}
@@ -148,7 +158,7 @@ export function AccountantAccessCard({ lang, members, inviteLink, creating, erro
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Badge variant={m.state === 'active' ? 'secondary' : 'outline'}>{c.state[m.state] ?? m.state}</Badge>
+                    <Badge variant="outline" className={STATUS_TONE[m.state === 'active' ? 'good' : m.state === 'pending' ? 'waiting' : 'neutral']}>{c.state[m.state] ?? m.state}</Badge>
                     <Button type="button" size="xs" variant="ghost" onClick={() => onRevoke(m.id)}>
                       <X className="size-3.5" aria-hidden />
                       {c.remove}
@@ -159,7 +169,7 @@ export function AccountantAccessCard({ lang, members, inviteLink, creating, erro
             </ul>
           )}
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </FormSection>
   )
 }

@@ -6,6 +6,7 @@ import { Badge } from '#/components/ui/badge'
 import type { MarketingLang } from '#/lib/marketing/lang'
 import { getPartyCopy } from '#/lib/zatca/party-copy'
 import { cn } from '#/lib/utils'
+import { STATUS_TONE } from '#/lib/workspace/status-tone'
 import { PartyFields } from './PartyFields'
 import type { PartyFormKey, PartyValues } from './PartyFields'
 
@@ -94,12 +95,17 @@ export function ClientB2bBadge({
   onFix?: () => void
 }) {
   const { ready, issues } = buyerStandardReadiness(client)
-  if (ready) return <Badge variant="secondary">{TEXT[lang].ready}</Badge>
+  if (ready)
+    return (
+      <Badge variant="outline" className={STATUS_TONE.good}>
+        {TEXT[lang].ready}
+      </Badge>
+    )
   const labels = getPartyCopy(lang).fields
   const missing = [...new Set(issues.map((i) => i.field))].map((f) => labels[f]?.label ?? f).join(lang === 'ar' ? '، ' : ', ')
   const content = (
     <>
-      <Badge variant="outline" className="border-amber-500/50 text-amber-700 dark:text-amber-400">
+      <Badge variant="outline" className={STATUS_TONE.waiting}>
         {TEXT[lang].missing}
       </Badge>
       <span className="mt-1 hidden text-xs text-muted-foreground md:block">{missing}</span>

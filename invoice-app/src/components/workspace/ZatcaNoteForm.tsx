@@ -80,7 +80,7 @@ function Choice({ name, checked, label, sub, onChange }: { name: string; checked
     <label
       className={cn(
         'flex cursor-pointer items-start gap-2 rounded-lg border p-2.5 text-sm',
-        checked ? 'border-primary bg-background' : 'border-border/80',
+        checked ? 'border-primary' : 'border-border/80',
       )}
     >
       <input type="radio" name={name} checked={checked} onChange={onChange} className="mt-1 accent-[var(--primary)]" />
@@ -142,7 +142,7 @@ export function ZatcaNoteForm({
   }
 
   return (
-    <div className="mt-3 space-y-3 rounded-lg bg-muted/60 p-3" data-testid="zatca-note-form">
+    <div className="mt-4 space-y-3 border-t border-border pt-4" data-testid="zatca-note-form">
       <div className="grid gap-2 sm:grid-cols-2">
         <Choice name="note-kind" checked={kind === 'credit-note'} label={t.credit} sub={t.creditSub} onChange={() => chooseKind('credit-note')} />
         <Choice name="note-kind" checked={kind === 'debit-note'} label={t.debit} sub={t.debitSub} onChange={() => chooseKind('debit-note')} />
@@ -158,8 +158,8 @@ export function ZatcaNoteForm({
       {usesLines ? (
         <div className="space-y-2">
           {lines.map((line, i) => (
-            <div key={i} data-testid="note-line" className="grid grid-cols-[1fr_4.5rem_6rem_auto] items-end gap-2">
-              <Field>
+            <div key={i} data-testid="note-line" className="grid grid-cols-[1fr_1fr_auto] items-end gap-2 sm:grid-cols-[1fr_4.5rem_6rem_auto]">
+              <Field className="max-sm:col-span-full">
                 <FieldLabel htmlFor={`note-desc-${i}`} className={cn(i > 0 && 'sr-only')}>
                   {t.description}
                 </FieldLabel>

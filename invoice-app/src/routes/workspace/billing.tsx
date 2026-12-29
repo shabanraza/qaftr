@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { useTRPC } from '#/integrations/trpc/react'
 import { WorkspaceShell } from '#/components/workspace/WorkspaceShell'
 import { BillingPlanCard } from '#/components/workspace/BillingPlanCard'
+import { WorkspaceError } from '#/components/workspace/WorkspaceState'
 import { getBillingCopy } from '#/lib/billing/copy'
 import { marketingSearchSchema, resolveLang } from '#/lib/marketing/lang'
 import { buildMarketingHead } from '#/lib/marketing/seo'
@@ -41,7 +42,7 @@ function WorkspaceBillingPage() {
     return () => clearTimeout(timer)
   }, [justPaid])
 
-  const { data: usage, isLoading } = useQuery({
+  const { data: usage, isLoading, isError, refetch } = useQuery({
     ...trpc.billing.getUsage.queryOptions(),
     // After checkout, Pro turns on when Polar's webhook arrives: poll briefly.
     refetchInterval: (query) => {
@@ -85,6 +86,9 @@ function WorkspaceBillingPage() {
 
   return (
     <WorkspaceShell lang={lang} active="business" title={c.title}>
+      {isError && usage === undefined ? (
+        <WorkspaceError lang={lang} onRetry={() => void refetch()} />
+      ) : (
       <div className="p-5">
         <BillingPlanCard
           lang={lang}
@@ -101,6 +105,7 @@ function WorkspaceBillingPage() {
           onManage={() => portal.mutate()}
         />
       </div>
+      )}
     </WorkspaceShell>
   )
 }

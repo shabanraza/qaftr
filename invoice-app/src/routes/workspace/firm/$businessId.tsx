@@ -6,7 +6,7 @@ import { WorkspaceShell } from '#/components/workspace/WorkspaceShell'
 import { AccountantPacketView } from '#/components/workspace/AccountantPacketView'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
-import { Skeleton } from '#/components/ui/skeleton'
+import { WorkspaceError } from '#/components/workspace/WorkspaceState'
 import { getSeatCopy } from '#/lib/accountant/copy'
 import { marketingSearchSchema, resolveLang } from '#/lib/marketing/lang'
 import { buildMarketingHead } from '#/lib/marketing/seo'
@@ -36,7 +36,8 @@ function FirmClientPage() {
   const invoices = useQuery(trpc.seat.clientInvoices.queryOptions({ businessId }))
 
   const name = profile.data ? (lang === 'ar' ? profile.data.nameAr : profile.data.nameEn || profile.data.nameAr) : ''
-  const denied = profile.isError || invoices.isError
+  const denied = [profile, invoices].some((query) => query.error?.message === 'NO_ACCESS')
+  const failed = [profile, invoices].filter((query) => query.isError && query.data === undefined)
 
   return (
     <WorkspaceShell
@@ -59,13 +60,13 @@ function FirmClientPage() {
         <p role="alert" className="p-5 text-sm text-muted-foreground">
           {c.noAccess}
         </p>
-      ) : profile.isLoading ? (
-        <Skeleton className="m-5 h-40 w-full max-w-4xl" />
+      ) : failed.length ? (
+        <WorkspaceError lang={lang} onRetry={() => failed.forEach((query) => void query.refetch())} />
       ) : (
         <AccountantPacketView
           lang={lang}
           invoices={invoices.data ?? []}
-          isLoading={invoices.isLoading}
+          isLoading={profile.isLoading || invoices.isLoading}
           filePrefix={`Qaftr_${(profile.data?.nameEn || profile.data?.vatNumber || 'client').replace(/[^A-Za-z0-9]+/g, '_')}`}
         />
       )}

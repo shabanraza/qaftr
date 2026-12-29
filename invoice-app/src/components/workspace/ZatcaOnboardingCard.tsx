@@ -6,6 +6,9 @@ import { Field, FieldDescription, FieldError, FieldLabel } from '#/components/ui
 import { Input } from '#/components/ui/input'
 import type { MarketingLang } from '#/lib/marketing/lang'
 import { digitChars } from '#/lib/workspace/number-input'
+import { formatQty } from '#/lib/workspace/document-display'
+import { STATUS_TONE } from '#/lib/workspace/status-tone'
+import { cn } from '#/lib/utils'
 
 export interface ZatcaOnboardingStatus {
   env: 'sandbox' | 'simulation' | 'production' | null
@@ -51,7 +54,7 @@ const TEXT = {
     connected: 'متصل بهيئة الزكاة',
     device: 'اسم الجهاز',
     validUntil: 'الشهادة صالحة حتى',
-    expiring: (d: number) => `تنتهي شهادة الجهاز خلال ${d} يومًا. جدّدها برمز تحقق جديد من بوابة فاتورة قبل انتهائها حتى لا يتوقف الإرسال.`,
+    expiring: (d: number) => `تنتهي شهادة الجهاز خلال ${formatQty(d, 'ar')} يومًا. جدّدها برمز تحقق جديد من بوابة فاتورة قبل انتهائها حتى لا يتوقف الإرسال.`,
     expired: 'انتهت شهادة الجهاز. لا يمكن إرسال الفواتير حتى تجديدها.',
     errors: {
       SELLER_NOT_READY: 'ملف المنشأة غير مكتمل للمرحلة الثانية.',
@@ -175,7 +178,7 @@ export function ZatcaOnboardingCard({
 
         {status.unit ? (
           <div className="space-y-2">
-            <p className="inline-flex items-center gap-1.5 text-sm font-medium text-primary">
+            <p className={cn('inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-sm font-medium', STATUS_TONE.good)}>
               <CheckCircle2Icon className="size-4" aria-hidden />
               {t.connected}
             </p>
@@ -196,7 +199,7 @@ export function ZatcaOnboardingCard({
               const days = Math.ceil((new Date(status.unit.certNotAfter).getTime() - Date.now()) / 86_400_000)
               if (days > 30) return null
               return (
-                <p role="alert" className="text-sm text-amber-700 dark:text-amber-400">
+                <p role="alert" className={cn('rounded-lg border px-3 py-2 text-sm', STATUS_TONE[days <= 0 ? 'bad' : 'waiting'])}>
                   {days <= 0 ? t.expired : t.expiring(days)}
                 </p>
               )

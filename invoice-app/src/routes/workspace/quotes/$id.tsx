@@ -4,15 +4,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTRPC } from '#/integrations/trpc/react'
 import { WorkspaceShell } from '#/components/workspace/WorkspaceShell'
 import { Button } from '#/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
-import { Badge } from '#/components/ui/badge'
 import { Alert, AlertDescription } from '#/components/ui/alert'
-import { Skeleton } from '#/components/ui/skeleton'
-import { ArrowLeft, ArrowRight, FileCheck, CheckCircle2, XCircle, ArrowUpRight } from 'lucide-react'
+import { Spinner } from '#/components/ui/spinner'
 import { marketingSearchSchema, resolveLang } from '#/lib/marketing/lang'
 import { buildMarketingHead } from '#/lib/marketing/seo'
-import { formatMoney } from '#/lib/instant-invoice/copy'
 import { formatDocDate } from '#/lib/workspace/document-display'
+import { DocumentState, retryUnlessNotFound } from '#/components/workspace/DocumentState'
+import { DocumentView } from '#/components/workspace/DocumentView'
 import { DeleteDocumentButton } from '#/components/workspace/DeleteDocumentButton'
 import { quoteStatusTone, renderQuoteStatus } from '#/lib/workspace/quote-status'
 
@@ -21,7 +19,7 @@ export const Route = createFileRoute('/workspace/quotes/$id')({
   loader: async ({ context, params }) => {
     if (typeof window === 'undefined') return
 
-    void context.queryClient.prefetchQuery(context.trpc.quotes.get.queryOptions({ id: params.id }))
+    void context.queryClient.prefetchQuery(context.trpc.quotes.get.queryOptions({ id: params.id }, { retry: retryUnlessNotFound }))
   },
   head: ({ match }) => {
     const lang = resolveLang(match.search)
@@ -51,7 +49,12 @@ function WorkspaceQuoteDetailPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [isConverting, setIsConverting] = useState(false)
 
-  const { data: quote, isLoading } = useQuery(trpc.quotes.get.queryOptions({ id }))
+  const {
+    data: quote,
+    isPending,
+    error,
+    refetch,
+  } = useQuery(trpc.quotes.get.queryOptions({ id }, { retry: retryUnlessNotFound }))
 
   const statusMutation = useMutation({
     ...trpc.quotes.updateStatus.mutationOptions(),
@@ -98,290 +101,142 @@ function WorkspaceQuoteDetailPage() {
 
   const copy = isArabic
     ? {
-        title: quote ? `QTE-${String(quote.seqNumber).padStart(3, '0')}` : 'تفاصيل عرض السعر',
+        title: 'تفاصيل عرض السعر',
+        type: 'عرض سعر',
         back: 'عروض الأسعار',
-        loading: 'جاري التحميل…',
         convert: 'تحويل إلى فاتورة',
         converting: 'جاري التحويل…',
         convertedLink: 'عرض الفاتورة المرتبطة',
         markPending: 'تعليم كمُرسل',
-        markAccepted: 'قبول العرض',
-        markRejected: 'رفض العرض',
-        seller: 'البائع',
-        client: 'العميل',
-        issueDate: 'تاريخ الإصدار',
+        accept: 'قبول',
+        reject: 'رفض',
+        offer: 'العرض',
         validUntil: 'صالح حتى',
-        notSet: 'غير محدد',
-        subtotal: 'الإجمالي قبل الضريبة',
-        vat: 'الضريبة 15٪',
-        total: 'الإجمالي النهائي',
-        notes: 'شروط وملاحظات',
+        noCustomer: 'بدون عميل',
+        unknownBusiness: 'منشأة غير معروفة',
       }
     : {
-        title: quote ? `QTE-${String(quote.seqNumber).padStart(3, '0')}` : 'Quote Detail',
+        title: 'Quote detail',
+        type: 'Quote',
         back: 'Quotes',
-        loading: 'Loading…',
-        convert: 'Convert to Invoice',
+        convert: 'Convert to invoice',
         converting: 'Converting…',
-        convertedLink: 'View Linked Invoice',
+        convertedLink: 'View linked invoice',
         markPending: 'Mark as sent',
-        markAccepted: 'Mark as accepted',
-        markRejected: 'Mark as rejected',
-        seller: 'Seller',
-        client: 'Customer',
-        issueDate: 'Issue Date',
-        validUntil: 'Valid Until',
-        notSet: 'Not set',
-        subtotal: 'Subtotal (excl. VAT)',
-        vat: 'VAT 15%',
-        total: 'Total Amount',
-        notes: 'Notes & Terms',
+        accept: 'Accept',
+        reject: 'Reject',
+        offer: 'quote',
+        validUntil: 'Valid until',
+        noCustomer: 'No customer',
+        unknownBusiness: 'Unknown business',
       }
 
-  if (isLoading || !quote) {
+  const back = (
+    <Button asChild size="sm" variant="outline">
+      <Link to="/workspace/quotes" search={search}>
+        {copy.back}
+      </Link>
+    </Button>
+  )
+
+  if (!quote) {
     return (
-      <WorkspaceShell lang={lang} active="quotes" title={copy.loading}>
-        <div className="p-5 space-y-4">
-          <Skeleton className="h-10 w-48" />
-          <Skeleton className="h-32 w-full" />
-          <Skeleton className="h-64 w-full" />
-        </div>
+      <WorkspaceShell lang={lang} active="quotes" title={copy.title}>
+        <DocumentState lang={lang} kind="quote" isPending={isPending} error={error} onRetry={() => void refetch()} back={back} />
       </WorkspaceShell>
     )
   }
+
+  const number = `QTE-${String(quote.seqNumber).padStart(3, '0')}`
+  const convertible = quote.status === 'accepted' || quote.status === 'pending' || quote.status === 'draft'
 
   return (
     <WorkspaceShell
       lang={lang}
       active="quotes"
-      title={copy.title}
+      title={`${number} · ${formatDocDate(quote.issueDate, lang)}`}
       actions={
-        <div className="flex flex-wrap items-center gap-2">
-          <Button asChild variant="ghost" size="sm" className="gap-1.5">
-            <Link to="/workspace/quotes" search={search}>
-              {isArabic ? <ArrowRight className="size-4" /> : <ArrowLeft className="size-4" />}
-              {copy.back}
-            </Link>
-          </Button>
-
-          {/* Delete action */}
-          <DeleteDocumentButton lang={lang} name={copy.title} onDelete={() => deleteMutation.mutateAsync({ id })} />
-        </div>
+        <>
+          <span className="max-sm:hidden">{back}</span>
+          <DeleteDocumentButton lang={lang} name={number} onDelete={() => deleteMutation.mutateAsync({ id })} />
+          {quote.status === 'draft' ? (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => statusMutation.mutate({ id, status: 'pending' })}
+              disabled={statusMutation.isPending}
+            >
+              {copy.markPending}
+            </Button>
+          ) : null}
+          {quote.status === 'pending' ? (
+            <>
+              <Button
+                size="sm"
+                variant="outline"
+                className="text-green-800"
+                aria-label={`${copy.accept} ${copy.offer}`}
+                onClick={() => statusMutation.mutate({ id, status: 'accepted' })}
+                disabled={statusMutation.isPending}
+              >
+                {copy.accept}
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                className="text-red-800"
+                aria-label={`${copy.reject} ${copy.offer}`}
+                onClick={() => statusMutation.mutate({ id, status: 'rejected' })}
+                disabled={statusMutation.isPending}
+              >
+                {copy.reject}
+              </Button>
+            </>
+          ) : null}
+          {convertible ? (
+            <Button size="sm" className="qaftr-btn-primary" onClick={handleConvert} disabled={isConverting}>
+              {isConverting ? <Spinner className="size-4" /> : null}
+              {isConverting ? copy.converting : copy.convert}
+            </Button>
+          ) : null}
+          {quote.status === 'converted' && quote.convertedToInvoiceId ? (
+            <Button asChild size="sm" className="qaftr-btn-primary">
+              <Link to="/workspace/invoices/$id" params={{ id: quote.convertedToInvoiceId }} search={search}>
+                {copy.convertedLink}
+              </Link>
+            </Button>
+          ) : null}
+        </>
       }
     >
-      <div className="p-5 max-w-4xl space-y-6">
-        {errorMsg ? (
-          <Alert variant="destructive">
-            <AlertDescription>{errorMsg}</AlertDescription>
-          </Alert>
-        ) : null}
+      {errorMsg ? (
+        <Alert variant="destructive" className="m-5 w-auto">
+          <AlertDescription>{errorMsg}</AlertDescription>
+        </Alert>
+      ) : null}
 
-        {/* Action Header Card: Status controls & Convert to Invoice */}
-        <Card className="border-border/80 shadow-none">
-          <CardContent className="p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <Badge className={quoteStatusTone[quote.status]} variant="outline">
-                {renderQuoteStatus(quote.status, lang)}
-              </Badge>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              {/* Draft -> Pending */}
-              {quote.status === 'draft' && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => statusMutation.mutate({ id, status: 'pending' })}
-                  disabled={statusMutation.isPending}
-                >
-                  {copy.markPending}
-                </Button>
-              )}
-
-              {/* Pending -> Accept / Reject */}
-              {quote.status === 'pending' && (
-                <>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="text-emerald-600 dark:text-emerald-400 border-emerald-500/20 hover:bg-emerald-500/10 gap-1.5"
-                    onClick={() => statusMutation.mutate({ id, status: 'accepted' })}
-                    disabled={statusMutation.isPending}
-                  >
-                    <CheckCircle2 className="size-4" />
-                    {copy.markAccepted}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="text-rose-600 dark:text-rose-400 border-rose-500/20 hover:bg-rose-500/10 gap-1.5"
-                    onClick={() => statusMutation.mutate({ id, status: 'rejected' })}
-                    disabled={statusMutation.isPending}
-                  >
-                    <XCircle className="size-4" />
-                    {copy.markRejected}
-                  </Button>
-                </>
-              )}
-
-              {/* Accept / Pending -> Convert to Invoice */}
-              {(quote.status === 'accepted' || quote.status === 'pending' || quote.status === 'draft') && (
-                <Button
-                  size="sm"
-                  className="qaftr-btn-primary gap-1.5"
-                  onClick={handleConvert}
-                  disabled={isConverting}
-                >
-                  <FileCheck className="size-4" />
-                  {isConverting ? copy.converting : copy.convert}
-                </Button>
-              )}
-
-              {/* Converted -> Linked invoice button */}
-              {quote.status === 'converted' && quote.convertedToInvoiceId && (
-                <Button asChild size="sm" variant="secondary" className="gap-1.5">
-                  <Link
-                    to="/workspace/invoices/$id"
-                    params={{ id: quote.convertedToInvoiceId }}
-                    search={search}
-                  >
-                    {copy.convertedLink}
-                    <ArrowUpRight className="size-4" />
-                  </Link>
-                </Button>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Details Grid */}
-        <div className="grid gap-6 md:grid-cols-2">
-          {/* Seller Business */}
-          <Card className="border-border/60 shadow-none">
-            <CardHeader className="p-4 pb-2">
-              <CardTitle className="text-xs font-semibold text-primary uppercase tracking-wider">{copy.seller}</CardTitle>
-            </CardHeader>
-            <CardContent className="p-4 pt-0 space-y-1.5 text-sm">
-              {quote.business ? (
-                <>
-                  <p className="font-bold text-foreground">{quote.business.nameAr}</p>
-                  {quote.business.vatNumber && (
-                    <p className="text-muted-foreground">{isArabic ? 'الرقم الضريبي: ' : 'VAT: '} {quote.business.vatNumber}</p>
-                  )}
-                  {quote.business.address && (
-                    <p className="text-muted-foreground text-xs">{quote.business.address}</p>
-                  )}
-                </>
-              ) : (
-                <p className="text-muted-foreground text-xs">{isArabic ? 'منشأة غير معروفة' : 'Unknown business'}</p>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Client Details */}
-          <Card className="border-border/60 shadow-none">
-            <CardHeader className="p-4 pb-2">
-              <CardTitle className="text-xs font-semibold text-primary uppercase tracking-wider">{copy.client}</CardTitle>
-            </CardHeader>
-            <CardContent className="p-4 pt-0 space-y-1.5 text-sm">
-              {quote.client ? (
-                <>
-                  <p className="font-bold text-foreground">{quote.client.name}</p>
-                  {quote.client.vatNumber && (
-                    <p className="text-muted-foreground">{isArabic ? 'الرقم الضريبي: ' : 'VAT: '} {quote.client.vatNumber}</p>
-                  )}
-                  {quote.client.email && <p className="text-muted-foreground text-xs">{quote.client.email}</p>}
-                  {quote.client.phone && <p className="text-muted-foreground text-xs">{quote.client.phone}</p>}
-                </>
-              ) : (
-                <p className="text-muted-foreground font-bold">{isArabic ? 'بدون عميل' : 'No customer'}</p>
-              )}
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Dates */}
-        <Card className="border-border/60 shadow-none">
-          <CardContent className="p-4 grid gap-4 sm:grid-cols-2 text-sm">
-            <div>
-              <span className="font-semibold text-muted-foreground">{copy.issueDate}: </span>
-              <span className="text-foreground">
-                {formatDocDate(quote.issueDate, lang)}
-              </span>
-            </div>
-            <div>
-              <span className="font-semibold text-muted-foreground">{copy.validUntil}: </span>
-              <span className="text-foreground">
-                {quote.validUntil
-                  ? formatDocDate(quote.validUntil, lang)
-                  : copy.notSet}
-              </span>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Items Table */}
-        <Card className="border-border/60 shadow-none">
-          <CardContent className="p-0">
-            <div className="relative overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="border-b border-border bg-background/50 text-xs font-medium text-muted-foreground">
-                  <tr>
-                    <th className="px-5 py-2.5 text-start">{isArabic ? 'البند / الخدمة' : 'Description'}</th>
-                    <th className="px-5 py-2.5 text-start">{isArabic ? 'الكمية' : 'Qty'}</th>
-                    <th className="px-5 py-2.5 text-start">{isArabic ? 'سعر الوحدة' : 'Unit Price'}</th>
-                    <th className="px-5 py-2.5 text-start">{isArabic ? 'المجموع' : 'Total'}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {quote.lineItems?.map((item) => (
-                    <tr key={item.id} className="hover:bg-background/30">
-                      <td className="px-5 py-3 text-foreground font-medium">{item.description}</td>
-                      <td className="px-5 py-3 text-muted-foreground tabular-nums">{Number(item.qty)}</td>
-                      <td className="px-5 py-3 text-muted-foreground tabular-nums">
-                        {formatMoney(item.unitPrice, lang)}
-                      </td>
-                      <td className="px-5 py-3 text-foreground font-semibold tabular-nums">
-                        {formatMoney(item.lineTotal, lang)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Totals Summary */}
-            <div className="p-5 border-t border-border flex justify-end">
-              <div className="w-full sm:w-64 space-y-2 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">{copy.subtotal}</span>
-                  <span className="font-semibold tabular-nums">{formatMoney(quote.subtotal, lang)}</span>
-                </div>
-                <div className="flex justify-between border-b border-border pb-2">
-                  <span className="text-muted-foreground">{copy.vat}</span>
-                  <span className="font-semibold tabular-nums">{formatMoney(quote.vatAmount, lang)}</span>
-                </div>
-                <div className="flex justify-between font-bold text-primary text-base">
-                  <span>{copy.total}</span>
-                  <span className="tabular-nums">{formatMoney(quote.total, lang)}</span>
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Notes */}
-        {quote.notes && (
-          <Card className="border-border/60 shadow-none">
-            <CardHeader className="p-4 pb-2">
-              <CardTitle className="text-xs font-semibold text-primary uppercase tracking-wider">{copy.notes}</CardTitle>
-            </CardHeader>
-            <CardContent className="p-4 pt-0 text-sm text-muted-foreground leading-relaxed">
-              {quote.notes}
-            </CardContent>
-          </Card>
-        )}
-      </div>
+      <DocumentView
+        lang={lang}
+        status={{ label: renderQuoteStatus(quote.status, lang), tone: quoteStatusTone[quote.status] }}
+        type={copy.type}
+        seller={{
+          name: (isArabic ? quote.business?.nameAr : quote.business?.nameEn || quote.business?.nameAr) ?? copy.unknownBusiness,
+          vatNumber: quote.business?.vatNumber,
+          address: quote.business?.address,
+        }}
+        customer={
+          quote.client
+            ? { name: quote.client.name, vatNumber: quote.client.vatNumber, email: quote.client.email, phone: quote.client.phone }
+            : { name: copy.noCustomer }
+        }
+        issueDate={quote.issueDate}
+        secondDate={quote.validUntil ? { label: copy.validUntil, value: quote.validUntil } : null}
+        total={quote.total}
+        items={quote.lineItems}
+        subtotal={quote.subtotal}
+        vatAmount={quote.vatAmount}
+        notes={quote.notes}
+      />
     </WorkspaceShell>
   )
 }
