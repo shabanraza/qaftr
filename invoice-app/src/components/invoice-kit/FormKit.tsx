@@ -5,6 +5,7 @@ import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '#/components/ui/radio-group'
 import { Textarea } from '#/components/ui/textarea'
+import { choiceClass } from '#/components/tools/ToolKit'
 import { cn } from '#/lib/utils'
 
 /**
@@ -32,7 +33,7 @@ export function RadioCards<T extends string>({
   const id = useId()
   return (
     <div className="flex min-w-0 flex-col">
-      <span id={`${id}-legend`} className="mb-2 text-sm font-medium text-foreground">
+      <span id={`${id}-legend`} className="mb-1.5 text-[0.8125rem] font-medium text-foreground">
         {legend}
       </span>
       <RadioGroup
@@ -41,13 +42,13 @@ export function RadioCards<T extends string>({
         dir={dir}
         value={value}
         onValueChange={(next) => onChange(next as T)}
-        className="grid-cols-[repeat(auto-fit,minmax(5.5rem,1fr))] gap-2"
+        className="grid-cols-[repeat(auto-fit,minmax(5.5rem,1fr))] gap-1.5"
       >
         {options.map(([optionValue, label]) => (
           <Label
             key={optionValue}
             htmlFor={`${id}-${optionValue}`}
-            className="flex h-full min-w-0 cursor-pointer items-center justify-center rounded-xl border border-border bg-background px-3 py-2.5 text-center text-sm font-medium leading-normal transition-colors hover:border-primary/50 has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary has-[[data-state=checked]]:text-primary-foreground has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2"
+            className={choiceClass}
           >
             <RadioGroupItem id={`${id}-${optionValue}`} value={optionValue} className="sr-only" />
             {label}
@@ -58,13 +59,24 @@ export function RadioCards<T extends string>({
   )
 }
 
-export function Section({ legend, hint, children }: { legend: string; hint?: string; children: ReactNode }) {
+/** Group of fields in a ToolForm. The floated legend stays inside the padding. */
+export function Section({
+  legend,
+  hint,
+  hideLegend = false,
+  children,
+}: {
+  legend: string
+  hint?: string
+  hideLegend?: boolean
+  children: ReactNode
+}) {
   return (
-    <fieldset className="flex min-w-0 flex-col gap-4">
-      <legend className="mb-1 font-[family-name:var(--font-qaftr-display)] text-base font-semibold text-foreground">
+    <fieldset className="flex min-w-0 flex-col gap-2.5 px-4 py-3">
+      <legend className={hideLegend ? 'sr-only' : 'float-start text-[0.8125rem] font-semibold text-foreground'}>
         {legend}
+        {hint ? <span className="ms-2 text-xs font-normal text-muted-foreground">{hint}</span> : null}
       </legend>
-      {hint ? <p className="-mt-2 text-xs text-muted-foreground">{hint}</p> : null}
       {children}
     </fieldset>
   )
@@ -93,14 +105,15 @@ export function TextField({
 }) {
   const hintId = hint ? `${id}-hint` : undefined
   return (
-    <Field className="min-w-0 gap-1.5">
+    <Field className="min-w-0">
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       {multiline ? (
         <Textarea
           id={id}
           value={value}
-          rows={2}
+          rows={1}
           maxLength={500}
+          className="min-h-9 resize-none py-1.5"
           aria-describedby={hintId}
           onChange={(e) => onChange(e.target.value)}
         />
@@ -148,10 +161,10 @@ export function InvoicePreview({ html, title, heading }: { html: string; title: 
 
   return (
     <section aria-label={heading} className="min-w-0">
-      <h2 className="mb-3 font-[family-name:var(--font-qaftr-display)] text-lg font-semibold">{heading}</h2>
+      <h2 className="sr-only">{heading}</h2>
       <div
         ref={boxRef}
-        className="overflow-hidden rounded-xl border border-border/80 bg-white shadow-sm"
+        className="overflow-hidden rounded-md border border-border bg-white"
         style={{ height: Math.ceil(height * scale) }}
       >
         <iframe
@@ -161,7 +174,7 @@ export function InvoicePreview({ html, title, heading }: { html: string; title: 
           onLoad={measure}
           sandbox="allow-same-origin"
           tabIndex={-1}
-          className="origin-top-left border-0 rtl:origin-top-right"
+          className="pointer-events-none origin-top-left border-0 rtl:origin-top-right"
           style={{ width: PREVIEW_WIDTH, height, transform: `scale(${scale})` }}
         />
       </div>

@@ -4,23 +4,33 @@ import { getToolsCopy } from "#/lib/tools/copy";
 
 type ToolBreadcrumbProps = {
   lang: MarketingLang;
-  current: string;
+  /** Current tool; leave out on the hub itself. */
+  current?: string;
 };
 
 export function ToolBreadcrumb({ lang, current }: ToolBreadcrumbProps) {
   const copy = getToolsCopy(lang);
   const search = lang === "en" ? { lang: "en" as const } : {};
+  const linkClass = "!text-primary hover:!underline";
 
   return (
-    <p className="mb-2 text-xs font-semibold text-muted-foreground">
-      <Link to="/" search={search} className="text-primary no-underline hover:underline">
-        {lang === "ar" ? "قافتر" : "Qaftr"}
-      </Link>{" "}
-      /{" "}
-      <Link to="/tools" search={search} className="text-primary no-underline hover:underline">
-        {copy.breadcrumbRoot}
-      </Link>{" "}
-      / {current}
-    </p>
+    <nav aria-label={lang === "ar" ? "مسار التنقل" : "Breadcrumb"}>
+      <p className="truncate text-xs text-muted-foreground">
+        <Link to="/" search={search} className={linkClass}>
+          {lang === "ar" ? "قافتر" : "Qaftr"}
+        </Link>{" "}
+        /{" "}
+        {current ? (
+          <>
+            <Link to="/tools" search={search} className={linkClass}>
+              {copy.breadcrumbRoot}
+            </Link>{" "}
+            / {current}
+          </>
+        ) : (
+          copy.breadcrumbRoot
+        )}
+      </p>
+    </nav>
   );
 }
