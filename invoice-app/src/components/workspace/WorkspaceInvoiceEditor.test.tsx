@@ -80,13 +80,6 @@ describe('WorkspaceInvoiceEditor', () => {
     expect(onCustomerChange).toHaveBeenCalledOnce()
   })
 
-  it('labels the quantity and price boxes', () => {
-    setup()
-    const row = screen.getByLabelText('Qty 1').closest('li')!
-    expect(within(row).getByText('Qty')).toBeTruthy()
-    expect(within(row).getByText('Price')).toBeTruthy()
-  })
-
   it('starts as a cash sale (simplified) with the seller from the business profile', () => {
     setup()
     expect(screen.getByText('Qaftr Est.')).toBeTruthy()
@@ -113,6 +106,13 @@ describe('WorkspaceInvoiceEditor', () => {
     expect((screen.getByLabelText('Notes') as HTMLTextAreaElement).placeholder).toMatch(/payment terms.*PO number/i)
   })
 
+  it('drops the customer hint once a customer is chosen', () => {
+    setup()
+    fireEvent.change(screen.getByLabelText('Customer'), { target: { value: 'c1' } })
+    expect(screen.queryByTestId('customer-hint')).toBeNull()
+    expect(screen.getByLabelText('Customer').getAttribute('aria-describedby')).toBeNull()
+  })
+
   it('switches to a tax invoice when a customer with a VAT number is picked', () => {
     setup()
     fireEvent.change(screen.getByLabelText('Customer'), { target: { value: 'c1' } })
@@ -132,6 +132,45 @@ describe('WorkspaceInvoiceEditor', () => {
     fillFirstLine()
     fireEvent.keyDown(screen.getByLabelText('Price 1'), { key: 'Enter' })
     expect(screen.getByLabelText('Description 2')).toBeTruthy()
+  })
+
+  it('shows item amounts before VAT, so they add up to the subtotal to the halala', () => {
+    setup()
+    fillFirstLine()
+    const row = within(screen.getByLabelText('Price 1').closest('li')!)
+    expect(row.getByTestId('line-total').textContent).toMatch(/1,000\.00/)
+    const totals = screen.getByTestId('invoice-totals').textContent
+    expect(totals).toMatch(/1,000\.00/)
+    expect(totals).toMatch(/150\.00/)
+    expect(totals).toMatch(/1,150\.00/)
+  })
+
+  it('names the item columns once above the rows', () => {
+    setup()
+    fillFirstLine()
+    fireEvent.click(screen.getByRole('button', { name: 'Add item' }))
+    const header = within(screen.getByTestId('item-columns'))
+    for (const name of ['Description', 'Qty', 'Price', 'Total excl. VAT']) expect(header.getByText(name)).toBeTruthy()
+  })
+
+  it('has one save bar, so the total and Save are never repeated', () => {
+    setup()
+    expect(screen.getAllByTestId('invoice-totals')).toHaveLength(1)
+    expect(screen.getAllByRole('button', { name: 'Save invoice' })).toHaveLength(1)
+  })
+
+  it('opens the preview beside the form only when asked', () => {
+    setup()
+    const toggle = screen.getByRole('button', { name: 'Show preview' })
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(toggle)
+    expect(screen.getByRole('button', { name: 'Hide preview' }).getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('keeps the due date in view and shows the number the invoice will get', () => {
+    setup()
+    expect(screen.getByLabelText('Due date').closest('details')).toBeNull()
+    expect(screen.getByTestId('invoice-meta').textContent).toContain('INV-004')
   })
 
   it('asks for an item before saving', async () => {

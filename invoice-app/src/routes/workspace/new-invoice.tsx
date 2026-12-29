@@ -4,7 +4,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTRPC } from '#/integrations/trpc/react'
 import { WorkspaceInvoiceEditor } from '#/components/workspace/WorkspaceInvoiceEditor'
 import type { CreateInvoiceInput } from '#/components/workspace/WorkspaceInvoiceEditor'
-import { WorkspaceShell } from '#/components/workspace/WorkspaceShell'
 import { Skeleton } from '#/components/ui/skeleton'
 import { nextDocumentSeq } from '#/lib/workspace/invoice-editor'
 import { marketingSearchSchema, resolveLang } from '#/lib/marketing/lang'
@@ -69,7 +68,9 @@ function WorkspaceNewInvoicePage() {
   }
 
   return (
-    <WorkspaceShell lang={lang} title={lang === 'ar' ? 'فاتورة جديدة' : 'New invoice'}>
+    <>
+      {/* No visible page header: the form needs the height. */}
+      <h1 className="sr-only">{lang === 'ar' ? 'فاتورة جديدة' : 'New invoice'}</h1>
       {loading ? (
         <div className="grid gap-5 p-5 lg:grid-cols-2">
           <Skeleton className="h-96 w-full" />
@@ -89,6 +90,6 @@ function WorkspaceNewInvoicePage() {
           initialClientId={initialClientId}
         />
       )}
-    </WorkspaceShell>
+    </>
   )
 }
