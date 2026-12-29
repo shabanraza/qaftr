@@ -43,6 +43,13 @@
       "when": 1797510758035,
       "tag": "0005_email_prefs",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798570403387,
+      "tag": "0006_last_deleted_invoice_seq",
+      "breakpoints": true
     }
   ]
 }

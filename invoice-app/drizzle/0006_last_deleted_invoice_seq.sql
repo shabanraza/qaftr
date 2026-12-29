@@ -1,0 +1,1 @@
+ALTER TABLE "businesses" ADD COLUMN "last_deleted_invoice_seq" integer DEFAULT 0 NOT NULL;

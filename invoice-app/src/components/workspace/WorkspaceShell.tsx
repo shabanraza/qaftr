@@ -54,7 +54,7 @@ export function WorkspaceLayout({ lang, children }: { lang: MarketingLang; child
     <div
       dir={isArabic ? 'rtl' : 'ltr'}
       lang={lang}
-      className="qaftr-marketing relative flex h-screen flex-col overflow-hidden bg-background font-[family-name:var(--font-qaftr-body)] text-foreground"
+      className="qaftr-marketing qaftr-workspace relative flex h-screen flex-col overflow-hidden bg-background font-[family-name:var(--font-qaftr-body)] text-foreground"
     >
       {hasMounted && isPending ? (
         <div className="absolute inset-x-0 top-0 z-50 h-0.5 overflow-hidden bg-primary/20" aria-hidden>
@@ -169,7 +169,7 @@ type WorkspaceShellProps = {
 export function WorkspaceShell({ title, subtitle, actions, children }: WorkspaceShellProps) {
   return (
     <>
-      <div className="flex min-h-14 shrink-0 flex-col gap-3 border-b border-border px-5 py-3 md:flex-row md:items-center md:justify-between">
+      <div className="flex min-h-12 shrink-0 flex-col gap-3 border-b border-border px-5 py-2 md:flex-row md:items-center md:justify-between">
         <div>
           <h1 className="text-base font-semibold text-foreground">{title}</h1>
           {subtitle ? <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p> : null}

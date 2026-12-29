@@ -159,6 +159,8 @@ export const businesses = pgTable("businesses", {
   district: text(),
   city: text(),
   postalCode: text("postal_code"),
+  // Highest number among deleted invoices, so it is never given out again.
+  lastDeletedInvoiceSeq: integer("last_deleted_invoice_seq").notNull().default(0),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });

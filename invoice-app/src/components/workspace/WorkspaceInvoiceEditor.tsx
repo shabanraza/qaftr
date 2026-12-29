@@ -285,7 +285,7 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
               </option>
             ))}
           </select>
-          <Button asChild variant="outline" size="icon" className="size-10 shrink-0" aria-label={copy.addCustomer} title={copy.addCustomer}>
+          <Button asChild variant="outline" size="icon" className="size-10 shrink-0 lg:size-8" aria-label={copy.addCustomer} title={copy.addCustomer}>
             <Link to="/workspace/clients" search={{ ...search, from: 'new-invoice' }} hash="client-form">
               <Plus className="size-4" />
             </Link>
@@ -371,7 +371,7 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
                     }}
                   />
                 </div>
-                <span className="flex h-9 items-center justify-end text-sm tabular-nums text-foreground" dir="ltr">
+                <span className="flex h-9 items-center justify-end lg:h-8 text-sm tabular-nums text-foreground" dir="ltr">
                   {computed ? formatMoney(computed.lineTotal, lang) : '—'}
                 </span>
                 <Button

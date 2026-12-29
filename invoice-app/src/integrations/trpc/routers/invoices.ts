@@ -1,10 +1,11 @@
-import { and, eq, gte, max, sql } from "drizzle-orm";
+import { and, eq, gte, sql } from "drizzle-orm";
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { db } from "#/db";
 import { invoices, lineItems, businesses, clients, entitlements, invoiceEvents } from "#/db/schema";
 import { computeInvoiceTotals, totalsMatch } from "@zatca/shared";
 import { createTRPCRouter, protectedProcedure } from "../init";
+import { isUniqueViolation, nextInvoiceSeq, retireInvoiceSeq } from "../invoice-seq";
 import { throwNotFound } from "../errors";
 import { FREE_INVOICE_LIMIT } from "./billing";
 import { withEffectiveStatus } from "#/lib/workspace/invoice-status";
@@ -35,15 +36,6 @@ const createInvoiceInput = z.object({
 });
 
 const MAX_SEQ_RETRIES = 3;
-
-function isUniqueViolation(err: unknown): boolean {
-  return (
-    typeof err === "object" &&
-    err !== null &&
-    "code" in err &&
-    (err as { code?: string }).code === "23505"
-  );
-}
 
 export const invoicesRouter = createTRPCRouter({
   list: protectedProcedure.query(async ({ ctx }) => {
@@ -171,12 +163,7 @@ export const invoicesRouter = createTRPCRouter({
     for (let attempt = 0; attempt < MAX_SEQ_RETRIES; attempt++) {
       const invoiceId = crypto.randomUUID();
 
-      const [maxRow] = await db
-        .select({ max: max(invoices.seqNumber) })
-        .from(invoices)
-        .where(eq(invoices.businessId, input.businessId));
-
-      const seqNumber = (maxRow?.max ?? 0) + 1;
+      const seqNumber = await nextInvoiceSeq(input.businessId);
 
       try {
         const [created] = await db
@@ -282,7 +269,7 @@ export const invoicesRouter = createTRPCRouter({
     .input(z.object({ id: z.string() }))
     .mutation(async ({ ctx, input }) => {
       const [row] = await db
-        .select({ zatcaStatus: invoices.zatcaStatus })
+        .select({ zatcaStatus: invoices.zatcaStatus, businessId: invoices.businessId, seqNumber: invoices.seqNumber })
         .from(invoices)
         .where(and(eq(invoices.id, input.id), eq(invoices.ownerId, ctx.userId)))
         .limit(1);
@@ -290,6 +277,7 @@ export const invoicesRouter = createTRPCRouter({
       if (row && row.zatcaStatus !== "not_required" && row.zatcaStatus !== "draft") {
         throw new TRPCError({ code: "CONFLICT", message: "INVOICE_LOCKED" });
       }
+      if (row) await retireInvoiceSeq({ ...row, ownerId: ctx.userId });
       await db
         .delete(invoices)
         .where(and(eq(invoices.id, input.id), eq(invoices.ownerId, ctx.userId)));

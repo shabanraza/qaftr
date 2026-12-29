@@ -5,6 +5,7 @@ import { db } from "#/db";
 import { quotes, quoteLineItems, businesses, clients, invoices, lineItems, invoiceEvents } from "#/db/schema";
 import { computeInvoiceTotals, totalsMatch } from "@zatca/shared";
 import { createTRPCRouter, protectedProcedure } from "../init";
+import { isUniqueViolation, nextInvoiceSeq } from "../invoice-seq";
 
 const lineItemInput = z.object({
   description: z.string().min(1),
@@ -28,15 +29,6 @@ const createQuoteInput = z.object({
 });
 
 const MAX_SEQ_RETRIES = 3;
-
-function isUniqueViolation(err: unknown): boolean {
-  return (
-    typeof err === "object" &&
-    err !== null &&
-    "code" in err &&
-    (err as { code?: string }).code === "23505"
-  );
-}
 
 export const quotesRouter = createTRPCRouter({
   list: protectedProcedure.query(async ({ ctx }) => {
@@ -242,12 +234,7 @@ export const quotesRouter = createTRPCRouter({
 
       for (let attempt = 0; attempt < MAX_SEQ_RETRIES; attempt++) {
         const invoiceId = crypto.randomUUID();
-        const [maxRow] = await db
-          .select({ max: max(invoices.seqNumber) })
-          .from(invoices)
-          .where(eq(invoices.businessId, quote.businessId));
-
-        const seqNumber = (maxRow?.max ?? 0) + 1;
+        const seqNumber = await nextInvoiceSeq(quote.businessId);
 
         try {
           const [createdInvoice] = await db

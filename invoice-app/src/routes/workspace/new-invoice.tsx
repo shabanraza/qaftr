@@ -52,7 +52,7 @@ function WorkspaceNewInvoicePage() {
   const issueMutation = useMutation(trpc.zatca.issueInvoice.mutationOptions())
 
   const loading = businessQuery.isLoading || clientsQuery.isLoading
-  const nextSeq = nextDocumentSeq(invoicesQuery.data ?? [])
+  const nextSeq = nextDocumentSeq(invoicesQuery.data ?? [], businessQuery.data?.lastDeletedInvoiceSeq)
 
   async function handleSave(input: CreateInvoiceInput, opts: { sendToZatca: boolean }) {
     const created = await createMutation.mutateAsync(input)

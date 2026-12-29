@@ -172,6 +172,10 @@ export function buildCreateInvoiceInput(p: {
  * The number the next saved invoice will get. Invoices, credit notes and debit
  * notes share one sequence per business (the server takes max + 1 over all of them).
  */
-export function nextDocumentSeq(docs: Array<{ seqNumber: number; zatcaKind?: string | null }>): number {
-  return docs.reduce((max, d) => Math.max(max, d.seqNumber), 0) + 1
+export function nextDocumentSeq(
+  docs: Array<{ seqNumber: number; zatcaKind?: string | null }>,
+  /** Highest number of a deleted document (businesses.last_deleted_invoice_seq). */
+  lastDeletedSeq = 0,
+): number {
+  return docs.reduce((max, d) => Math.max(max, d.seqNumber), lastDeletedSeq) + 1
 }

@@ -54,6 +54,8 @@ function WorkspaceInvoicesPage() {
     ...trpc.invoices.delete.mutationOptions(),
     onSuccess: () => {
       void queryClient.invalidateQueries(trpc.invoices.list.queryFilter())
+      // Carries the highest deleted number, which the editor's next number uses.
+      void queryClient.invalidateQueries(trpc.business.get.queryFilter())
     },
   })
 

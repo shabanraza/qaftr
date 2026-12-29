@@ -61,7 +61,7 @@ export function DeleteDocumentButton({ lang, name, onDelete }: Props) {
         type="button"
         variant="ghost"
         size="icon"
-        className="size-9 text-muted-foreground hover:text-destructive"
+        className="size-9 lg:size-7 text-muted-foreground hover:text-destructive"
         aria-label={`${copy.delete} ${name}`}
         title={copy.delete}
         onClick={() => {
