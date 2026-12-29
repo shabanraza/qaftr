@@ -41,7 +41,7 @@ function FatoraToolPage() {
 
   return (
     <MarketingLayout lang={lang} deadline>
-      <div dir={dir} lang={lang} className="mx-auto max-w-6xl px-5 pb-4 pt-10 md:px-8">
+      <div dir={dir} lang={lang} className="qaftr-wrap pb-4 pt-10">
         <ToolBreadcrumb lang={lang} current={tool.title} />
         <h1 className="font-[family-name:var(--font-qaftr-display)] text-3xl font-bold text-balance text-foreground md:text-4xl">
           {tool.title}

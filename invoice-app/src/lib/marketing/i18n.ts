@@ -7,8 +7,6 @@ type Copy = {
   cta: {
     download: string
     comingSoon: string
-    createInvoice: string
-    noCard: string
     noCardNote: string
   }
   footer: {
@@ -73,8 +71,6 @@ const ar: Copy = {
   cta: {
     download: 'حمّل التطبيق',
     comingSoon: 'قريباً على المتاجر',
-    createInvoice: 'أصدر فاتورتك الأولى مجاناً',
-    noCard: 'بدون بطاقة ائتمان',
     noCardNote: 'بدون بطاقة ائتمان · نزّل PDF دون إنشاء حساب',
   },
   footer: {
@@ -289,8 +285,6 @@ const en: Copy = {
   cta: {
     download: 'Get the app',
     comingSoon: 'Coming soon to stores',
-    createInvoice: 'Create your first invoice free',
-    noCard: 'No credit card',
     noCardNote: 'No credit card · Download the PDF without an account',
   },
   footer: {

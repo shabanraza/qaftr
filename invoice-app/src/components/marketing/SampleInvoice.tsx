@@ -147,7 +147,6 @@ function InvoiceSheet({ lang, type }: { lang: MarketingLang; type: SaudiInvoiceT
           name={sample.seller.name}
           number={SELLER_VAT}
           address={sample.seller.address}
-          className={isStandard ? 'hidden @md:block' : undefined}
         />
         {isStandard ? (
           <Party label={label('buyer')} vat={label('vatNumber')} name={sample.buyer.name} number={BUYER_VAT} address={sample.buyer.address} />
@@ -205,9 +204,9 @@ function Meta({ label, value, strong, className }: { label: React.ReactNode; val
   )
 }
 
-function Party({ label, vat, name, number, address, className }: { label: React.ReactNode; vat: React.ReactNode; name: string; number: string; address: string; className?: string }) {
+function Party({ label, vat, name, number, address }: { label: React.ReactNode; vat: React.ReactNode; name: string; number: string; address: string }) {
   return (
-    <div className={cn('min-w-0 rounded-[4px] border border-border px-3 py-2', className)}>
+    <div className="min-w-0 rounded-[4px] border border-border px-3 py-2">
       <p className="text-[0.6875rem] text-muted-foreground">{label}</p>
       <p className="font-bold">{name}</p>
       <p className="text-xs text-muted-foreground">

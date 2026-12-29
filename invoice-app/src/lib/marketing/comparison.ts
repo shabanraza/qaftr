@@ -27,7 +27,7 @@ const en: Comparison = {
   subtitle: 'Most Saudi SMEs choose between a full accounting suite and a free invoice template. Here is where Qaftr sits.',
   columns: ['Qaftr', 'Full accounting suites', 'Free template sites'],
   rows: [
-    { id: 'price', label: 'Starting price', cells: [y('Free plan; Pro SAR 39/month'), half('About SAR 69–199/month on entry plans'), y('Free')] },
+    { id: 'price', label: 'Starting price', cells: [y('Free plan; Pro SAR 39/month'), half('From about SAR 69–100/month, most before VAT'), y('Free')] },
     { id: 'no-signup', label: 'Try without signing up', cells: [y('First invoice with no account'), n('Sign-up, usually a 14-day trial'), y('No account')] },
     { id: 'arabic', label: 'Arabic-first invoice (RTL)', cells: [y('Arabic or English, right to left'), y('Arabic and English'), half('Depends on the template')] },
     { id: 'vat', label: '15% VAT calculated for you', cells: [y('Automatic'), y('Automatic'), half('Often typed by hand')] },
@@ -48,7 +48,7 @@ const ar: Comparison = {
   subtitle: 'تختار معظم المنشآت الصغيرة والمتوسطة في السعودية بين برنامج محاسبة متكامل وقالب فاتورة مجاني. هذا موقع قافتر بينهما.',
   columns: ['قافتر', 'برامج المحاسبة المتكاملة', 'مواقع القوالب المجانية'],
   rows: [
-    { id: 'price', label: 'السعر المبدئي', cells: [y('خطة مجانية؛ برو ٣٩ ريالاً شهرياً'), half('نحو ٦٩–١٩٩ ريالاً شهرياً في الخطط الأولى'), y('مجاني')] },
+    { id: 'price', label: 'السعر المبدئي', cells: [y('خطة مجانية؛ برو ٣٩ ريالاً شهرياً'), half('من نحو ٦٩–١٠٠ ريال شهرياً، وأغلبها قبل الضريبة'), y('مجاني')] },
     { id: 'no-signup', label: 'التجربة بدون تسجيل', cells: [y('الفاتورة الأولى بلا حساب'), n('تسجيل، وغالباً تجربة ١٤ يوماً'), y('بلا حساب')] },
     { id: 'arabic', label: 'فاتورة عربية أولاً (من اليمين لليسار)', cells: [y('بالعربية أو الإنجليزية'), y('عربية وإنجليزية'), half('بحسب القالب')] },
     { id: 'vat', label: 'حساب ضريبة ١٥٪ تلقائياً', cells: [y('تلقائي'), y('تلقائي'), half('غالباً تُكتب يدوياً')] },

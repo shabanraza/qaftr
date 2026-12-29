@@ -360,7 +360,7 @@ export function DocumentShell({
           <CardContent className="qaftr-form-sections flex flex-col gap-7 px-5 py-6">{form}</CardContent>
         </Card>
 
-        <div className="flex min-w-0 flex-col gap-6 lg:sticky lg:top-6">
+        <div className="flex min-w-0 flex-col gap-6 lg:sticky lg:top-18">
           <Card ref={summaryRef} className="min-w-0 border-border/80 py-0 shadow-sm">
             <CardHeader className="px-5 pt-5">
               <CardTitle className="font-[family-name:var(--font-qaftr-display)] text-xl">

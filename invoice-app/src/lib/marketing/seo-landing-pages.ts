@@ -59,7 +59,7 @@ const pages: Record<SeoLandingSlug, Record<MarketingLang, SeoLandingPage>> = {
         {
           question: 'How much does e-invoicing software cost in Saudi Arabia?',
           answer:
-            'Entry plans of full accounting suites published by Saudi vendors cost about SAR 69–199 a month (checked December 2026). Qaftr has a free plan and costs SAR 39 a month for Pro. Free templates cost nothing but do not calculate VAT or keep records.',
+            'Entry plans of full accounting suites published by Saudi vendors start at about SAR 69–100 a month, most before VAT (checked December 2026). Qaftr has a free plan and costs SAR 39 a month for Pro. Free templates cost nothing but do not calculate VAT or keep records.',
         },
         {
           question: 'Does Qaftr support ZATCA Phase 2?',
@@ -111,7 +111,7 @@ const pages: Record<SeoLandingSlug, Record<MarketingLang, SeoLandingPage>> = {
         {
           question: 'كم تكلفة برنامج الفوترة الإلكترونية في السعودية؟',
           answer:
-            'تتراوح الخطط الأولى لبرامج المحاسبة المتكاملة المنشورة لدى المزودين في السعودية بين نحو ٦٩ و١٩٩ ريالاً شهرياً (رُوجعت في ديسمبر ٢٠٢٦). ولدى قافتر خطة مجانية، وخطة برو بـ ٣٩ ريالاً شهرياً. أما القوالب المجانية فلا تكلف شيئاً لكنها لا تحسب الضريبة ولا تحفظ السجلات.',
+            'تتراوح الخطط الأولى لبرامج المحاسبة المتكاملة المنشورة لدى المزودين في السعودية بين نحو ٦٩ و١٠٠ ريال شهرياً، وأغلبها قبل الضريبة (رُوجعت في ديسمبر ٢٠٢٦). ولدى قافتر خطة مجانية، وخطة برو بـ ٣٩ ريالاً شهرياً. أما القوالب المجانية فلا تكلف شيئاً لكنها لا تحسب الضريبة ولا تحفظ السجلات.',
         },
         {
           question: 'هل يدعم قافتر المرحلة الثانية من زاتكا؟',

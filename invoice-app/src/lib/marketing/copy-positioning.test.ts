@@ -123,10 +123,8 @@ describe('H1 and CTA wording', () => {
   it('uses the action-led free CTA with no-card micro-copy', () => {
     expect(getInstantInvoiceCopy('ar').heroCta).toBe('أصدر فاتورتك الأولى مجاناً')
     expect(getInstantInvoiceCopy('en').heroCta).toBe('Create your first invoice free')
-    expect(t('ar').cta.createInvoice).toBe('أصدر فاتورتك الأولى مجاناً')
-    expect(t('en').cta.createInvoice).toBe('Create your first invoice free')
-    expect(t('ar').cta.noCard).toBe('بدون بطاقة ائتمان')
-    expect(t('en').cta.noCard).toBe('No credit card')
+    expect(t('ar').cta.noCardNote).toContain('بدون بطاقة ائتمان')
+    expect(t('en').cta.noCardNote).toContain('No credit card')
   })
 })
 

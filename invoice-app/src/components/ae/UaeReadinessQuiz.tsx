@@ -287,7 +287,7 @@ export function UaeReadinessQuiz({ lang, today }: UaeReadinessQuizProps) {
           </CardContent>
         </Card>
 
-        <div aria-live="polite" ref={resultRef} className="scroll-mt-6">
+        <div aria-live="polite" ref={resultRef} className="scroll-mt-20">
           {result ? (
             <div data-testid="readiness-result" className="flex flex-col gap-5">
               <div className="relative overflow-hidden rounded-2xl bg-primary px-6 py-7 text-primary-foreground shadow-sm">
