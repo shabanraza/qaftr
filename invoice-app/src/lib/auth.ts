@@ -4,6 +4,8 @@ import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { bearer } from "better-auth/plugins";
 import { db } from "../db";
 import * as schema from "../db/schema";
+import { sendResetPassword, sendWelcome } from "./email/auth-hooks";
+import { runInBackground } from "./email/background";
 
 export const auth = betterAuth({
   baseURL: process.env.BETTER_AUTH_URL ?? "http://localhost:9000",
@@ -16,6 +18,9 @@ export const auth = betterAuth({
   advanced: {
     // Mobile and Expo web clients don't always send Origin / Sec-Fetch headers.
     disableCSRFCheck: true,
+    // Emails go out after the response (Worker waitUntil), so reset and signup
+    // answer at the same speed whether or not an email is sent.
+    backgroundTasks: { handler: (promise) => void runInBackground(promise) },
   },
   database: drizzleAdapter(db, {
     provider: "pg",
@@ -28,6 +33,19 @@ export const auth = betterAuth({
   }),
   emailAndPassword: {
     enabled: true,
+    // Login never waits on verification: the welcome email carries the verify
+    // link, and an unverified address can still sign in.
+    requireEmailVerification: false,
+    sendResetPassword: ({ user, url }) => sendResetPassword({ user, url }),
+    resetPasswordTokenExpiresIn: 60 * 60,
+    revokeSessionsOnPasswordReset: true,
+  },
+  emailVerification: {
+    sendOnSignUp: true,
+    autoSignInAfterVerification: true,
+    // People often open a welcome email hours later; the default is 1 hour.
+    expiresIn: 24 * 60 * 60,
+    sendVerificationEmail: ({ user, url }) => sendWelcome({ user, url }),
   },
   session: {
     // Signed session cookie (5 min): get-session and every tRPC call skip the

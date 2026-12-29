@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { EditorBusiness, EditorClient } from '#/lib/workspace/invoice-editor'
 
 vi.mock('@tanstack/react-router', () => ({
@@ -42,6 +42,51 @@ function fillFirstLine() {
 }
 
 describe('WorkspaceInvoiceEditor', () => {
+  beforeEach(() => sessionStorage.clear())
+
+  it('keeps the typed items when you leave to add a customer and come back with them', () => {
+    setup()
+    fillFirstLine()
+    cleanup()
+    setup({ initialClientId: 'c1' })
+    expect((screen.getByLabelText('Description 1') as HTMLInputElement).value).toBe('Design')
+    expect((screen.getByLabelText('Price 1') as HTMLInputElement).value).toBe('1000')
+    expect((screen.getByLabelText('Customer') as HTMLSelectElement).value).toBe('c1')
+  })
+
+  it('starts empty again once the invoice is saved', async () => {
+    const { onSave } = setup()
+    fillFirstLine()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Save invoice' })[0]!)
+    await waitFor(() => expect(onSave).toHaveBeenCalled())
+    await waitFor(() => expect(sessionStorage.length).toBe(0))
+    cleanup()
+    setup()
+    expect((screen.getByLabelText('Description 1') as HTMLInputElement).value).toBe('')
+  })
+
+  it("never shows another business's unsaved invoice", () => {
+    setup()
+    fillFirstLine()
+    cleanup()
+    setup({ business: { ...business, id: 'b2' } })
+    expect((screen.getByLabelText('Description 1') as HTMLInputElement).value).toBe('')
+  })
+
+  it('reports a customer change, so a refresh does not bring back the one from the link', () => {
+    const onCustomerChange = vi.fn()
+    setup({ initialClientId: 'c1', onCustomerChange })
+    fireEvent.change(screen.getByLabelText('Customer'), { target: { value: '' } })
+    expect(onCustomerChange).toHaveBeenCalledOnce()
+  })
+
+  it('labels the quantity and price boxes', () => {
+    setup()
+    const row = screen.getByLabelText('Qty 1').closest('li')!
+    expect(within(row).getByText('Qty')).toBeTruthy()
+    expect(within(row).getByText('Price')).toBeTruthy()
+  })
+
   it('starts as a cash sale (simplified) with the seller from the business profile', () => {
     setup()
     expect(screen.getByText('Qaftr Est.')).toBeTruthy()

@@ -4,6 +4,7 @@ import {
   createRootRouteWithContext,
   useRouterState,
 } from '@tanstack/react-router'
+import { KNOWN_USER_SCRIPT } from '#/lib/session-state'
 import {
   MarketingError,
   MarketingNotFound,
@@ -105,6 +106,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
       { rel: 'apple-touch-icon', href: '/logo192.png' },
     ],
     scripts: [
+      { children: KNOWN_USER_SCRIPT },
       buildJsonLdScript([
         buildOrganizationSchema(),
         buildWebsiteSchema(),
@@ -128,7 +130,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
   const region = regionFromPath(location.pathname)
 
   return (
-    <html lang={htmlLangAttr(lang, region)} dir={langDir(lang)}>
+    <html lang={htmlLangAttr(lang, region)} dir={langDir(lang)} suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>

@@ -1,4 +1,4 @@
-import { and, eq, gte, max, sql } from "drizzle-orm";
+import { and, eq, gte, sql } from "drizzle-orm";
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import {
@@ -11,6 +11,7 @@ import {
 import { db } from "#/db";
 import { businesses, clients, entitlements, invoices, lineItems } from "#/db/schema";
 import { createTRPCRouter, protectedProcedure } from "../init";
+import { isUniqueViolation, nextInvoiceSeq } from "../invoice-seq";
 import { FREE_INVOICE_LIMIT } from "./billing";
 
 const lineItemInput = z.object({
@@ -34,15 +35,6 @@ const saveDraftInput = z.object({
   total: z.string(),
   issueDate: z.string(),
 });
-
-function isUniqueViolation(err: unknown): boolean {
-  return (
-    typeof err === "object" &&
-    err !== null &&
-    "code" in err &&
-    (err as { code?: string }).code === "23505"
-  );
-}
 
 export const instantInvoiceRouter = createTRPCRouter({
   save: protectedProcedure.input(saveDraftInput).mutation(async ({ ctx, input }) => {
@@ -155,12 +147,7 @@ export const instantInvoiceRouter = createTRPCRouter({
 
     for (let attempt = 0; attempt < 3; attempt++) {
       const invoiceId = crypto.randomUUID();
-      const [maxRow] = await db
-        .select({ max: max(invoices.seqNumber) })
-        .from(invoices)
-        .where(eq(invoices.businessId, businessId));
-
-      const seqNumber = (maxRow?.max ?? 0) + 1;
+      const seqNumber = await nextInvoiceSeq(businessId);
 
       try {
         const [created] = await db

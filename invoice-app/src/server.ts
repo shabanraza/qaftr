@@ -1,6 +1,7 @@
 /**
  * Worker entry: TanStack Start's request handler plus the cron trigger that
- * resends signed invoices ZATCA has not accepted yet (lib/zatca/resubmit.ts).
+ * resends signed invoices ZATCA has not accepted yet (lib/zatca/resubmit.ts) and,
+ * once a day, sends the one-week reminder email (lib/email/nudge.ts).
  * Both are wrapped for error reporting (off without a Sentry DSN).
  */
 import { withSentry } from '@sentry/cloudflare'
@@ -17,6 +18,10 @@ import { resolveZatcaEnv } from '#/lib/zatca/egs-records'
 import { runZatcaSweep } from '#/lib/zatca/resubmit'
 import { r2XmlStore } from '#/lib/zatca/xml-store'
 import { handleFetch } from '#/lib/worker-fetch'
+import { emailSiteUrl } from '#/lib/email/auth-hooks'
+import { runNudge, shouldRunNudge } from '#/lib/email/nudge'
+import { findNudgeCandidates, markNudgeSent } from '#/lib/email/nudge-db'
+import { sendEmail } from '#/lib/email/send'
 
 const startHandler = createStartHandler((ctx) => {
   captureRouteErrors(ctx.router.state.matches)
@@ -33,14 +38,35 @@ async function scheduledSweep(): Promise<void> {
   await runZatcaSweep({ env, store: await r2XmlStore() })
 }
 
+/** Once a day (06:00 UTC run): one reminder to users whose only invoice is a week old. */
+async function scheduledNudge(now: Date): Promise<void> {
+  const secret = process.env.BETTER_AUTH_SECRET
+  if (!secret || !shouldRunNudge(now)) return
+  const summary = await runNudge({
+    findCandidates: findNudgeCandidates,
+    markSent: markNudgeSent,
+    send: sendEmail,
+    siteUrl: emailSiteUrl(),
+    secret,
+    now,
+  })
+  console.log('[email] nudge run', JSON.stringify(summary))
+}
+
 const worker = {
   fetch: (request: Request, _env: unknown, ctx: WorkerContext) =>
     handleFetch(request, ctx, startHandler),
-  scheduled(_controller: unknown, _env: unknown, ctx: WorkerContext) {
+  scheduled(controller: { scheduledTime?: number }, _env: unknown, ctx: WorkerContext) {
     ctx.waitUntil(
       scheduledSweep().catch((e: unknown) => {
         captureServerError(e, 'cron')
         console.error('[zatca] sweep crashed', (e as Error).message)
+      }),
+    )
+    ctx.waitUntil(
+      scheduledNudge(new Date(controller.scheduledTime ?? Date.now())).catch((e: unknown) => {
+        captureServerError(e, 'cron')
+        console.error('[email] nudge crashed', (e as Error).message)
       }),
     )
   },

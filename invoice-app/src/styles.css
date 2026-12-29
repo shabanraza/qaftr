@@ -580,6 +580,29 @@ a {
   color: var(--primary-foreground);
 }
 
+/* The workspace is dense working UI: 8px corners and tighter rows. The public
+   site keeps the rounder look. Scoped on body so menus and dialogs, which
+   render outside the workspace frame, match too. */
+body:has(.qaftr-workspace) .qaftr-marketing {
+  --radius: 0.625rem;
+}
+
+body:has(.qaftr-workspace) :is([data-slot='button'], [data-slot='input'], [data-slot='textarea'], select, [data-slot='toggle-group'], [data-slot='toggle-group-item']) {
+  border-radius: calc(var(--radius) - 2px);
+}
+
+.qaftr-workspace :is(th, td) {
+  padding-block: 0.5rem;
+}
+
+/* Phones and tablets keep the taller controls for tapping. */
+@media (min-width: 64rem) {
+  body:has(.qaftr-workspace) :is([data-slot='input'], select, [data-slot='button'][data-size='default']:not([data-variant='link'])) {
+    height: 2rem;
+    padding-block: 0.25rem;
+  }
+}
+
 .qaftr-marketing a:not([data-slot='button']) {
   text-decoration: none;
   color: inherit;
@@ -640,6 +663,11 @@ a {
 
 .qaftr-nav-link:hover::after {
   transform: scaleX(1);
+}
+
+/* Set before first paint on a device that was signed in (lib/session-state). */
+.qaftr-known-user [data-signed-out] {
+  visibility: hidden;
 }
 
 .qaftr-rise {

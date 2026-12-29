@@ -1,4 +1,4 @@
-import { and, desc, eq, max, ne, sql } from "drizzle-orm";
+import { and, desc, eq, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { computeInvoiceTotals } from "@zatca/shared";
@@ -17,6 +17,7 @@ import { resubmitInvoice } from "#/lib/zatca/resubmit";
 import { claimChain, loadSigningCredential, readChain, saveOutcome, submissionCount } from "#/lib/zatca/egs-store";
 import { r2XmlStore } from "#/lib/zatca/xml-store";
 import { createTRPCRouter, protectedProcedure } from "../init";
+import { isUniqueViolation, nextInvoiceSeq } from "../invoice-seq";
 
 const onboardInput = z.object({
   otp: z.string().max(12).optional(),
@@ -268,10 +269,7 @@ export const zatcaRouter = createTRPCRouter({
 
     let note: typeof invoices.$inferSelect | undefined;
     for (let attempt = 0; attempt < 3 && !note; attempt++) {
-      const [maxRow] = await db
-        .select({ max: max(invoices.seqNumber) })
-        .from(invoices)
-        .where(eq(invoices.businessId, original.businessId));
+      const seqNumber = await nextInvoiceSeq(original.businessId);
       const id = crypto.randomUUID();
       try {
         [note] = await db
@@ -281,7 +279,7 @@ export const zatcaRouter = createTRPCRouter({
             ownerId: ctx.userId,
             businessId: original.businessId,
             clientId: original.clientId,
-            seqNumber: (maxRow?.max ?? 0) + 1,
+            seqNumber,
             issueDate: new Date(),
             // Notes carry no payment status of their own.
             status: "draft",
@@ -296,7 +294,7 @@ export const zatcaRouter = createTRPCRouter({
           })
           .returning();
       } catch (e) {
-        if ((e as { code?: string }).code === "23505" && attempt < 2) continue;
+        if (isUniqueViolation(e) && attempt < 2) continue;
         throw e;
       }
       await db.insert(lineItems).values(

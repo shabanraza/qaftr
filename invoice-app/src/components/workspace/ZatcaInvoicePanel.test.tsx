@@ -64,7 +64,7 @@ describe('ZatcaInvoicePanel', () => {
     })
     render(<ZatcaInvoicePanel lang="en" invoice={unsigned} connected onIssue={onIssue} onRetry={vi.fn()} />)
     fireEvent.click(screen.getByRole('button', { name: /Send to ZATCA/ }))
-    expect((await screen.findByRole('alert')).textContent).toMatch(/client’s B2B details are incomplete/)
+    expect((await screen.findByRole('alert')).textContent).toMatch(/customer’s B2B details are incomplete/)
   })
 })
 

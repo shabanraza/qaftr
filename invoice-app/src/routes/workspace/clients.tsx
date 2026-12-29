@@ -37,11 +37,11 @@ export const Route = createFileRoute('/workspace/clients')({
   head: ({ match }) => {
     const lang = resolveLang(match.search)
     return buildMarketingHead({
-      title: lang === 'ar' ? 'العملاء — قافتر' : 'Clients — Qaftr',
+      title: lang === 'ar' ? 'العملاء — قافتر' : 'Customers — Qaftr',
       description:
         lang === 'ar'
           ? 'إدارة عملاء قافتر المحفوظين.'
-          : 'Manage saved Qaftr clients.',
+          : 'Manage saved Qaftr customers.',
       path: '/workspace/clients',
       lang,
     })
@@ -81,34 +81,34 @@ const COPY = {
     emptyHint: 'أضف أول عميل لإعادة استخدام بياناته عند إنشاء الفواتير.',
   },
   en: {
-    title: 'Clients',
-    subtitle: 'Save your clients once and reuse them on invoices and quotes.',
+    title: 'Customers',
+    subtitle: 'Save your customers once and reuse them on invoices and quotes.',
     name: 'Name',
     vat: 'VAT number',
     email: 'Email',
     phone: 'Phone',
     status: 'B2B invoices',
-    create: 'Add client',
-    createTitle: 'Add a new client',
-    createHint: 'Save client details for invoices and quotes.',
-    editTitle: 'Edit client',
+    create: 'Add customer',
+    createTitle: 'Add a new customer',
+    createHint: 'Save customer details for invoices and quotes.',
+    editTitle: 'Edit customer',
     editHint: 'Changes apply to new invoices only; issued invoices stay as they are.',
     saveChanges: 'Save changes',
     cancel: 'Cancel',
     edit: 'Edit',
-    saved: 'Client saved.',
-    namePlaceholder: 'Client or company name',
+    saved: 'Customer saved.',
+    namePlaceholder: 'Customer or company name',
     vatPlaceholder: '300000000000003',
     emailPlaceholder: 'client@example.com',
     phonePlaceholder: '+966 5x xxx xxxx',
-    requiredName: 'Enter a client name.',
+    requiredName: 'Enter a customer name.',
     invalidEmail: 'Enter a valid email or leave it blank.',
     vatRule: '15 digits, starting and ending with 3',
     checkFields: 'Check the highlighted fields.',
-    saveFailed: 'Could not save the client.',
+    saveFailed: 'Could not save the customer.',
     saving: 'Saving...',
-    empty: 'No saved clients yet.',
-    emptyHint: 'Add your first client to reuse their details when creating invoices.',
+    empty: 'No saved customers yet.',
+    emptyHint: 'Add your first customer to reuse their details when creating invoices.',
   },
 }
 
@@ -333,13 +333,13 @@ function WorkspaceClientsPage() {
         </Empty>
       ) : (
         <div className="relative overflow-x-auto">
-          <table className="w-full min-w-[760px] text-sm">
+          <table className="w-full text-sm">
             <thead className="border-b border-border text-xs font-medium text-muted-foreground">
               <tr>
                 <th className="px-5 py-3 text-start">{copy.name}</th>
-                <th className="px-5 py-3 text-start">{copy.vat}</th>
-                <th className="px-5 py-3 text-start">{copy.email}</th>
-                <th className="px-5 py-3 text-start">{copy.phone}</th>
+                <th className="hidden px-5 py-3 text-start md:table-cell">{copy.vat}</th>
+                <th className="hidden px-5 py-3 text-start md:table-cell">{copy.email}</th>
+                <th className="hidden px-5 py-3 text-start md:table-cell">{copy.phone}</th>
                 <th className="px-5 py-3 text-start">{copy.status}</th>
                 <th className="px-5 py-3">
                   <span className="sr-only">{copy.edit}</span>
@@ -353,11 +353,11 @@ function WorkspaceClientsPage() {
                   className={client.id === editingId ? 'bg-primary/5' : 'hover:bg-background/50'}
                 >
                   <td className="px-5 py-3 font-medium text-foreground">{client.name}</td>
-                  <td className="px-5 py-3 text-muted-foreground">
+                  <td className="hidden px-5 py-3 text-muted-foreground md:table-cell">
                     <span dir="ltr">{client.vatNumber || '—'}</span>
                   </td>
-                  <td className="px-5 py-3 text-muted-foreground">{client.email || '—'}</td>
-                  <td className="px-5 py-3 text-muted-foreground">
+                  <td className="hidden px-5 py-3 text-muted-foreground md:table-cell">{client.email || '—'}</td>
+                  <td className="hidden px-5 py-3 text-muted-foreground md:table-cell">
                     <span dir="ltr">{client.phone || '—'}</span>
                   </td>
                   <td className="px-5 py-3">

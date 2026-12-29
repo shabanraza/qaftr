@@ -100,6 +100,13 @@ type InstantInvoiceCopy = {
     noAccount: string;
     continueWithout: string;
     saving: string;
+    forgot: string;
+    forgotTitle: string;
+    forgotBody: string;
+    sendLink: string;
+    sending: string;
+    forgotSent: string;
+    backToSignIn: string;
   };
   saved: {
     title: string;
@@ -243,6 +250,13 @@ const ar: InstantInvoiceCopy = {
     noAccount: "ليس لديك حساب؟",
     continueWithout: "متابعة بدون حفظ",
     saving: "جارٍ الحفظ…",
+    forgot: "نسيت كلمة المرور؟",
+    forgotTitle: "تعيين كلمة مرور جديدة",
+    forgotBody: "اكتب بريدك الإلكتروني وسنرسل لك رابطاً لتعيين كلمة مرور جديدة.",
+    sendLink: "إرسال رابط التعيين",
+    sending: "جارٍ الإرسال…",
+    forgotSent: "إذا كان هذا البريد مسجلاً لدينا، أرسلنا إليه رابطاً لتعيين كلمة مرور جديدة.",
+    backToSignIn: "العودة إلى تسجيل الدخول",
   },
   saved: {
     title: "تم حفظ الفاتورة",
@@ -386,6 +400,13 @@ const en: InstantInvoiceCopy = {
     noAccount: "Don't have an account?",
     continueWithout: "Continue without saving",
     saving: "Saving…",
+    forgot: "Forgot password?",
+    forgotTitle: "Set a new password",
+    forgotBody: "Enter your email and we'll send you a link to set a new password.",
+    sendLink: "Send reset link",
+    sending: "Sending…",
+    forgotSent: "If this email has an account, we've sent it a link to set a new password.",
+    backToSignIn: "Back to sign in",
   },
   saved: {
     title: "Invoice saved",

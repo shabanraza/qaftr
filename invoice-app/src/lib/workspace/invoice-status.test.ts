@@ -13,6 +13,13 @@ describe('withEffectiveStatus', () => {
     expect(withEffectiveStatus({ status: 'unpaid', dueDate: null }, now).status).toBe('unpaid')
   })
 
+  it('is not overdue on the due date itself, until the day ends in Saudi Arabia', () => {
+    const due = { status: 'unpaid', dueDate: new Date('2026-11-14') }
+    expect(withEffectiveStatus(due, now).status).toBe('unpaid')
+    expect(withEffectiveStatus(due, new Date('2026-11-14T20:59:00Z')).status).toBe('unpaid')
+    expect(withEffectiveStatus(due, new Date('2026-11-14T21:01:00Z')).status).toBe('overdue')
+  })
+
   it('never changes paid or draft invoices', () => {
     expect(withEffectiveStatus({ status: 'paid', dueDate: new Date('2026-01-01') }, now).status).toBe('paid')
     expect(withEffectiveStatus({ status: 'draft', dueDate: new Date('2026-01-01') }, now).status).toBe('draft')

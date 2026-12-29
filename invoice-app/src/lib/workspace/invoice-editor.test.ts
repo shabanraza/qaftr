@@ -183,6 +183,11 @@ describe('nextDocumentSeq', () => {
     expect(nextDocumentSeq([])).toBe(1)
   })
 
+  it('does not offer the number of a deleted invoice again', () => {
+    expect(nextDocumentSeq([{ seqNumber: 2 }], 3)).toBe(4)
+    expect(nextDocumentSeq([], 1)).toBe(2)
+  })
+
   it('continues after credit and debit notes, which share the sequence with invoices', () => {
     expect(
       nextDocumentSeq([

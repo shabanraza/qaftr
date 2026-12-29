@@ -1,6 +1,9 @@
-import { Link, useRouterState } from '@tanstack/react-router'
+import { Link, useRouter, useRouterState } from '@tanstack/react-router'
+import type { QueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { authClient } from '#/lib/auth-client'
+import { clearEditorDraft } from '#/lib/workspace/editor-draft'
+import { useSignedIn } from '#/lib/session-state'
 import { langDir, regionFromPath } from '#/lib/marketing/lang'
 import { toArabicIndic } from '#/lib/sa/format'
 import type { MarketingLang } from '#/lib/marketing/lang'
@@ -29,7 +32,8 @@ type MarketingLayoutProps = {
 export function MarketingLayout({ lang, children, deadline = false }: MarketingLayoutProps) {
   const dir = langDir(lang)
   const copy = t(lang)
-  const { data: session } = authClient.useSession()
+  const signedIn = useSignedIn()
+  const router = useRouter()
   const homeSearch = lang === 'en' ? { lang: 'en' as const } : {}
   const [authOpen, setAuthOpen] = useState(false)
   const [authMode, setAuthMode] = useState<'signup' | 'signin'>('signup')
@@ -42,7 +46,13 @@ export function MarketingLayout({ lang, children, deadline = false }: MarketingL
     setAuthOpen(true)
   }
   const signOut = () => {
-    void authClient.signOut()
+    // Same as the workspace: the next person on this device must not see
+    // the previous account's cached invoices.
+    const context = router.options.context as { queryClient?: QueryClient } | undefined
+    void authClient.signOut().then(() => {
+      context?.queryClient?.clear()
+      clearEditorDraft()
+    })
   }
 
   return (
@@ -110,7 +120,7 @@ export function MarketingLayout({ lang, children, deadline = false }: MarketingL
           </nav>
 
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-            {session?.user ? (
+            {signedIn ? (
               <>
                 <Button
                   variant="outline"
@@ -141,6 +151,7 @@ export function MarketingLayout({ lang, children, deadline = false }: MarketingL
                   variant="ghost"
                   size="sm"
                   className="hidden lg:inline-flex"
+                  data-signed-out
                   onClick={() => openAuth('signin')}
                 >
                   {lang === 'ar' ? 'تسجيل الدخول' : 'Sign in'}
@@ -148,6 +159,7 @@ export function MarketingLayout({ lang, children, deadline = false }: MarketingL
                 <Button
                   size="sm"
                   className="qaftr-btn-primary hidden lg:inline-flex"
+                  data-signed-out
                   onClick={() => openAuth('signup')}
                 >
                   {lang === 'ar' ? 'إنشاء حساب' : 'Create account'}
@@ -159,7 +171,7 @@ export function MarketingLayout({ lang, children, deadline = false }: MarketingL
             <MarketingMobileMenu
               lang={lang}
               items={navItems}
-              signedIn={Boolean(session?.user)}
+              signedIn={signedIn}
               onSignIn={() => openAuth('signin')}
               onSignUp={() => openAuth('signup')}
               onSignOut={signOut}
@@ -172,15 +184,12 @@ export function MarketingLayout({ lang, children, deadline = false }: MarketingL
 
       <main className="relative z-10">{children}</main>
 
-      {!session?.user ? (
+      {!signedIn ? (
         <AuthGateDialog
           lang={lang}
           open={authOpen}
           onClose={() => setAuthOpen(false)}
-          onSuccess={() => {
-            setAuthOpen(false)
-            void authClient.getSession()
-          }}
+          onSuccess={() => setAuthOpen(false)}
           initialMode={authMode}
           context="general"
         />

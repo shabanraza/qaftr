@@ -142,7 +142,7 @@ function WorkspaceNewQuotePage() {
     }
 
     if (!manualClientName.trim()) {
-      setErrorMsg(isArabic ? 'اسم العميل مطلوب.' : 'Client name is required.')
+      setErrorMsg(isArabic ? 'اسم العميل مطلوب.' : 'Customer name is required.')
       return
     }
 
@@ -167,7 +167,7 @@ function WorkspaceNewQuotePage() {
         clientId = newClient.id
       }
 
-      await createQuoteMutation.mutateAsync({
+      const quote = await createQuoteMutation.mutateAsync({
         businessId: business.id,
         clientId: clientId || undefined,
         issueDate: new Date().toISOString(),
@@ -181,7 +181,7 @@ function WorkspaceNewQuotePage() {
       })
 
       void queryClient.invalidateQueries(trpc.quotes.list.queryFilter())
-      void navigate({ to: '/workspace/quotes', search })
+      void navigate({ to: '/workspace/quotes/$id', params: { id: quote.id }, search })
     } catch (err) {
       console.error(err)
       setErrorMsg(isArabic ? 'حدث خطأ أثناء حفظ عرض السعر.' : 'An error occurred while saving the quote.')
@@ -223,11 +223,11 @@ function WorkspaceNewQuotePage() {
         subtitle: 'Create and save quotes inside the workspace.',
         back: 'Back',
         businessTitle: 'Seller Business Details',
-        clientTitle: 'Client Details',
-        selectClient: 'Select saved client',
+        clientTitle: 'Customer Details',
+        selectClient: 'Select saved customer',
         manualClient: 'Manual entry',
-        clientName: 'Client name',
-        clientVat: 'Client VAT number (optional)',
+        clientName: 'Customer name',
+        clientVat: 'Customer VAT number (optional)',
         itemsTitle: 'Line Items',
         itemN: (n: number) => `Item #${n}`,
         removeItem: 'Delete item',
@@ -357,6 +357,7 @@ function WorkspaceNewQuotePage() {
                     <Input
                       value={item.description}
                       onChange={(e) => updateLineItem(item.id, { description: e.target.value })}
+                      aria-label={`${copy.itemDescription} ${index + 1}`}
                       placeholder={copy.itemDescription}
                       required
                     />
@@ -365,6 +366,7 @@ function WorkspaceNewQuotePage() {
                     <Input
                       value={item.qty}
                       onChange={(e) => updateLineItem(item.id, { qty: e.target.value })}
+                      aria-label={`${copy.itemQty} ${index + 1}`}
                       placeholder={copy.itemQty}
                       type="number"
                       step="any"
@@ -374,6 +376,7 @@ function WorkspaceNewQuotePage() {
                     <Input
                       value={item.unitPrice}
                       onChange={(e) => updateLineItem(item.id, { unitPrice: e.target.value })}
+                      aria-label={`${copy.itemPrice} ${index + 1}`}
                       placeholder={copy.itemPrice}
                       type="number"
                       step="0.01"

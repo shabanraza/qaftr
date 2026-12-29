@@ -159,6 +159,8 @@ export const businesses = pgTable("businesses", {
   district: text(),
   city: text(),
   postalCode: text("postal_code"),
+  // Highest number among deleted invoices, so it is never given out again.
+  lastDeletedInvoiceSeq: integer("last_deleted_invoice_seq").notNull().default(0),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
@@ -447,3 +449,16 @@ export const businessMembers = pgTable(
     index("business_members_accountant_idx").on(t.accountantUserId),
   ],
 );
+
+// ---------------------------------------------------------------------------
+// Email preferences: one reminder per user, and one-click unsubscribe
+// (src/lib/email/nudge.ts, src/routes/api/email/unsubscribe.ts).
+// ---------------------------------------------------------------------------
+
+export const emailPrefs = pgTable("email_prefs", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  nudgeSentAt: timestamp("nudge_sent_at"),
+  unsubscribedAt: timestamp("unsubscribed_at"),
+});

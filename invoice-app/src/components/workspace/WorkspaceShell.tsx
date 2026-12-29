@@ -1,10 +1,11 @@
 import { Link, useRouterState } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui'
 import { FileText, LogOut, Plus, ReceiptText, UserPlus } from 'lucide-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTRPC } from '#/integrations/trpc/react'
 import { authClient } from '#/lib/auth-client'
+import { clearEditorDraft } from '#/lib/workspace/editor-draft'
 import { clearCachedSession } from '#/lib/session-cache'
 import type { MarketingLang } from '#/lib/marketing/lang'
 import { Button } from '#/components/ui/button'
@@ -36,17 +37,24 @@ export function WorkspaceLayout({ lang, children }: { lang: MarketingLang; child
     setHasMounted(true)
   }, [])
 
+  // On phones the menu scrolls sideways: keep the current page's tab in view.
+  const navRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    navRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ block: 'nearest', inline: 'center' })
+  }, [active])
+
   async function signOut() {
     clearCachedSession(queryClient)
     await authClient.signOut()
     queryClient.clear()
+    clearEditorDraft()
   }
 
   return (
     <div
       dir={isArabic ? 'rtl' : 'ltr'}
       lang={lang}
-      className="qaftr-marketing relative flex h-screen flex-col overflow-hidden bg-background font-[family-name:var(--font-qaftr-body)] text-foreground"
+      className="qaftr-marketing qaftr-workspace relative flex h-screen flex-col overflow-hidden bg-background font-[family-name:var(--font-qaftr-body)] text-foreground"
     >
       {hasMounted && isPending ? (
         <div className="absolute inset-x-0 top-0 z-50 h-0.5 overflow-hidden bg-primary/20" aria-hidden>
@@ -70,7 +78,7 @@ export function WorkspaceLayout({ lang, children }: { lang: MarketingLang; child
 
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:grid lg:grid-cols-[208px_1fr]">
         <aside className="border-b border-border bg-background/60 lg:overflow-y-auto lg:border-b-0 lg:border-e">
-          <nav aria-label={copy.menu} className="relative flex gap-1 overflow-x-auto px-3 py-2 lg:flex-col lg:overflow-visible lg:pt-4">
+          <nav ref={navRef} aria-label={copy.menu} className="relative flex gap-1 overflow-x-auto px-3 py-2 lg:flex-col lg:overflow-visible lg:pt-4">
             {nav.map((item) => {
               const Icon = item.icon
               const isActive = active === item.id
@@ -161,7 +169,7 @@ type WorkspaceShellProps = {
 export function WorkspaceShell({ title, subtitle, actions, children }: WorkspaceShellProps) {
   return (
     <>
-      <div className="flex min-h-14 shrink-0 flex-col gap-3 border-b border-border px-5 py-3 md:flex-row md:items-center md:justify-between">
+      <div className="flex min-h-12 shrink-0 flex-col gap-3 border-b border-border px-5 py-2 md:flex-row md:items-center md:justify-between">
         <div>
           <h1 className="text-base font-semibold text-foreground">{title}</h1>
           {subtitle ? <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p> : null}

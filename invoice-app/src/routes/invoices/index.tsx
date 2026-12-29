@@ -9,13 +9,16 @@ import { MarketingLayout } from '#/components/marketing/MarketingLayout'
 import { langDir, marketingSearchSchema, resolveLang } from '#/lib/marketing/lang'
 import { buildMarketingHead } from '#/lib/marketing/seo'
 import { formatMoney } from '#/lib/instant-invoice/copy'
+import { cn } from '#/lib/utils'
+import { formatDocDate } from '#/lib/workspace/document-display'
+import { documentBadge } from '#/lib/workspace/money-totals'
+import { DeleteDocumentButton } from '#/components/workspace/DeleteDocumentButton'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { Card, CardContent } from '#/components/ui/card'
 import {
   Empty,
   EmptyContent,
-  EmptyDescription,
   EmptyHeader,
   EmptyTitle,
 } from '#/components/ui/empty'
@@ -36,13 +39,15 @@ export const Route = createFileRoute('/invoices/')({
 
     await context.queryClient.ensureQueryData(context.trpc.invoices.list.queryOptions())
   },
-  head: () =>
-    buildMarketingHead({
-      title: 'فواتيري — قافتر',
-      description: 'إدارة فواتيرك المحفوظة — QR زاتكا · PDF · فوترة إلكترونية.',
+  head: ({ match }) => {
+    const lang = resolveLang(match.search)
+    return buildMarketingHead({
+      title: lang === 'ar' ? 'فواتيري — قافتر' : 'My invoices — Qaftr',
+      description: lang === 'ar' ? 'فواتيرك المحفوظة في حساب قافتر.' : 'Invoices saved to your Qaftr account.',
       path: '/invoices',
-      lang: 'ar',
-    }),
+      lang,
+    })
+  },
   component: () => (
     <ClientAuthGuard>
       <InvoicesPage />
@@ -63,6 +68,8 @@ function InvoicesPage() {
     ...trpc.invoices.delete.mutationOptions(),
     onSuccess: () => {
       void queryClient.invalidateQueries(trpc.invoices.list.queryFilter())
+      // Carries the highest deleted number, which the editor's next number uses.
+      void queryClient.invalidateQueries(trpc.business.get.queryFilter())
     },
   })
 
@@ -75,9 +82,6 @@ function InvoicesPage() {
           loading: 'جاري التحميل…',
           empty: 'لا توجد فواتير محفوظة بعد.',
           emptyCta: 'أنشئ فاتورتك الأولى',
-          paid: 'مدفوعة',
-          unpaid: 'غير مدفوعة',
-          delete: 'حذف',
         }
       : {
           title: 'My invoices',
@@ -86,9 +90,6 @@ function InvoicesPage() {
           loading: 'Loading…',
           empty: 'No saved invoices yet.',
           emptyCta: 'Create your first invoice',
-          paid: 'Paid',
-          unpaid: 'Unpaid',
-          delete: 'Delete',
         }
 
   return (
@@ -117,7 +118,6 @@ function InvoicesPage() {
           <Empty className="border-border bg-card">
             <EmptyHeader>
               <EmptyTitle>{copy.empty}</EmptyTitle>
-              <EmptyDescription>{copy.empty}</EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
               <Button asChild variant="outline">
@@ -143,25 +143,20 @@ function InvoicesPage() {
                         {documentNumber(invoice.seqNumber, invoice.zatcaKind)}
                       </Link>
                       <p className="mt-1 text-sm text-muted-foreground">
-                        {new Date(invoice.issueDate).toLocaleDateString(
-                          lang === 'ar' ? 'ar-SA' : 'en-SA',
-                        )}{' '}
-                        · {formatMoney(invoice.total, lang)}
+                        {formatDocDate(invoice.issueDate, lang)} · {formatMoney(invoice.total, lang)}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Badge variant={invoice.status === 'paid' ? 'default' : 'outline'}>
-                        {invoice.status === 'paid' ? copy.paid : copy.unpaid}
+                      <Badge className={cn('border', documentBadge(invoice, lang).tone)} variant="outline">
+                        {documentBadge(invoice, lang).label}
                       </Badge>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="xs"
-                        className="text-destructive hover:text-destructive"
-                        onClick={() => deleteMutation.mutate({ id: invoice.id })}
-                      >
-                        {copy.delete}
-                      </Button>
+                      {invoice.zatcaStatus === 'not_required' || invoice.zatcaStatus === 'draft' ? (
+                        <DeleteDocumentButton
+                          lang={lang}
+                          name={documentNumber(invoice.seqNumber, invoice.zatcaKind)}
+                          onDelete={() => deleteMutation.mutateAsync({ id: invoice.id })}
+                        />
+                      ) : null}
                     </div>
                   </CardContent>
                 </Card>
