@@ -5,7 +5,8 @@ import type { PartyIssue } from '@zatca/shared'
 import { Button } from '#/components/ui/button'
 import { FormSection } from './FormSection'
 import type { MarketingLang } from '#/lib/marketing/lang'
-import { toArabicIndic } from '#/lib/sa/format'
+import { formatQty } from '#/lib/workspace/document-display'
+import { STATUS_TONE } from '#/lib/workspace/status-tone'
 import { getPartyCopy } from '#/lib/zatca/party-copy'
 import { parseProfileError } from '#/lib/zatca/party-input'
 import { cn } from '#/lib/utils'
@@ -26,7 +27,7 @@ const TEXT = {
     saved: 'تم الحفظ',
     failed: 'تعذّر الحفظ. حاول مرة أخرى.',
     ready: 'ملفك مكتمل للمرحلة الثانية من الفوترة الإلكترونية (الربط مع هيئة الزكاة والضريبة والجمارك).',
-    missing: (n: number) => `البيانات الناقصة للمرحلة الثانية: ${toArabicIndic(String(n))}`,
+    missing: (n: number) => `البيانات الناقصة للمرحلة الثانية: ${formatQty(n, 'ar')}`,
   },
   en: {
     identityTitle: 'Business details',
@@ -35,7 +36,7 @@ const TEXT = {
     saved: 'Saved',
     failed: 'Could not save. Please try again.',
     ready: 'Your profile is complete for ZATCA Phase 2 (integration).',
-    missing: (n: number) => `${n} ${n === 1 ? 'detail' : 'details'} missing for ZATCA Phase 2`,
+    missing: (n: number) => `${formatQty(n, 'en')} ${n === 1 ? 'detail' : 'details'} missing for ZATCA Phase 2`,
   },
 }
 
@@ -91,7 +92,7 @@ export function BusinessProfileForm({
   }
 
   return (
-    <form onSubmit={submit} noValidate className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+    <form onSubmit={submit} noValidate className="flex flex-col gap-6">
       <div className="flex min-w-0 flex-col gap-6">
         <div className="flex flex-col">
           <FormSection label={t.identityTitle}>
@@ -122,23 +123,20 @@ export function BusinessProfileForm({
       <aside
         data-testid="zatca-readiness"
         aria-live="polite"
-        className={cn(
-          'border-s-2 py-1 ps-4 text-sm lg:sticky lg:top-6',
-          readiness.ready ? 'border-primary' : 'border-[var(--qaftr-gold)]',
-        )}
+        className={cn('order-first rounded-lg border px-4 py-3 text-sm', STATUS_TONE[readiness.ready ? 'good' : 'waiting'])}
       >
         {readiness.ready ? (
-          <p className="flex gap-2 font-medium text-foreground">
-            <CheckCircle2Icon className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+          <p className="flex gap-2 font-medium">
+            <CheckCircle2Icon className="mt-0.5 size-4 shrink-0" aria-hidden />
             {t.ready}
           </p>
         ) : (
           <>
-            <p className="flex gap-2 font-semibold text-foreground">
-              <CircleAlertIcon className="mt-0.5 size-4 shrink-0 text-[var(--qaftr-gold)]" aria-hidden />
+            <p className="flex gap-2 font-semibold">
+              <CircleAlertIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
               {t.missing(readiness.issues.length)}
             </p>
-            <ul className="mt-2 flex list-disc flex-col gap-1 ps-9 text-muted-foreground">
+            <ul className="mt-2 flex list-disc flex-col gap-1 ps-9">
               {readiness.issues.map((issue) => (
                 <li key={issue.field}>{copy.issueLine(issue.field === 'name' ? { ...issue, field: 'nameAr' as never } : issue)}</li>
               ))}

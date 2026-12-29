@@ -1,12 +1,13 @@
-import { useMemo } from 'react'
-import { formatDocDate } from '#/lib/workspace/document-display'
-import { Briefcase, Download } from 'lucide-react'
+import { Fragment, useMemo } from 'react'
+import { formatDocDate, formatQty } from '#/lib/workspace/document-display'
+import { Download } from 'lucide-react'
 import { documentNumber } from '#/lib/zatca/document-kind'
 import { csvAmounts, documentBadge, groupByMonth, overallTotals as computeOverallTotals } from '#/lib/workspace/money-totals'
 import { formatMoney } from '#/lib/instant-invoice/copy'
-import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
 import { Button } from '#/components/ui/button'
 import { Skeleton } from '#/components/ui/skeleton'
+import { StatStrip } from './StatStrip'
+import { WorkspaceEmpty } from './WorkspaceState'
 import type { MarketingLang } from '#/lib/marketing/lang'
 
 type PacketInvoice = Parameters<typeof documentBadge>[0] &
@@ -80,9 +81,9 @@ export function AccountantPacketView({ lang, invoices, isLoading, filePrefix = '
         empty: 'لا توجد فواتير بعد.',
       }
     : {
-        salesCount: 'Sales Count',
-        totalVat: 'Total VAT Collected',
-        totalSales: 'Total Sales (incl. VAT)',
+        salesCount: 'Sales count',
+        totalVat: 'Total VAT collected',
+        totalSales: 'Total sales (incl. VAT)',
         month: 'Month',
         count: 'Invoices',
         subtotal: 'Subtotal (excl. VAT)',
@@ -95,95 +96,86 @@ export function AccountantPacketView({ lang, invoices, isLoading, filePrefix = '
 
   if (isLoading) {
     return (
-      <div className="space-y-4 p-5">
-        <Skeleton className="h-28 w-full" />
-        <Skeleton className="h-64 w-full" />
+      <div aria-busy="true">
+        <div className="grid grid-cols-2 gap-4 border-b border-border p-5 sm:grid-cols-3">
+          <Skeleton className="h-12" />
+          <Skeleton className="h-12" />
+          <Skeleton className="h-12 max-sm:col-span-2" />
+        </div>
+        <div className="space-y-2 p-5">
+          <Skeleton className="h-10" />
+          <Skeleton className="h-10" />
+          <Skeleton className="h-10" />
+        </div>
       </div>
     )
   }
 
-  if (!rows.length) {
-    return (
-      <div className="max-w-4xl p-5">
-        <Card className="border-border/60 p-8 text-center shadow-none">
-          <CardHeader className="flex flex-col items-center">
-            <Briefcase className="mb-3 size-10 text-muted-foreground" />
-            <CardTitle className="text-sm font-semibold">{copy.empty}</CardTitle>
-          </CardHeader>
-        </Card>
-      </div>
-    )
-  }
+  if (!rows.length) return <WorkspaceEmpty text={copy.empty} />
 
   return (
-    <div className="max-w-5xl space-y-6 p-5">
-      {/* Top Overall Summary Cards */}
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Card className="border-border/60 bg-muted/10 shadow-none">
-          <CardContent className="p-4">
-            <p className="text-xs font-semibold uppercase text-muted-foreground">{copy.salesCount}</p>
-            <p className="mt-2 text-2xl font-bold tabular-nums text-foreground">{overallTotals.salesCount}</p>
-          </CardContent>
-        </Card>
-        <Card className="border-border/60 bg-muted/10 shadow-none">
-          <CardContent className="p-4">
-            <p className="text-xs font-semibold uppercase text-muted-foreground">{copy.totalVat}</p>
-            <p className="mt-2 text-2xl font-bold tabular-nums text-foreground">{formatMoney(overallTotals.totalVat, lang)}</p>
-          </CardContent>
-        </Card>
-        <Card className="border-border/60 bg-muted/10 shadow-none">
-          <CardContent className="p-4">
-            <p className="text-xs font-semibold uppercase text-muted-foreground">{copy.totalSales}</p>
-            <p className="mt-2 text-2xl font-bold tabular-nums text-foreground">{formatMoney(overallTotals.totalSales, lang)}</p>
-          </CardContent>
-        </Card>
-      </div>
+    <div>
+      <StatStrip
+        stats={[
+          { label: copy.salesCount, value: formatQty(overallTotals.salesCount, lang) },
+          { label: copy.totalVat, value: formatMoney(overallTotals.totalVat, lang) },
+          { label: copy.totalSales, value: formatMoney(overallTotals.totalSales, lang) },
+        ]}
+      />
 
-      {/* Monthly Breakdown Table */}
-      <Card className="overflow-hidden border-border/60 py-0 shadow-none">
-        <CardContent className="p-0">
-          <div className="relative overflow-x-auto">
-            <table className="w-full min-w-[800px] text-sm">
-              <thead className="border-b border-border bg-background/50 text-xs font-medium text-muted-foreground">
-                <tr>
-                  <th className="px-5 py-3 text-start">{copy.month}</th>
-                  <th className="px-5 py-3 text-start">{copy.count}</th>
-                  <th className="px-5 py-3 text-start">{copy.subtotal}</th>
-                  <th className="px-5 py-3 text-start">{copy.vat}</th>
-                  <th className="px-5 py-3 text-start">{copy.total}</th>
-                  <th className="px-5 py-3 text-start">{copy.actions}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {monthlyGroups.map((group) => (
-                  <tr key={group.monthKey} className="hover:bg-background/30">
-                    <td className="px-5 py-4 font-bold text-foreground">{formatMonthName(group.monthKey)}</td>
-                    <td className="px-5 py-4 tabular-nums text-muted-foreground">{group.count}</td>
-                    <td className="px-5 py-4 tabular-nums text-muted-foreground">{formatMoney(group.subtotal, lang)}</td>
-                    <td className="px-5 py-4 font-medium tabular-nums text-emerald-600 dark:text-emerald-400">
-                      {formatMoney(group.vatAmount, lang)}
-                    </td>
-                    <td className="px-5 py-4 font-semibold tabular-nums text-foreground">{formatMoney(group.total, lang)}</td>
-                    <td className="px-5 py-4">
-                      <Button
-                        type="button"
-                        size="xs"
-                        variant="outline"
-                        className="gap-1.5 border-border font-medium hover:bg-accent hover:text-accent-foreground"
-                        onClick={() => handleExportCsv(group.monthKey, group.invoices as PacketInvoice[])}
-                      >
-                        <Download className="size-3.5" />
-                        {copy.exportCsv}
-                      </Button>
-                    </td>
-                  </tr>
+      <table className="w-full text-sm">
+        <thead className="border-b border-border bg-background/50 text-xs font-medium text-muted-foreground">
+          <tr>
+            <th className="px-5 py-3 text-start">{copy.month}</th>
+            <th className="hidden px-5 py-3 text-end md:table-cell">{copy.count}</th>
+            <th className="hidden px-5 py-3 text-end md:table-cell">{copy.subtotal}</th>
+            <th className="hidden px-5 py-3 text-end md:table-cell">{copy.vat}</th>
+            <th className="hidden px-5 py-3 text-end md:table-cell">{copy.total}</th>
+            <th className="px-5 py-3 text-end">{copy.actions}</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border border-b border-border">
+          {monthlyGroups.map((group) => {
+            const figures = [
+              [copy.count, formatQty(group.count, lang)],
+              [copy.subtotal, formatMoney(group.subtotal, lang)],
+              [copy.vat, formatMoney(group.vatAmount, lang)],
+              [copy.total, formatMoney(group.total, lang)],
+            ] as const
+            return (
+              <tr key={group.monthKey} className="hover:bg-background/50">
+                <td className="px-5 py-4 font-medium text-foreground">
+                  {formatMonthName(group.monthKey)}
+                  <dl data-testid="month-stack" className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs font-normal md:hidden">
+                    {figures.map(([label, value]) => (
+                      <Fragment key={label}>
+                        <dt className="text-muted-foreground">{label}</dt>
+                        <dd className="text-end tabular-nums">{value}</dd>
+                      </Fragment>
+                    ))}
+                  </dl>
+                </td>
+                {figures.map(([label, value]) => (
+                  <td key={label} className="hidden whitespace-nowrap px-5 py-4 text-end tabular-nums text-foreground md:table-cell">
+                    {value}
+                  </td>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        </CardContent>
-      </Card>
-
+                <td className="px-5 py-4 text-end align-top md:align-middle">
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="outline"
+                    onClick={() => handleExportCsv(group.monthKey, group.invoices as PacketInvoice[])}
+                  >
+                    <Download className="size-3.5" />
+                    {copy.exportCsv}
+                  </Button>
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
     </div>
   )
 }

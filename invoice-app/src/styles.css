@@ -591,6 +591,20 @@ body:has(.qaftr-workspace) :is([data-slot='button'], [data-slot='input'], [data-
   border-radius: calc(var(--radius) - 2px);
 }
 
+/* Hover and selected rows: a light tint of the brand green. Also on body, for
+   menus that render outside the frame. */
+body:has(.qaftr-workspace),
+body:has(.qaftr-workspace) .qaftr-marketing {
+  --accent: color-mix(in oklab, var(--qaftr-green) 9%, white);
+  --accent-foreground: var(--qaftr-ink);
+}
+
+/* Flat panels, like the lists: a border, no shadow, 8px corners. */
+body:has(.qaftr-workspace) .qaftr-marketing [data-slot='card'] {
+  border-radius: calc(var(--radius) - 2px);
+  box-shadow: none;
+}
+
 /* The shadcn sidebar in Qaftr's colours (also in its phone drawer). */
 body:has(.qaftr-workspace) .qaftr-marketing {
   --sidebar: var(--background);

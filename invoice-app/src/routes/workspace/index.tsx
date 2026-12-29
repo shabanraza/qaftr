@@ -7,13 +7,8 @@ import { MoneyDeskDashboard } from '#/components/workspace/MoneyDeskDashboard'
 import { NewMenu, WorkspaceShell } from '#/components/workspace/WorkspaceShell'
 import { marketingSearchSchema, resolveLang } from '#/lib/marketing/lang'
 import { Skeleton } from '#/components/ui/skeleton'
-import {
-  Empty,
-  EmptyContent,
-  EmptyHeader,
-  EmptyTitle,
-} from '#/components/ui/empty'
 import { Button } from '#/components/ui/button'
+import { WorkspaceEmpty, WorkspaceError } from '#/components/workspace/WorkspaceState'
 
 const searchSchema = marketingSearchSchema.extend({
   // Added by the sign-in service when an email confirmation link fails.
@@ -45,6 +40,8 @@ function WorkspacePageIndex() {
   const isLoading = invoicesQuery.isLoading || clientsQuery.isLoading
   const invoices = invoicesQuery.data ?? []
   const clients = clientsQuery.data ?? []
+  const failed = [invoicesQuery, clientsQuery].filter((query) => query.isError && query.data === undefined)
+  const title = lang === 'ar' ? 'لوحة التحكم' : 'Dashboard'
   const clientsById = new Map(clients.map((client) => [client.id, client]))
 
   const copy =
@@ -61,17 +58,23 @@ function WorkspacePageIndex() {
   return (
     <>
       {error ? <ExpiredLinkNotice lang={lang} /> : null}
-      {isLoading ? (
-        <WorkspaceShell lang={lang} active="overview" title={lang === 'ar' ? 'الرئيسية' : 'Home'} actions={<NewMenu lang={lang} />}>
-          <div className="space-y-0">
-            <div className="grid gap-0 md:grid-cols-2 xl:grid-cols-4">
-              <Skeleton className="h-28 w-full rounded-none" />
-              <Skeleton className="h-28 w-full rounded-none" />
-              <Skeleton className="h-28 w-full rounded-none" />
-              <Skeleton className="h-28 w-full rounded-none" />
+      {failed.length ? (
+        <WorkspaceShell lang={lang} active="overview" title={title} actions={<NewMenu lang={lang} />}>
+          <WorkspaceError lang={lang} onRetry={() => failed.forEach((query) => void query.refetch())} />
+        </WorkspaceShell>
+      ) : isLoading ? (
+        <WorkspaceShell lang={lang} active="overview" title={title} actions={<NewMenu lang={lang} />}>
+          <div aria-busy="true">
+            <div className="grid grid-cols-2 gap-4 border-b border-border p-5 xl:grid-cols-4">
+              <Skeleton className="h-16" />
+              <Skeleton className="h-16" />
+              <Skeleton className="h-16" />
+              <Skeleton className="h-16" />
             </div>
-            <div className="block">
-              <Skeleton className="h-96 w-full rounded-none" />
+            <div className="space-y-2 p-5">
+              <Skeleton className="h-10" />
+              <Skeleton className="h-10" />
+              <Skeleton className="h-10" />
             </div>
           </div>
         </WorkspaceShell>
@@ -92,19 +95,14 @@ function WorkspacePageIndex() {
           clientCount={clients.length}
         />
       ) : (
-        <WorkspaceShell lang={lang} active="overview" title={lang === 'ar' ? 'الرئيسية' : 'Home'} actions={<NewMenu lang={lang} />}>
-          <Empty className="mx-auto my-10 max-w-3xl border-border bg-card/80">
-            <EmptyHeader>
-              <EmptyTitle>{copy.emptyTitle}</EmptyTitle>
-            </EmptyHeader>
-            <EmptyContent>
-              <Button asChild>
-                <Link to="/workspace/new-invoice" search={search}>
-                  {copy.emptyCta}
-                </Link>
-              </Button>
-            </EmptyContent>
-          </Empty>
+        <WorkspaceShell lang={lang} active="overview" title={title} actions={<NewMenu lang={lang} />}>
+          <WorkspaceEmpty text={copy.emptyTitle}>
+            <Button asChild>
+              <Link to="/workspace/new-invoice" search={search}>
+                {copy.emptyCta}
+              </Link>
+            </Button>
+          </WorkspaceEmpty>
         </WorkspaceShell>
       )}
     </>

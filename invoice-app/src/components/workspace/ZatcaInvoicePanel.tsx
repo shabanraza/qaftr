@@ -80,9 +80,9 @@ const TEXT = {
 }
 
 const TONE: Record<Tone, string> = {
-  ok: 'text-primary',
-  warn: 'text-amber-700 dark:text-amber-400',
-  bad: 'text-destructive',
+  ok: 'text-green-800',
+  warn: 'text-orange-800',
+  bad: 'text-red-800',
   idle: 'text-muted-foreground',
 }
 
@@ -143,7 +143,7 @@ export function ZatcaInvoicePanel({
   }
 
   return (
-    <section className="rounded-xl border border-border/80 p-4" data-testid="zatca-invoice-panel">
+    <section className="border-t border-border p-5" data-testid="zatca-invoice-panel">
       <h2 className="text-sm font-semibold text-foreground">{t.title}</h2>
       <p className={cn('mt-2 inline-flex items-center gap-1.5 text-sm font-medium', TONE[s.tone])}>
         <Icon className="size-4" aria-hidden />

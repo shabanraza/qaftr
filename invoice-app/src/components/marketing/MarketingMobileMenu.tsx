@@ -138,7 +138,7 @@ export function MarketingMobileMenu({
                     search={search}
                     className="no-underline"
                   >
-                    {ar ? 'مكتب المال' : 'Money desk'}
+                    {ar ? 'لوحة التحكم' : 'Dashboard'}
                   </Link>
                 </Button>
                 <Button variant="outline" onClick={runAndClose(onSignOut)}>

@@ -1,5 +1,5 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
-import { CreditCard } from 'lucide-react'
+import { ChevronRight, CreditCard } from 'lucide-react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTRPC } from '#/integrations/trpc/react'
@@ -8,6 +8,8 @@ import { BusinessProfileForm } from '#/components/workspace/BusinessProfileForm'
 import { ZatcaOnboardingCard } from '#/components/workspace/ZatcaOnboardingCard'
 import { AccountantAccessCard } from '#/components/workspace/AccountantAccessCard'
 import { getBillingCopy } from '#/lib/billing/copy'
+import { FormSection } from '#/components/workspace/FormSection'
+import { WorkspaceError } from '#/components/workspace/WorkspaceState'
 import { Skeleton } from '#/components/ui/skeleton'
 import { marketingSearchSchema, resolveLang } from '#/lib/marketing/lang'
 import { buildMarketingHead } from '#/lib/marketing/seo'
@@ -38,7 +40,8 @@ function WorkspaceBusinessPage() {
   const lang = resolveLang({ lang: searchLang })
   const trpc = useTRPC()
   const queryClient = useQueryClient()
-  const { data: business, isLoading } = useQuery(trpc.business.get.queryOptions())
+  const businessQuery = useQuery(trpc.business.get.queryOptions())
+  const { data: business, isLoading } = businessQuery
   const upsert = useMutation({
     ...trpc.business.upsert.mutationOptions(),
     onSuccess: () => {
@@ -46,8 +49,10 @@ function WorkspaceBusinessPage() {
       void queryClient.invalidateQueries(trpc.zatca.status.queryFilter())
     },
   })
-  const { data: zatcaStatus } = useQuery(trpc.zatca.status.queryOptions())
-  const { data: members = [] } = useQuery({ ...trpc.seat.members.queryOptions(), enabled: Boolean(business) })
+  const zatcaQuery = useQuery(trpc.zatca.status.queryOptions())
+  const zatcaStatus = zatcaQuery.data
+  const membersQuery = useQuery({ ...trpc.seat.members.queryOptions(), enabled: Boolean(business) })
+  const members = membersQuery.data ?? []
   const [inviteLink, setInviteLink] = useState<string | null>(null)
   const invite = useMutation({
     ...trpc.seat.invite.mutationOptions(),
@@ -72,43 +77,58 @@ function WorkspaceBusinessPage() {
       active="business"
       title={lang === 'ar' ? 'الإعدادات' : 'Settings'}
     >
-      <div className="flex flex-col gap-0 px-5 py-6">
-        {isLoading ? (
-          <Skeleton className="h-96 w-full max-w-4xl rounded-xl" />
-        ) : (
-          <BusinessProfileForm
-            key={business?.id ?? 'new'}
-            lang={lang}
-            initial={business ?? null}
-            onSave={(values) =>
-              upsert.mutateAsync({
-                ...values,
-                nameAr: values.nameAr ?? '',
-                defaultLanguage: business?.defaultLanguage ?? lang,
-              })
-            }
-          />
-        )}
-        {zatcaStatus ? (
-          <div className="mt-8 max-w-4xl border-t border-border pt-6">
-            <ZatcaOnboardingCard lang={lang} status={zatcaStatus} onOnboard={(values) => onboard.mutateAsync(values)} />
+      {businessQuery.isError && business === undefined ? (
+        // No form here: saving an empty one would overwrite the saved profile.
+        <WorkspaceError lang={lang} onRetry={() => void businessQuery.refetch()} />
+      ) : (
+        <div className="max-w-4xl p-5">
+          <div className="border-b border-border pb-6">
+            {isLoading ? (
+              <div aria-busy="true" className="flex flex-col gap-4">
+                <Skeleton className="h-14" />
+                <Skeleton className="h-40" />
+                <Skeleton className="h-40" />
+              </div>
+            ) : (
+              <BusinessProfileForm
+                key={business?.id ?? 'new'}
+                lang={lang}
+                initial={business ?? null}
+                onSave={(values) =>
+                  upsert.mutateAsync({
+                    ...values,
+                    nameAr: values.nameAr ?? '',
+                    defaultLanguage: business?.defaultLanguage ?? lang,
+                  })
+                }
+              />
+            )}
           </div>
-        ) : null}
-        <div className="mt-8 max-w-4xl border-t border-border pt-6">
-          <Link
-            to="/workspace/billing"
-            search={lang === 'en' ? { lang: 'en' as const } : {}}
-            className="inline-flex items-center gap-2 text-sm font-semibold text-primary no-underline hover:underline"
-          >
-            <CreditCard className="size-4" aria-hidden />
-            {getBillingCopy(lang).settingsLink}
-          </Link>
-        </div>
-        {business ? (
-          <div className="mt-8 max-w-4xl border-t border-border pt-6">
+          {zatcaStatus ? (
+            <ZatcaOnboardingCard lang={lang} status={zatcaStatus} onOnboard={(values) => onboard.mutateAsync(values)} />
+          ) : zatcaQuery.isError ? (
+            <div className="border-b border-border">
+              <WorkspaceError lang={lang} onRetry={() => void zatcaQuery.refetch()} />
+            </div>
+          ) : null}
+          <FormSection>
+            <Link
+              to="/workspace/billing"
+              search={lang === 'en' ? { lang: 'en' as const } : {}}
+              className="flex items-center justify-between gap-3 text-base font-semibold text-foreground no-underline hover:text-primary"
+            >
+              <span className="flex items-center gap-2">
+                <CreditCard className="size-4 text-primary" aria-hidden />
+                {getBillingCopy(lang).settingsLink}
+              </span>
+              <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
+            </Link>
+          </FormSection>
+          {business ? (
             <AccountantAccessCard
               lang={lang}
               members={members}
+              onRetry={membersQuery.isError && membersQuery.data === undefined ? () => void membersQuery.refetch() : undefined}
               inviteLink={inviteLink}
               creating={invite.isPending}
               error={invite.error?.message ?? revoke.error?.message ?? null}
@@ -116,9 +136,9 @@ function WorkspaceBusinessPage() {
               onRevoke={(id) => revoke.mutate({ id })}
               onDismissLink={() => setInviteLink(null)}
             />
-          </div>
-        ) : null}
-      </div>
+          ) : null}
+        </div>
+      )}
     </WorkspaceShell>
   )
 }

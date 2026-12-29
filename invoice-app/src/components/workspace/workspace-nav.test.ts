@@ -20,7 +20,7 @@ describe('workspaceSectionForPath', () => {
 describe('getWorkspaceNav', () => {
   it('has six sections in order, without a WhatsApp page', () => {
     expect(getWorkspaceNav('en').map((item) => item.label)).toEqual([
-      'Home',
+      'Dashboard',
       'Invoices',
       'Quotes',
       'Customers',
@@ -31,7 +31,7 @@ describe('getWorkspaceNav', () => {
 
   it('has Arabic labels', () => {
     expect(getWorkspaceNav('ar').map((item) => item.label)).toEqual([
-      'الرئيسية',
+      'لوحة التحكم',
       'الفواتير',
       'عروض الأسعار',
       'العملاء',

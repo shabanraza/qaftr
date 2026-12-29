@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useTRPC } from '#/integrations/trpc/react'
 import { WorkspaceShell } from '#/components/workspace/WorkspaceShell'
 import { AccountantPacketView } from '#/components/workspace/AccountantPacketView'
+import { WorkspaceError } from '#/components/workspace/WorkspaceState'
 import { marketingSearchSchema, resolveLang } from '#/lib/marketing/lang'
 import { buildMarketingHead } from '#/lib/marketing/seo'
 
@@ -34,7 +35,7 @@ function WorkspaceAccountantPage() {
   const isArabic = lang === 'ar'
   const trpc = useTRPC()
 
-  const { data: invoices = [], isLoading } = useQuery(trpc.invoices.list.queryOptions())
+  const { data, isLoading, isError, refetch } = useQuery(trpc.invoices.list.queryOptions())
 
   return (
     <WorkspaceShell
@@ -42,7 +43,11 @@ function WorkspaceAccountantPage() {
       active="accountant"
       title={isArabic ? 'التقارير' : 'Reports'}
     >
-      <AccountantPacketView lang={lang} invoices={invoices} isLoading={isLoading} />
+      {isError && data === undefined ? (
+        <WorkspaceError lang={lang} onRetry={() => void refetch()} />
+      ) : (
+        <AccountantPacketView lang={lang} invoices={data ?? []} isLoading={isLoading} />
+      )}
     </WorkspaceShell>
   )
 }

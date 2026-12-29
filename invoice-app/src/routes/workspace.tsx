@@ -20,7 +20,7 @@ export const Route = createFileRoute('/workspace')({
   head: ({ match }) => {
     const lang = resolveLang(match.search)
     return buildMarketingHead({
-      title: lang === 'ar' ? 'مكتب المال — قافتر' : 'Qaftr money desk',
+      title: lang === 'ar' ? 'لوحة التحكم — قافتر' : 'Dashboard — Qaftr',
       description:
         lang === 'ar'
           ? 'متابعة الفواتير والعملاء والتحصيل من لوحة واحدة داخل قافتر.'

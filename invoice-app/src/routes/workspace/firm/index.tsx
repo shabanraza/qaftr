@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTRPC } from '#/integrations/trpc/react'
 import { WorkspaceShell } from '#/components/workspace/WorkspaceShell'
 import { FirmClientsList } from '#/components/workspace/FirmClientsList'
+import { WorkspaceError } from '#/components/workspace/WorkspaceState'
 import { getSeatCopy } from '#/lib/accountant/copy'
 import { marketingSearchSchema, resolveLang } from '#/lib/marketing/lang'
 import { buildMarketingHead } from '#/lib/marketing/seo'
@@ -27,7 +28,7 @@ function FirmPage() {
   const c = getSeatCopy(lang).firm
   const trpc = useTRPC()
   const queryClient = useQueryClient()
-  const { data: clients = [], isLoading } = useQuery(trpc.seat.clients.queryOptions())
+  const { data, isLoading, isError, refetch } = useQuery(trpc.seat.clients.queryOptions())
   const leave = useMutation({
     ...trpc.seat.leave.mutationOptions(),
     onSuccess: () => void queryClient.invalidateQueries(trpc.seat.clients.queryFilter()),
@@ -35,7 +36,11 @@ function FirmPage() {
 
   return (
     <WorkspaceShell lang={lang} active="firm" title={c.title}>
-      <FirmClientsList lang={lang} isLoading={isLoading} clients={clients} onLeave={(id) => leave.mutate({ id })} />
+      {isError && data === undefined ? (
+        <WorkspaceError lang={lang} onRetry={() => void refetch()} />
+      ) : (
+        <FirmClientsList lang={lang} isLoading={isLoading} clients={data ?? []} onLeave={(id) => leave.mutate({ id })} />
+      )}
     </WorkspaceShell>
   )
 }

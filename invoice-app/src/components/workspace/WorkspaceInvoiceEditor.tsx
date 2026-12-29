@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { getBillingCopy } from '#/lib/billing/copy'
 import { Link } from '@tanstack/react-router'
-import { AlertTriangle, ChevronDown, Download, Eye, EyeOff, Plus, Trash2 } from 'lucide-react'
+import { AlertTriangle, ChevronDown, Download, Eye, EyeOff, Plus } from 'lucide-react'
 import { downloadInvoicePdf } from '#/lib/instant-invoice/invoice-pdf'
-import { formatMoney, getInstantInvoiceCopy } from '#/lib/instant-invoice/copy'
+import { getInstantInvoiceCopy } from '#/lib/instant-invoice/copy'
 import {
   buildCreateInvoiceInput,
   buildEditorPdfInvoice,
@@ -11,7 +11,6 @@ import {
   deriveInvoiceType,
   editorIssues,
   lineProblems,
-  type LineField,
   type EditorBusiness,
   type EditorClient,
   type EditorLine,
@@ -26,7 +25,9 @@ import { Textarea } from '#/components/ui/textarea'
 import { cn } from '#/lib/utils'
 import type { ClientForm } from '#/lib/workspace/client-form'
 import { CustomerDialog } from './CustomerDialog'
-import { amountChars } from '#/lib/workspace/number-input'
+import { newLine } from '#/lib/workspace/new-line'
+import { DocumentTotals } from './DocumentTotals'
+import { LineItemsEditor } from './LineItemsEditor'
 import { InvoicePagePreview } from './InvoicePagePreview'
 
 export type CreateInvoiceInput = ReturnType<typeof buildCreateInvoiceInput>
@@ -45,13 +46,6 @@ type Props = {
 
 const CASH = '__cash__'
 
-/**
- * One item per line where the form is wide enough (container query, so opening
- * the preview beside it also switches), two compact lines on a phone.
- */
-const ITEM_GRID =
-  'grid grid-cols-[4.5rem_7rem_minmax(0,1fr)_2rem] gap-2 @2xl:grid-cols-[1.5rem_minmax(0,1fr)_5rem_8rem_9rem_2rem]'
-
 function getCopy(lang: MarketingLang) {
   return lang === 'ar'
     ? {
@@ -68,27 +62,14 @@ function getCopy(lang: MarketingLang) {
         openSettings: 'فتح الإعدادات',
         seller: 'من',
         editSeller: 'تعديل',
-        items: 'البنود',
-        description: 'الوصف',
-        qty: 'الكمية',
-        price: 'السعر',
-        lineTotal: 'الإجمالي قبل الضريبة',
         showPreview: 'عرض المعاينة',
         hidePreview: 'إخفاء المعاينة',
         invoiceTypeLabel: 'نوع الفاتورة',
-        descriptionPh: 'مثال: خدمات دعم تقني شهرية',
-        qtyPh: '١',
-        pricePh: '١٬٥٠٠٫٠٠',
         notesPh: 'شروط الدفع أو بيانات التحويل البنكي أو رقم أمر الشراء',
-        addLine: 'إضافة بند',
-        removeLine: 'حذف البند',
         more: 'خيارات إضافية',
         dueDate: 'تاريخ الاستحقاق',
         supplyDate: 'تاريخ التوريد',
         notes: 'ملاحظات',
-        subtotal: 'المجموع قبل الضريبة',
-        vat: 'الضريبة 15%',
-        total: 'الإجمالي شامل الضريبة',
         saveDraft: 'حفظ كمسودة',
         save: 'حفظ الفاتورة',
         saveAndSend: 'حفظ وإرسال إلى زاتكا',
@@ -115,27 +96,14 @@ function getCopy(lang: MarketingLang) {
         openSettings: 'Open settings',
         seller: 'From',
         editSeller: 'Edit',
-        items: 'Items',
-        description: 'Description',
-        qty: 'Qty',
-        price: 'Price',
-        lineTotal: 'Total excl. VAT',
         showPreview: 'Show preview',
         hidePreview: 'Hide preview',
         invoiceTypeLabel: 'Invoice type',
-        descriptionPh: 'Monthly IT support services',
-        qtyPh: '1',
-        pricePh: '1,500.00',
         notesPh: 'Payment terms, bank transfer details or PO number',
-        addLine: 'Add item',
-        removeLine: 'Remove item',
         more: 'More options',
         dueDate: 'Due date',
         supplyDate: 'Supply date',
         notes: 'Notes',
-        subtotal: 'Subtotal',
-        vat: 'VAT 15%',
-        total: 'Total incl. VAT',
         saveDraft: 'Save draft',
         save: 'Save invoice',
         saveAndSend: 'Save and send to ZATCA',
@@ -148,12 +116,6 @@ function getCopy(lang: MarketingLang) {
         checkLines: 'Check the marked items: each needs a description, a quantity above zero and a valid price.',
         saveFailed: "Couldn't save the invoice. Try again.",
       }
-}
-
-let lineCounter = 0
-function newLine(): EditorLine {
-  lineCounter += 1
-  return { id: `line-${lineCounter}-${Date.now()}`, description: '', qty: '1', unitPrice: '' }
 }
 
 export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatcaConnected, onSave, onSaveCustomer }: Props) {
@@ -176,7 +138,6 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
   const [showProblems, setShowProblems] = useState(false)
   const [limitHit, setLimitHit] = useState(false)
   const [issueDate] = useState(() => new Date())
-  const tableRef = useRef<HTMLDivElement>(null)
 
   const client = clients.find((c) => c.id === clientId) ?? null
   const invoiceType = deriveInvoiceType(client)
@@ -204,23 +165,6 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
     if (started) saveEditorDraft({ businessId, clientId, lines, notes, dueDate, supplyDate })
     else clearEditorDraft()
   }, [businessId, clientId, lines, notes, dueDate, supplyDate])
-
-  function updateLine(id: string, patch: Partial<EditorLine>) {
-    setLines((prev) => prev.map((line) => (line.id === id ? { ...line, ...patch } : line)))
-    setError(null)
-  }
-
-  function addLine() {
-    setLines((prev) => [...prev, newLine()])
-    requestAnimationFrame(() => {
-      const inputs = tableRef.current?.querySelectorAll<HTMLInputElement>('input[data-field="description"]')
-      inputs?.[inputs.length - 1]?.focus()
-    })
-  }
-
-  function removeLine(id: string) {
-    setLines((prev) => (prev.length === 1 ? [newLine()] : prev.filter((line) => line.id !== id)))
-  }
 
   async function save(status: 'draft' | 'unpaid') {
     if (!business) return
@@ -263,7 +207,7 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
   const canSave = Boolean(business) && busy === null
 
   const form = (
-    <div className="@container mx-auto flex w-full max-w-6xl flex-col gap-4">
+    <div className="@container flex w-full flex-col gap-4">
       {!business ? (
         <Alert>
           <AlertTriangle className="size-4" />
@@ -338,7 +282,7 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
           </div>
         </div>
         {issues.includes('BUYER_INCOMPLETE') ? (
-          <p className="flex flex-wrap items-center gap-2 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-900">
+          <p className="flex flex-wrap items-center gap-2 rounded-md bg-orange-50 px-3 py-2 text-xs text-orange-800">
             <AlertTriangle className="size-3.5" />
             {copy.buyerIncomplete}
             <button type="button" className="font-medium underline" onClick={() => setCustomerDialog('complete')}>
@@ -348,94 +292,13 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
         ) : null}
       </section>
 
-      <section className="flex flex-col gap-2" ref={tableRef}>
-        <h2 className="sr-only">{copy.items}</h2>
-        <div className="overflow-hidden rounded-md border border-border">
-          <div
-            data-testid="item-columns"
-            aria-hidden
-            className={cn(
-              ITEM_GRID,
-              'border-b border-border bg-muted/50 px-2 py-1.5 text-xs font-medium text-muted-foreground',
-            )}
-          >
-            <span className="hidden @2xl:block">#</span>
-            <span className="hidden @2xl:block">{copy.description}</span>
-            <span className="px-1 @2xl:text-right">{copy.qty}</span>
-            <span className="px-1 @2xl:text-right">{copy.price}</span>
-            <span className="col-span-2 text-right @2xl:col-span-1">{copy.lineTotal}</span>
-          </div>
-          <ul className="divide-y divide-border">
-            {lines.map((line, index) => {
-              const computed = computeEditorTotals([line]).lineItems[0]
-              const problems = showProblems ? lineProblems(line) : []
-              const invalid = (field: LineField) => problems.includes(field) || undefined
-              return (
-                <li key={line.id} className={cn(ITEM_GRID, 'items-center px-2 py-2 @2xl:py-1')}>
-                  <span className="hidden text-xs tabular-nums text-muted-foreground @2xl:block" aria-hidden>
-                    {index + 1}
-                  </span>
-                  <Input
-                    data-field="description"
-                    aria-label={`${copy.description} ${index + 1}`}
-                    placeholder={copy.descriptionPh}
-                    value={line.description}
-                    aria-invalid={invalid('description')}
-                    onChange={(e) => updateLine(line.id, { description: e.target.value })}
-                    className="col-span-3 @2xl:col-span-1"
-                  />
-                  <Input
-                    aria-label={`${copy.qty} ${index + 1}`}
-                    inputMode="decimal"
-                    dir="ltr"
-                    placeholder={copy.qtyPh}
-                    value={line.qty}
-                    aria-invalid={invalid('qty')}
-                    onChange={(e) => updateLine(line.id, { qty: amountChars(e.target.value) })}
-                    className="@2xl:text-right"
-                  />
-                  <Input
-                    aria-label={`${copy.price} ${index + 1}`}
-                    inputMode="decimal"
-                    dir="ltr"
-                    placeholder={copy.pricePh}
-                    value={line.unitPrice}
-                    aria-invalid={invalid('unitPrice')}
-                    onChange={(e) => updateLine(line.id, { unitPrice: amountChars(e.target.value) })}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && index === lines.length - 1) {
-                        e.preventDefault()
-                        addLine()
-                      }
-                    }}
-                    className="@2xl:text-right"
-                  />
-                  <span
-                    data-testid="line-total"
-                    className="col-span-2 text-right text-sm tabular-nums text-foreground @2xl:col-span-1"
-                  >
-                    {computed ? formatMoney(computed.lineTotal, lang) : '—'}
-                  </span>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="col-start-4 row-start-1 size-8 text-muted-foreground @2xl:col-start-6"
-                    aria-label={`${copy.removeLine} ${index + 1}`}
-                    onClick={() => removeLine(line.id)}
-                  >
-                    <Trash2 className="size-4" />
-                  </Button>
-                </li>
-              )
-            })}
-          </ul>
-        </div>
-        <Button type="button" variant="outline" size="sm" className="self-start gap-1.5" onClick={addLine}>
-          <Plus className="size-3.5" />
-          {copy.addLine}
-        </Button>
-      </section>
+      <LineItemsEditor
+        lang={lang}
+        lines={lines}
+        setLines={setLines}
+        problemsOf={showProblems ? lineProblems : undefined}
+        onEdit={() => setError(null)}
+      />
 
       <details className="group rounded-md border border-border">
         <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2.5 text-sm font-medium">
@@ -457,21 +320,8 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
   )
 
   const summary = (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:gap-x-4">
-      <dl className="flex items-baseline gap-x-4 xl:gap-x-5 text-sm" data-testid="invoice-totals">
-        <div className="hidden gap-2 text-muted-foreground lg:flex">
-          <dt>{copy.subtotal}</dt>
-          <dd className="tabular-nums">{formatMoney(totals.subtotal, lang)}</dd>
-        </div>
-        <div className="hidden gap-2 text-muted-foreground lg:flex">
-          <dt>{copy.vat}</dt>
-          <dd className="tabular-nums">{formatMoney(totals.vatAmount, lang)}</dd>
-        </div>
-        <div className="flex flex-1 justify-between gap-2 text-base font-semibold">
-          <dt>{copy.total}</dt>
-          <dd className="tabular-nums">{formatMoney(totals.total, lang)}</dd>
-        </div>
-      </dl>
+    <div className="flex w-full flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:gap-x-4">
+      <DocumentTotals lang={lang} subtotal={totals.subtotal} vatAmount={totals.vatAmount} total={totals.total} />
       {error ? (
         <p className="text-sm text-destructive lg:order-first lg:w-full" role="alert">
           {error}

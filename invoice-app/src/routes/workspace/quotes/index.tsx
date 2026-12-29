@@ -1,4 +1,5 @@
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { useState } from 'react'
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTRPC } from '#/integrations/trpc/react'
 import { WorkspaceShell } from '#/components/workspace/WorkspaceShell'
@@ -7,43 +8,16 @@ import { formatDocDate } from '#/lib/workspace/document-display'
 import { DeleteDocumentButton } from '#/components/workspace/DeleteDocumentButton'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
-import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from '#/components/ui/empty'
+import { WorkspaceEmpty, WorkspaceError } from '#/components/workspace/WorkspaceState'
+import { ClickableRow, ListToolbar, noMatches } from '#/components/workspace/WorkspaceList'
+import { matchesSearch } from '#/lib/workspace/list-search'
 import { Skeleton } from '#/components/ui/skeleton'
 import { cn } from '#/lib/utils'
 import { countLabel } from '#/lib/workspace/count-label'
 import { Plus } from 'lucide-react'
+import { quoteStatusTone, renderQuoteStatus } from '#/lib/workspace/quote-status'
 import { marketingSearchSchema, resolveLang } from '#/lib/marketing/lang'
 import { buildMarketingHead } from '#/lib/marketing/seo'
-
-export const quoteStatusTone = {
-  draft: "bg-muted/80 text-muted-foreground border-muted-foreground/20",
-  pending: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
-  accepted: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
-  rejected: "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20",
-  converted: "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20",
-}
-
-export function renderQuoteStatus(status: string, lang: 'ar' | 'en') {
-  if (lang === 'ar') {
-    switch (status) {
-      case 'draft': return 'مسودة'
-      case 'pending': return 'معلق'
-      case 'accepted': return 'مقبول'
-      case 'rejected': return 'مرفوض'
-      case 'converted': return 'متحول لفاتورة'
-      default: return status
-    }
-  } else {
-    switch (status) {
-      case 'draft': return 'Draft'
-      case 'pending': return 'Pending'
-      case 'accepted': return 'Accepted'
-      case 'rejected': return 'Rejected'
-      case 'converted': return 'Converted'
-      default: return status
-    }
-  }
-}
 
 export const Route = createFileRoute('/workspace/quotes/')({
   validateSearch: marketingSearchSchema,
@@ -75,7 +49,7 @@ function WorkspaceQuotesPage() {
   const queryClient = useQueryClient()
   const search = lang === 'en' ? { lang: 'en' as const } : {}
 
-  const { data: quotes, isLoading } = useQuery(trpc.quotes.list.queryOptions())
+  const { data: quotes, isLoading, isError, refetch } = useQuery(trpc.quotes.list.queryOptions())
   const { data: clients } = useQuery(trpc.clients.list.queryOptions())
   const customerName = (clientId: string | null) =>
     (clientId && clients?.find((client) => client.id === clientId)?.name) || copy.walkIn
@@ -94,6 +68,7 @@ function WorkspaceQuotesPage() {
           date: 'التاريخ',
           amount: 'المبلغ',
           status: 'الحالة',
+          all: 'الكل',
           actions: 'إجراءات',
           empty: 'لا توجد عروض أسعار محفوظة بعد.',
           emptyCta: 'أنشئ عرض سعر',
@@ -106,12 +81,28 @@ function WorkspaceQuotesPage() {
           date: 'Date',
           amount: 'Amount',
           status: 'Status',
+          all: 'All',
           actions: 'Actions',
           empty: 'No saved quotes yet.',
           emptyCta: 'Create quote',
           customer: 'Customer',
           walkIn: 'Walk-in sale',
         }
+
+  const navigate = useNavigate()
+  const [query, setQuery] = useState('')
+  const [status, setStatus] = useState('all')
+  const statusOf = (doc: { status: string }) => doc.status
+  const found = (quotes ?? []).filter((doc) => matchesSearch(query, [`QTE-${String(doc.seqNumber).padStart(3, '0')}`, customerName(doc.clientId), doc.total]))
+  const shown = found.filter((doc) => status === 'all' || statusOf(doc) === status)
+  const statuses = ['all', 'draft', 'pending', 'accepted', 'rejected', 'converted']
+    .map((id) => ({
+      id,
+      label: id === 'all' ? copy.all : renderQuoteStatus(id, lang),
+      count: id === 'all' ? found.length : found.filter((doc) => statusOf(doc) === id).length,
+    }))
+    // Only what this business has; the chosen one stays so it can be undone.
+    .filter((option) => option.id === 'all' || option.id === status || (quotes ?? []).some((doc) => statusOf(doc) === option.id))
 
   return (
     <WorkspaceShell
@@ -133,20 +124,22 @@ function WorkspaceQuotesPage() {
           <Skeleton className="mt-2 h-12 w-full rounded-md" />
           <Skeleton className="mt-2 h-12 w-full rounded-md" />
         </div>
+      ) : isError && !quotes ? (
+        <WorkspaceError lang={lang} onRetry={() => void refetch()} />
       ) : !quotes?.length ? (
-        <Empty className="m-5 border-border bg-background/50">
-          <EmptyHeader>
-            <EmptyTitle>{copy.empty}</EmptyTitle>
-          </EmptyHeader>
-          <EmptyContent>
-            <Button asChild variant="outline">
-              <Link to="/workspace/quotes/new" search={search}>
-                {copy.emptyCta}
-              </Link>
-            </Button>
-          </EmptyContent>
-        </Empty>
+        <WorkspaceEmpty text={copy.empty}>
+          <Button asChild variant="outline" size="sm">
+            <Link to="/workspace/quotes/new" search={search}>
+              {copy.emptyCta}
+            </Link>
+          </Button>
+        </WorkspaceEmpty>
       ) : (
+        <>
+        <ListToolbar lang={lang} search={query} onSearch={setQuery} statuses={statuses} status={status} onStatus={setStatus} />
+        {!shown.length ? (
+          <WorkspaceEmpty text={noMatches(lang)} />
+        ) : (
         <div className="relative overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="border-b border-border bg-background/50 text-xs font-medium text-muted-foreground">
@@ -162,8 +155,11 @@ function WorkspaceQuotesPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {quotes.map((quote) => (
-                <tr key={quote.id} className="hover:bg-background/50">
+              {shown.map((quote) => (
+                <ClickableRow
+                  key={quote.id}
+                  onOpen={() => void navigate({ to: '/workspace/quotes/$id', params: { id: quote.id }, search })}
+                >
                   <td className="px-5 py-4">
                     <Link
                       to="/workspace/quotes/$id"
@@ -174,10 +170,10 @@ function WorkspaceQuotesPage() {
                       QTE-{String(quote.seqNumber).padStart(3, '0')}
                     </Link>
                     <p className="mt-1 text-xs text-muted-foreground sm:hidden">
-                      {customerName(quote.clientId)} · {formatDocDate(quote.issueDate, lang)}
+                      <bdi>{customerName(quote.clientId)}</bdi> · {formatDocDate(quote.issueDate, lang)}
                     </p>
                   </td>
-                  <td className="hidden px-5 py-4 text-foreground sm:table-cell">{customerName(quote.clientId)}</td>
+                  <td className="hidden px-5 py-4 text-foreground sm:table-cell"><bdi>{customerName(quote.clientId)}</bdi></td>
                   <td className="hidden whitespace-nowrap px-5 py-4 text-muted-foreground sm:table-cell">
                     {formatDocDate(quote.issueDate, lang)}
                   </td>
@@ -185,7 +181,7 @@ function WorkspaceQuotesPage() {
                     {formatMoney(quote.total, lang)}
                     <div className="mt-1 sm:hidden">
                       <Badge
-                        className={cn('border', quoteStatusTone[quote.status as keyof typeof quoteStatusTone])}
+                        className={cn('border', quoteStatusTone[quote.status])}
                         variant="outline"
                       >
                         {renderQuoteStatus(quote.status, lang)}
@@ -194,7 +190,7 @@ function WorkspaceQuotesPage() {
                   </td>
                   <td className="hidden px-5 py-4 sm:table-cell">
                     <Badge
-                      className={cn('border', quoteStatusTone[quote.status as keyof typeof quoteStatusTone])}
+                      className={cn('border', quoteStatusTone[quote.status])}
                       variant="outline"
                     >
                       {renderQuoteStatus(quote.status, lang)}
@@ -207,11 +203,13 @@ function WorkspaceQuotesPage() {
                       onDelete={() => deleteMutation.mutateAsync({ id: quote.id })}
                     />
                   </td>
-                </tr>
+                </ClickableRow>
               ))}
             </tbody>
           </table>
         </div>
+        )}
+        </>
       )}
     </WorkspaceShell>
   )

@@ -59,3 +59,8 @@ export function whatsappMessage(p: {
     ? `${hello}invoice ${p.number} for ${p.amount} is paid. Thank you.`
     : `${hello}a reminder that invoice ${p.number} for ${p.amount} is awaiting payment.`
 }
+
+/** A count or quantity, in the same digits as the amounts beside it. */
+export function formatQty(value: number | string, lang: 'ar' | 'en'): string {
+  return Number(value).toLocaleString(lang === 'ar' ? 'ar-SA' : 'en-SA', { maximumFractionDigits: 3 })
+}

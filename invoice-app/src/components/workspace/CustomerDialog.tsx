@@ -16,15 +16,17 @@ type Props = {
   lang: MarketingLang
   /** Complete this customer's details; without it, add a new customer. */
   client: EditorClient | null
+  /** Mark what a B2B invoice still needs as soon as it opens. */
+  markMissing?: boolean
   onSave: (form: ClientForm, id?: string) => Promise<void>
   onClose: () => void
 }
 
 /** Add or complete a customer without leaving the invoice. Mount it to open it. */
-export function CustomerDialog({ lang, client, onSave, onClose }: Props) {
+export function CustomerDialog({ lang, client, markMissing = true, onSave, onClose }: Props) {
   const copy = CLIENT_FORM_COPY[lang]
   const [form, setForm] = useState<ClientForm>(() => (client ? clientToForm(client) : emptyClientForm()))
-  const [issues, setIssues] = useState<PartyIssue[]>(() => (client ? buyerStandardReadiness(client).issues : []))
+  const [issues, setIssues] = useState<PartyIssue[]>(() => (client && markMissing ? buyerStandardReadiness(client).issues : []))
   const [error, setError] = useState<ClientFormError | null>(null)
   const [busy, setBusy] = useState(false)
 

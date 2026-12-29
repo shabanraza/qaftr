@@ -222,7 +222,7 @@ export function NewMenu({ lang, className }: { lang: MarketingLang; className?: 
             </Link>
           </DropdownMenuPrimitive.Item>
           <DropdownMenuPrimitive.Item asChild className={itemClass}>
-            <Link to="/workspace/clients" search={search} hash="client-form">
+            <Link to="/workspace/clients" search={search} hash="new">
               <UserPlus className="size-4 text-muted-foreground" />
               {copy.customer}
             </Link>

@@ -62,7 +62,7 @@ describe('AccountCta (home hero and Pro pricing card)', () => {
   it('sends a signed-in user to the Money desk instead', async () => {
     session.current = SIGNED_IN
     renderWithRouter(<AccountCta lang="ar" label="أنشئ حساباً مجانياً" onSignUp={vi.fn()} />)
-    const link = await screen.findByRole('link', { name: 'اذهب إلى مكتب المال' })
+    const link = await screen.findByRole('link', { name: 'اذهب إلى لوحة التحكم' })
     expect(link.getAttribute('href')).toBe('/workspace')
     expect(screen.queryByText(SIGNUP)).toBeNull()
   })
