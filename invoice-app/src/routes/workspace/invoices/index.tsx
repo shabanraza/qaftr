@@ -1,4 +1,5 @@
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { useState } from 'react'
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { documentNumber } from '#/lib/zatca/document-kind'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTRPC } from '#/integrations/trpc/react'
@@ -8,9 +9,12 @@ import { formatDocDate } from '#/lib/workspace/document-display'
 import { DeleteDocumentButton } from '#/components/workspace/DeleteDocumentButton'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
-import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from '#/components/ui/empty'
+import { WorkspaceEmpty, WorkspaceError } from '#/components/workspace/WorkspaceState'
+import { ClickableRow, ListToolbar, noMatches } from '#/components/workspace/WorkspaceList'
+import { matchesSearch } from '#/lib/workspace/list-search'
 import { Skeleton } from '#/components/ui/skeleton'
 import { cn } from '#/lib/utils'
+import { renderInvoiceStatus } from '#/lib/workspace/invoice-status'
 import { documentBadge } from '#/lib/workspace/money-totals'
 import { countLabel } from '#/lib/workspace/count-label'
 import { Plus } from 'lucide-react'
@@ -48,7 +52,7 @@ function WorkspaceInvoicesPage() {
   const queryClient = useQueryClient()
   const search = lang === 'en' ? { lang: 'en' as const } : {}
 
-  const { data: invoices, isLoading } = useQuery(trpc.invoices.list.queryOptions())
+  const { data: invoices, isLoading, isError, refetch } = useQuery(trpc.invoices.list.queryOptions())
   const { data: clients } = useQuery(trpc.clients.list.queryOptions())
   const customerName = (clientId: string | null) =>
     (clientId && clients?.find((client) => client.id === clientId)?.name) || copy.walkIn
@@ -69,6 +73,8 @@ function WorkspaceInvoicesPage() {
           date: 'التاريخ',
           amount: 'المبلغ',
           status: 'الحالة',
+          all: 'الكل',
+          note: 'إشعارات',
           actions: 'إجراءات',
           empty: 'لا توجد فواتير محفوظة بعد.',
           emptyCta: 'أنشئ فاتورة',
@@ -81,12 +87,29 @@ function WorkspaceInvoicesPage() {
           date: 'Date',
           amount: 'Amount',
           status: 'Status',
+          all: 'All',
+          note: 'Notes',
           actions: 'Actions',
           empty: 'No saved invoices yet.',
           emptyCta: 'Create invoice',
           customer: 'Customer',
           walkIn: 'Walk-in sale',
         }
+
+  const navigate = useNavigate()
+  const [query, setQuery] = useState('')
+  const [status, setStatus] = useState('all')
+  const statusOf = (doc: { status: string; zatcaKind?: string | null }) => (doc.zatcaKind && doc.zatcaKind !== 'invoice' ? 'note' : doc.status)
+  const found = (invoices ?? []).filter((doc) => matchesSearch(query, [documentNumber(doc.seqNumber, doc.zatcaKind), customerName(doc.clientId), doc.total]))
+  const shown = found.filter((doc) => status === 'all' || statusOf(doc) === status)
+  const statuses = ['all', 'draft', 'unpaid', 'overdue', 'paid', 'note']
+    .map((id) => ({
+      id,
+      label: id === 'all' ? copy.all : id === 'note' ? copy.note : renderInvoiceStatus(id, lang),
+      count: id === 'all' ? found.length : found.filter((doc) => statusOf(doc) === id).length,
+    }))
+    // Only what this business has; the chosen one stays so it can be undone.
+    .filter((option) => option.id === 'all' || option.id === status || (invoices ?? []).some((doc) => statusOf(doc) === option.id))
 
   return (
     <WorkspaceShell
@@ -108,20 +131,22 @@ function WorkspaceInvoicesPage() {
           <Skeleton className="mt-2 h-12 w-full rounded-md" />
           <Skeleton className="mt-2 h-12 w-full rounded-md" />
         </div>
+      ) : isError ? (
+        <WorkspaceError lang={lang} onRetry={() => void refetch()} />
       ) : !invoices?.length ? (
-        <Empty className="m-5 border-border bg-background/50">
-          <EmptyHeader>
-            <EmptyTitle>{copy.empty}</EmptyTitle>
-          </EmptyHeader>
-          <EmptyContent>
-            <Button asChild variant="outline">
-              <Link to="/workspace/new-invoice" search={search}>
-                {copy.emptyCta}
-              </Link>
-            </Button>
-          </EmptyContent>
-        </Empty>
+        <WorkspaceEmpty text={copy.empty}>
+          <Button asChild variant="outline" size="sm">
+            <Link to="/workspace/new-invoice" search={search}>
+              {copy.emptyCta}
+            </Link>
+          </Button>
+        </WorkspaceEmpty>
       ) : (
+        <>
+        <ListToolbar lang={lang} search={query} onSearch={setQuery} statuses={statuses} status={status} onStatus={setStatus} />
+        {!shown.length ? (
+          <WorkspaceEmpty text={noMatches(lang)} />
+        ) : (
         <div className="relative overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="border-b border-border bg-background/50 text-xs font-medium text-muted-foreground">
@@ -137,8 +162,11 @@ function WorkspaceInvoicesPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {invoices.map((invoice) => (
-                <tr key={invoice.id} className="hover:bg-background/50">
+              {shown.map((invoice) => (
+                <ClickableRow
+                  key={invoice.id}
+                  onOpen={() => void navigate({ to: '/workspace/invoices/$id', params: { id: invoice.id }, search })}
+                >
                   <td className="px-5 py-4">
                     <Link
                       to="/workspace/invoices/$id"
@@ -149,10 +177,10 @@ function WorkspaceInvoicesPage() {
                       {documentNumber(invoice.seqNumber, invoice.zatcaKind)}
                     </Link>
                     <p className="mt-1 text-xs text-muted-foreground sm:hidden">
-                      {customerName(invoice.clientId)} · {formatDocDate(invoice.issueDate, lang)}
+                      <bdi>{customerName(invoice.clientId)}</bdi> · {formatDocDate(invoice.issueDate, lang)}
                     </p>
                   </td>
-                  <td className="hidden px-5 py-4 text-foreground sm:table-cell">{customerName(invoice.clientId)}</td>
+                  <td className="hidden px-5 py-4 text-foreground sm:table-cell"><bdi>{customerName(invoice.clientId)}</bdi></td>
                   <td className="hidden whitespace-nowrap px-5 py-4 text-muted-foreground sm:table-cell">
                     {formatDocDate(invoice.issueDate, lang)}
                   </td>
@@ -179,11 +207,13 @@ function WorkspaceInvoicesPage() {
                       />
                     ) : null}
                   </td>
-                </tr>
+                </ClickableRow>
               ))}
             </tbody>
           </table>
         </div>
+        )}
+        </>
       )}
     </WorkspaceShell>
   )
