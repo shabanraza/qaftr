@@ -25,6 +25,7 @@ const TEXT = {
     subtotal: 'الإجمالي قبل الضريبة',
     vat: 'ضريبة ١٥٪',
     total: 'الإجمالي',
+    poNumber: 'رقم أمر الشراء',
     notes: 'ملاحظات',
   },
   en: {
@@ -39,6 +40,7 @@ const TEXT = {
     subtotal: 'Subtotal',
     vat: 'VAT 15%',
     total: 'Total',
+    poNumber: 'PO number',
     notes: 'Notes',
   },
 }
@@ -53,6 +55,7 @@ export function DocumentView({
   customer,
   issueDate,
   secondDate,
+  poNumber,
   total,
   items,
   subtotal,
@@ -69,6 +72,7 @@ export function DocumentView({
   customer: Party
   issueDate: Date | string
   secondDate?: { label: string; value: Date | string } | null
+  poNumber?: string | null
   total: string
   items: Array<{ id: string; description: string; qty: string; unitPrice: string; lineTotal: string }>
   subtotal: string
@@ -99,6 +103,7 @@ export function DocumentView({
           <PartyBlock label={t.customer} party={customer} vatLabel={t.vatNumber} />
           <DateBlock label={t.issued} value={formatDocDate(issueDate, lang)} />
           {secondDate ? <DateBlock label={secondDate.label} value={formatDocDate(secondDate.value, lang)} /> : null}
+          {poNumber ? <DateBlock label={t.poNumber} value={poNumber} /> : null}
         </dl>
       </div>
 

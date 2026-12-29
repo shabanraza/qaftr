@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTRPC } from '#/integrations/trpc/react'
-import { WorkspaceShell } from '#/components/workspace/WorkspaceShell'
+import { NewDocumentButton, WorkspaceShell } from '#/components/workspace/WorkspaceShell'
 import { Button } from '#/components/ui/button'
 import { Alert, AlertDescription } from '#/components/ui/alert'
 import { Spinner } from '#/components/ui/spinner'
@@ -142,7 +142,7 @@ function WorkspaceQuoteDetailPage() {
 
   if (!quote) {
     return (
-      <WorkspaceShell lang={lang} active="quotes" title={copy.title}>
+      <WorkspaceShell lang={lang} active="quotes" title={copy.title} parent={{ to: '/workspace/quotes', label: copy.back }}>
         <DocumentState lang={lang} kind="quote" isPending={isPending} error={error} onRetry={() => void refetch()} back={back} />
       </WorkspaceShell>
     )
@@ -156,7 +156,8 @@ function WorkspaceQuoteDetailPage() {
       lang={lang}
       active="quotes"
       title={`${number} · ${formatDocDate(quote.issueDate, lang)}`}
-      actions={back}
+      parent={{ to: '/workspace/quotes', label: copy.back }}
+      actions={<NewDocumentButton kind="quote" lang={lang} />}
     >
       <DocumentPage
         lang={lang}

@@ -6,8 +6,6 @@ import { WorkspaceQuoteForm } from '#/components/workspace/WorkspaceQuoteForm'
 import type { NewQuote } from '#/components/workspace/WorkspaceQuoteForm'
 import { buildClientPayload } from '#/lib/workspace/client-form'
 import type { ClientForm } from '#/lib/workspace/client-form'
-import { countLabel } from '#/lib/workspace/count-label'
-import { formatDocDate } from '#/lib/workspace/document-display'
 import { nextDocumentSeq } from '#/lib/workspace/invoice-editor'
 import { marketingSearchSchema, resolveLang } from '#/lib/marketing/lang'
 import { buildMarketingHead } from '#/lib/marketing/seo'
@@ -70,13 +68,13 @@ function WorkspaceNewQuotePage() {
     void navigate({ to: '/workspace/quotes/$id', params: { id: quote.id }, search })
   }
 
-  // The page detail: the number and date this quote will get.
+  // The page detail: the number this quote will get.
   const title = quotes
-    ? `QTE-${String(nextDocumentSeq(quotes)).padStart(3, '0')} · ${formatDocDate(new Date(), lang)}`
-    : countLabel('quotes', undefined, lang)
+    ? `${lang === 'ar' ? 'عرض سعر جديد' : 'New quote'} · QTE-${String(nextDocumentSeq(quotes)).padStart(3, '0')}`
+    : lang === 'ar' ? 'عرض سعر جديد' : 'New quote'
 
   return (
-    <WorkspaceShell lang={lang} active="quotes" title={title}>
+    <WorkspaceShell lang={lang} active="quotes" title={title} parent={{ to: '/workspace/quotes', label: lang === 'ar' ? 'عروض الأسعار' : 'Quotes' }}>
       <WorkspaceQuoteForm
         lang={lang}
         business={business ?? null}

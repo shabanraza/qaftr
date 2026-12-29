@@ -34,6 +34,13 @@ describe('DocumentView', () => {
     expect(within(table).getByText(/^2 × 100\.00/)).toBeTruthy()
   })
 
+  it('shows the PO number only when there is one', () => {
+    const { rerender } = render(<DocumentView lang="en" {...props} poNumber="PO-77" />)
+    expect(screen.getByText('PO-77')).toBeTruthy()
+    rerender(<DocumentView lang="en" {...props} poNumber={null} />)
+    expect(screen.queryByText('PO number')).toBeNull()
+  })
+
   it('uses Arabic digits for quantities in Arabic', () => {
     render(<DocumentView lang="ar" {...props} />)
     expect(screen.getByRole('table').textContent).not.toMatch(/[0-9]/)

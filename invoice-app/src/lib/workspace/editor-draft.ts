@@ -8,6 +8,7 @@ export type EditorDraft = {
   lines: EditorLine[]
   notes: string
   dueDate: string
+  poNumber?: string
   supplyDate: string
 }
 

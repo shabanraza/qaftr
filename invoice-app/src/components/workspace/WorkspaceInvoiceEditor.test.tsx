@@ -94,7 +94,7 @@ describe('WorkspaceInvoiceEditor', () => {
     expect((screen.getByLabelText('Qty 1') as HTMLInputElement).placeholder).toBe('1')
     expect((screen.getByLabelText('Price 1') as HTMLInputElement).placeholder).toBe('1,500.00')
     fireEvent.click(screen.getByText('More options'))
-    expect((screen.getByLabelText('Notes') as HTMLTextAreaElement).placeholder).toMatch(/payment terms.*PO number/i)
+    expect((screen.getByLabelText('Notes') as HTMLTextAreaElement).placeholder).toBe('Payment terms')
   })
 
   it('switches to a tax invoice when a customer with a VAT number is picked', () => {

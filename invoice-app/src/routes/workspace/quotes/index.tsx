@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTRPC } from '#/integrations/trpc/react'
-import { WorkspaceShell } from '#/components/workspace/WorkspaceShell'
+import { NewDocumentButton, WorkspaceShell } from '#/components/workspace/WorkspaceShell'
 import { formatMoney } from '#/lib/instant-invoice/copy'
 import { formatDocDate } from '#/lib/workspace/document-display'
 import { DeleteDocumentButton } from '#/components/workspace/DeleteDocumentButton'
@@ -14,7 +14,6 @@ import { matchesSearch } from '#/lib/workspace/list-search'
 import { Skeleton } from '#/components/ui/skeleton'
 import { cn } from '#/lib/utils'
 import { countLabel } from '#/lib/workspace/count-label'
-import { Plus } from 'lucide-react'
 import { quoteStatusTone, renderQuoteStatus } from '#/lib/workspace/quote-status'
 import { marketingSearchSchema, resolveLang } from '#/lib/marketing/lang'
 import { buildMarketingHead } from '#/lib/marketing/seo'
@@ -63,7 +62,6 @@ function WorkspaceQuotesPage() {
   const copy =
     lang === 'ar'
       ? {
-          new: 'عرض سعر جديد',
           quote: 'عرض السعر',
           date: 'التاريخ',
           amount: 'المبلغ',
@@ -76,7 +74,6 @@ function WorkspaceQuotesPage() {
           walkIn: 'بيع مباشر',
         }
       : {
-          new: 'New quote',
           quote: 'Quote',
           date: 'Date',
           amount: 'Amount',
@@ -109,14 +106,7 @@ function WorkspaceQuotesPage() {
       lang={lang}
       active="quotes"
       title={countLabel('quotes', quotes?.length, lang)}
-      actions={
-        <Button asChild size="sm" className="qaftr-btn-primary">
-          <Link to="/workspace/quotes/new" search={search}>
-            <Plus className="size-3.5" />
-            {copy.new}
-          </Link>
-        </Button>
-      }
+      actions={<NewDocumentButton kind="quote" lang={lang} />}
     >
       {isLoading ? (
         <div className="p-5">

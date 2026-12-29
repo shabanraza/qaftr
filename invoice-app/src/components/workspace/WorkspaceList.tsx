@@ -26,7 +26,7 @@ export function ListToolbar({
   return (
     <div className="flex flex-col gap-2 border-b border-border px-5 py-2 md:flex-row md:items-center">
       {statuses ? (
-        <div className="-mx-1 flex gap-1 overflow-x-auto px-1">
+        <div className="relative -mx-1 flex gap-1 overflow-x-auto px-1">
           {statuses.map((option) => (
             <button
               key={option.id}

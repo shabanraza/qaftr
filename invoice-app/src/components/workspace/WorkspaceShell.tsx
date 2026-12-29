@@ -185,6 +185,20 @@ function CloseDrawerOnNavigate({ pathname }: { pathname: string }) {
   return null
 }
 
+/** "New invoice" / "New quote", in the header of the lists and of each document. */
+export function NewDocumentButton({ kind, lang }: { kind: 'invoice' | 'quote'; lang: MarketingLang }) {
+  const label =
+    kind === 'invoice' ? (lang === 'ar' ? 'فاتورة جديدة' : 'New invoice') : lang === 'ar' ? 'عرض سعر جديد' : 'New quote'
+  return (
+    <Button asChild size="sm" className="qaftr-btn-primary">
+      <Link to={kind === 'invoice' ? '/workspace/new-invoice' : '/workspace/quotes/new'} search={lang === 'en' ? { lang: 'en' as const } : {}}>
+        <Plus className="size-3.5" />
+        {label}
+      </Link>
+    </Button>
+  )
+}
+
 /** New invoice, quote or customer, from the home page header. */
 export function NewMenu({ lang, className }: { lang: MarketingLang; className?: string }) {
   const search = lang === 'en' ? { lang: 'en' as const } : {}
@@ -239,19 +253,42 @@ type WorkspaceShellProps = {
   active?: string
   /** What the page holds: a count, a document number, or the page name. */
   title: string
+  /** The list this page belongs to; shown as "Invoices / INV-007". */
+  parent?: { to: WorkspaceNavPath; label: string }
   actions?: React.ReactNode
   children: React.ReactNode
 }
 
 /** A workspace page: no header, only a slim toolbar when it has actions. */
-export function WorkspaceShell({ lang, title, actions, children }: WorkspaceShellProps) {
+export function WorkspaceShell({ lang, title, parent, actions, children }: WorkspaceShellProps) {
+  const heading = (
+    <h1 className="min-w-0 truncate text-sm font-semibold text-foreground" aria-current={parent ? 'page' : undefined}>
+      {title}
+    </h1>
+  )
   const toggle = lang === 'ar' ? 'إظهار القائمة أو إخفاؤها' : 'Show or hide the menu'
   return (
     <div className="flex h-full min-h-0 flex-col">
       {/* Same height as the logo row, so the page starts level with the first menu item. */}
       <header className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-2 gap-y-2 border-b border-border px-3 py-1.5">
         <SidebarTrigger className="size-9 text-muted-foreground lg:size-7" aria-label={toggle} title={toggle} />
-        <h1 className="min-w-0 truncate text-sm font-semibold text-foreground">{title}</h1>
+        {parent ? (
+          <nav aria-label={lang === 'ar' ? 'مسار الصفحة' : 'Breadcrumb'} className="flex min-w-0 items-center gap-2 text-sm">
+            <Link
+              to={parent.to}
+              search={lang === 'en' ? { lang: 'en' as const } : {}}
+              className="shrink-0 !text-muted-foreground no-underline hover:!text-primary hover:!underline"
+            >
+              {parent.label}
+            </Link>
+            <span aria-hidden className="text-muted-foreground">
+              /
+            </span>
+            {heading}
+          </nav>
+        ) : (
+          heading
+        )}
         {actions ? <div className="ms-auto flex flex-wrap items-center gap-2">{actions}</div> : null}
       </header>
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">{children}</div>

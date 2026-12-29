@@ -3,9 +3,12 @@ import { CheckCircle2Icon, CircleAlertIcon } from 'lucide-react'
 import { checkSellerFormat, normalizePartyInput, sellerZatcaReadiness } from '@zatca/shared'
 import type { PartyIssue } from '@zatca/shared'
 import { Button } from '#/components/ui/button'
+import { Field, FieldError, FieldLabel } from '#/components/ui/field'
+import { Input } from '#/components/ui/input'
 import { FormSection } from './FormSection'
 import type { MarketingLang } from '#/lib/marketing/lang'
 import { formatQty } from '#/lib/workspace/document-display'
+import { formatIban, isSaudiIban, normalizeIban } from '#/lib/workspace/iban'
 import { STATUS_TONE } from '#/lib/workspace/status-tone'
 import { getPartyCopy } from '#/lib/zatca/party-copy'
 import { parseProfileError } from '#/lib/zatca/party-input'
@@ -17,11 +20,15 @@ const IDENTITY: PartyFormKey[] = ['nameAr', 'nameEn', 'vatNumber', 'crNumber']
 const ADDRESS: PartyFormKey[] = ['street', 'buildingNumber', 'additionalNumber', 'district', 'city', 'postalCode']
 const ALL = [...IDENTITY, ...ADDRESS]
 
-export type BusinessProfileValues = Record<(typeof ALL)[number], string | null>
+export type BusinessProfileValues = Record<(typeof ALL)[number] | 'bankName' | 'iban', string | null>
 
 const TEXT = {
   ar: {
     identityTitle: 'بيانات المنشأة',
+    bankTitle: 'الحساب البنكي على الفواتير',
+    bankName: 'اسم البنك',
+    iban: 'رقم الآيبان',
+    badIban: 'رقم الآيبان غير صحيح. يبدأ بـ SA ويليه ٢٢ رقماً.',
     save: 'حفظ',
     saving: 'جارٍ الحفظ…',
     saved: 'تم الحفظ',
@@ -31,6 +38,10 @@ const TEXT = {
   },
   en: {
     identityTitle: 'Business details',
+    bankTitle: 'Bank account on invoices',
+    bankName: 'Bank name',
+    iban: 'IBAN',
+    badIban: 'This IBAN is not correct. It is SA followed by 22 digits.',
     save: 'Save',
     saving: 'Saving…',
     saved: 'Saved',
@@ -55,6 +66,8 @@ export function BusinessProfileForm({
   const copy = getPartyCopy(lang)
   const t = TEXT[lang]
   const [values, setValues] = useState<PartyValues>(() => toForm(initial))
+  const [bank, setBank] = useState({ bankName: initial?.bankName ?? '', iban: initial?.iban ? formatIban(initial.iban) : '' })
+  const badIban = Boolean(bank.iban.trim()) && !isSaudiIban(bank.iban)
   const [showErrors, setShowErrors] = useState(false)
   const [serverIssues, setServerIssues] = useState<PartyIssue[]>([])
   const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle')
@@ -73,14 +86,23 @@ export function BusinessProfileForm({
     if (state !== 'saving') setState('idle')
   }
 
+  const onBankChange = (key: 'bankName' | 'iban', value: string) => {
+    setBank((b) => ({ ...b, [key]: value }))
+    if (state !== 'saving') setState('idle')
+  }
+
   async function submit(event: React.FormEvent) {
     event.preventDefault()
     setShowErrors(true)
-    if (formatIssues.length) return
+    if (formatIssues.length || badIban) return
     setState('saving')
     try {
       const normalized = normalizePartyInput(values)
-      const payload = Object.fromEntries(ALL.map((k) => [k, normalized[k] ?? null])) as BusinessProfileValues
+      const payload = {
+        ...Object.fromEntries(ALL.map((k) => [k, normalized[k] ?? null])),
+        bankName: bank.bankName.trim() || null,
+        iban: normalizeIban(bank.iban) || null,
+      } as BusinessProfileValues
       await onSave(payload)
       setServerIssues([])
       setState('saved')
@@ -100,6 +122,27 @@ export function BusinessProfileForm({
           </FormSection>
           <FormSection label={copy.addressTitle}>
             <PartyFields idPrefix="biz" keys={ADDRESS} values={values} onChange={onChange} issues={shownIssues} copy={copy} />
+          </FormSection>
+          <FormSection label={t.bankTitle}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field>
+                <FieldLabel htmlFor="biz-bankName">{t.bankName}</FieldLabel>
+                <Input id="biz-bankName" value={bank.bankName} maxLength={100} dir="auto" onChange={(e) => onBankChange('bankName', e.target.value)} />
+              </Field>
+              <Field data-invalid={(showErrors && badIban) || undefined}>
+                <FieldLabel htmlFor="biz-iban">{t.iban}</FieldLabel>
+                <Input
+                  id="biz-iban"
+                  value={bank.iban}
+                  maxLength={34}
+                  dir="ltr"
+                  placeholder="SA00 0000 0000 0000 0000 0000"
+                  aria-invalid={(showErrors && badIban) || undefined}
+                  onChange={(e) => onBankChange('iban', e.target.value)}
+                />
+                {showErrors && badIban ? <FieldError>{t.badIban}</FieldError> : null}
+              </Field>
+            </div>
           </FormSection>
         </div>
         <div className="flex flex-wrap items-center gap-3">

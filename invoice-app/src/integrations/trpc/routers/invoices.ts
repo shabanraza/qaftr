@@ -25,6 +25,7 @@ const createInvoiceInput = z.object({
   dueDate: z.string().optional(),
   /** YYYY-MM-DD; printed (and sent to ZATCA) only when it differs from the issue date. */
   supplyDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  poNumber: z.string().trim().max(50).optional(),
   /** "draft" keeps it out of collections until the user marks it issued. */
   status: z.enum(["draft", "unpaid"]).default("unpaid"),
   notes: z.string().optional(),
