@@ -11,6 +11,14 @@ export const POLAR_API_BASE = {
 
 export type PolarServer = keyof typeof POLAR_API_BASE
 
+/**
+ * Polar API version every request is pinned to (sent as the Polar-Version header).
+ * Unpinned requests follow Polar's Current version, which moves to 2027-01 on
+ * 2027-01-11. Test a newer version in the sandbox before changing this. The
+ * webhook endpoints have their own API version setting in Polar's dashboard.
+ */
+export const POLAR_API_VERSION = '2026-10'
+
 /** Anything other than an explicit "production" talks to the sandbox. */
 export function polarApiBase(server: string | undefined): string {
   return server === 'production' ? POLAR_API_BASE.production : POLAR_API_BASE.sandbox
