@@ -27,7 +27,6 @@ const TEXT = {
     failed: 'تعذّر الحفظ. حاول مرة أخرى.',
     ready: 'ملفك مكتمل للمرحلة الثانية من الفوترة الإلكترونية (الربط مع هيئة الزكاة والضريبة والجمارك).',
     missing: (n: number) => `البيانات الناقصة للمرحلة الثانية: ${toArabicIndic(String(n))}`,
-    missingHint: 'يمكنك الحفظ الآن وإكمال الباقي لاحقاً.',
   },
   en: {
     identityTitle: 'Business details',
@@ -37,7 +36,6 @@ const TEXT = {
     failed: 'Could not save. Please try again.',
     ready: 'Your profile is complete for ZATCA Phase 2 (integration).',
     missing: (n: number) => `${n} ${n === 1 ? 'detail' : 'details'} missing for ZATCA Phase 2`,
-    missingHint: 'You can save now and finish the rest later.',
   },
 }
 
@@ -145,7 +143,6 @@ export function BusinessProfileForm({
                 <li key={issue.field}>{copy.issueLine(issue.field === 'name' ? { ...issue, field: 'nameAr' as never } : issue)}</li>
               ))}
             </ul>
-            <p className="mt-3 text-xs text-muted-foreground">{t.missingHint}</p>
           </>
         )}
       </aside>

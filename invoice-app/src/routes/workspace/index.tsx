@@ -10,7 +10,7 @@ import { Skeleton } from '#/components/ui/skeleton'
 import {
   Empty,
   EmptyContent,
-    EmptyHeader,
+  EmptyHeader,
   EmptyTitle,
 } from '#/components/ui/empty'
 import { Button } from '#/components/ui/button'

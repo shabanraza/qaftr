@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { WorkspaceLayout, WorkspaceShell } from './WorkspaceShell'
 import { FormSection } from './FormSection'
 
@@ -15,14 +15,47 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 vi.mock('#/lib/auth-client', () => ({ authClient: {} }))
 
+const setWidth = (width: number) => {
+  window.innerWidth = width
+  window.matchMedia = vi.fn().mockReturnValue({ matches: width < 768, addEventListener: vi.fn(), removeEventListener: vi.fn() })
+}
+
 describe('WorkspaceLayout', () => {
+  beforeEach(() => {
+    document.cookie = 'sidebar_state=; path=/; max-age=0'
+    setWidth(1280)
+  })
+
+  it('shrinks to icons and stays that way on the next visit', () => {
+    const first = render(<WorkspaceLayout lang="en">body</WorkspaceLayout>)
+    // The second one is the phone row, hidden by CSS at this width.
+    fireEvent.click(screen.getAllByRole('button', { name: 'Show or hide the menu' })[0]!)
+    expect(screen.getByRole('complementary').closest('[data-state]')?.getAttribute('data-state')).toBe('collapsed')
+    expect(screen.getByRole('link', { name: 'Invoices' })).toBeTruthy()
+    first.unmount()
+    render(<WorkspaceLayout lang="en">body</WorkspaceLayout>)
+    expect(screen.getByRole('complementary').closest('[data-state]')?.getAttribute('data-state')).toBe('collapsed')
+  })
+
+  it('sits on the right in Arabic', () => {
+    render(<WorkspaceLayout lang="ar">body</WorkspaceLayout>)
+    expect(screen.getByRole('complementary').closest('[data-side]')?.getAttribute('data-side')).toBe('right')
+  })
+
+  it('opens the menu in a drawer on phones', () => {
+    setWidth(375)
+    render(<WorkspaceLayout lang="en">body</WorkspaceLayout>)
+    expect(screen.queryByRole('link', { name: 'Invoices' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Show or hide the menu' }))
+    expect(within(screen.getByRole('dialog', { name: 'Menu' })).getByRole('link', { name: 'Invoices' })).toBeTruthy()
+  })
+
   it('has no top bar: the logo, New, menu and Sign out are in the sidebar, in that order', () => {
     render(<WorkspaceLayout lang="en">body</WorkspaceLayout>)
-    expect(screen.queryByRole('banner')).toBeNull()
     const sidebar = screen.getByRole('complementary')
     const names = [...sidebar.querySelectorAll('a, button')].map((el) => el.getAttribute('aria-label') ?? el.textContent)
     expect(names[0]).toBe('Qaftr — Home')
-    expect(names[1]).toBe('New')
+    expect(names[2]).toBe('New')
     expect(names.at(-1)).toBe('Sign out')
     expect(within(sidebar).getByRole('navigation', { name: 'Menu' })).toBeTruthy()
   })

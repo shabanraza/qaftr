@@ -86,7 +86,6 @@ function getCopy(lang: MarketingLang) {
         more: 'خيارات إضافية',
         dueDate: 'تاريخ الاستحقاق',
         supplyDate: 'تاريخ التوريد',
-        supplyHint: 'اتركه فارغاً إذا كان التوريد في تاريخ الفاتورة.',
         notes: 'ملاحظات',
         subtotal: 'المجموع قبل الضريبة',
         vat: 'الضريبة 15%',
@@ -134,7 +133,6 @@ function getCopy(lang: MarketingLang) {
         more: 'More options',
         dueDate: 'Due date',
         supplyDate: 'Supply date',
-        supplyHint: 'Leave empty if supply happens on the invoice date.',
         notes: 'Notes',
         subtotal: 'Subtotal',
         vat: 'VAT 15%',
@@ -454,7 +452,6 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
           <label className="flex flex-col gap-1.5 text-sm">
             {copy.supplyDate}
             <Input type="date" value={supplyDate} onChange={(e) => setSupplyDate(e.target.value)} />
-            <span className="text-xs text-muted-foreground">{copy.supplyHint}</span>
           </label>
           <label className="flex flex-col gap-1.5 text-sm">
             {copy.notes}

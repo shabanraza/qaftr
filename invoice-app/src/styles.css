@@ -591,6 +591,16 @@ body:has(.qaftr-workspace) :is([data-slot='button'], [data-slot='input'], [data-
   border-radius: calc(var(--radius) - 2px);
 }
 
+/* The shadcn sidebar in Qaftr's colours (also in its phone drawer). */
+body:has(.qaftr-workspace) .qaftr-marketing {
+  --sidebar: var(--background);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+}
+
 .qaftr-workspace :is(th, td) {
   padding-block: 0.5rem;
 }

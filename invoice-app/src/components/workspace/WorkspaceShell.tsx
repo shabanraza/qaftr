@@ -1,7 +1,7 @@
 import { Link, useRouterState } from '@tanstack/react-router'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui'
-import { FileText, LogOut, Plus, ReceiptText, UserPlus } from 'lucide-react'
+import { FilePenLine, LogOut, Plus, ReceiptText, UserPlus } from 'lucide-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTRPC } from '#/integrations/trpc/react'
 import { authClient } from '#/lib/auth-client'
@@ -9,6 +9,19 @@ import { clearEditorDraft } from '#/lib/workspace/editor-draft'
 import { clearCachedSession } from '#/lib/session-cache'
 import type { MarketingLang } from '#/lib/marketing/lang'
 import { Button } from '#/components/ui/button'
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarTrigger,
+  useSidebar,
+} from '#/components/ui/sidebar'
 import { cn } from '#/lib/utils'
 import { getWorkspaceNav, workspaceSectionForPath } from './workspace-nav'
 
@@ -21,26 +34,25 @@ export function WorkspaceLayout({ lang, children }: { lang: MarketingLang; child
   const pathname = useRouterState({ select: (state) => state.location.pathname })
   const isPending = useRouterState({ select: (state) => state.status === 'pending' })
   const [hasMounted, setHasMounted] = useState(false)
+  const [open, setOpen] = useState(true)
   const queryClient = useQueryClient()
   const isArabic = lang === 'ar'
+  const dir = isArabic ? 'rtl' : 'ltr'
+  const tooltipSide = isArabic ? 'left' : 'right'
   const search = lang === 'en' ? { lang: 'en' as const } : {}
   const active = workspaceSectionForPath(pathname)
   const trpc = useTRPC()
   const { data: firmClients } = useQuery(trpc.seat.clients.queryOptions())
   const nav = getWorkspaceNav(lang, { firm: Boolean(firmClients?.length) })
   const copy = isArabic
-    ? { brand: 'قافتر', signOut: 'خروج', home: 'قافتر — الرئيسية', menu: 'القائمة' }
-    : { brand: 'Qaftr', signOut: 'Sign out', home: 'Qaftr — Home', menu: 'Menu' }
+    ? { brand: 'قافتر', signOut: 'خروج', home: 'قافتر — الرئيسية', menu: 'القائمة', toggle: 'إظهار القائمة أو إخفاؤها' }
+    : { brand: 'Qaftr', signOut: 'Sign out', home: 'Qaftr — Home', menu: 'Menu', toggle: 'Show or hide the menu' }
 
   useEffect(() => {
     setHasMounted(true)
+    // The sidebar component saves this cookie; the server does not read it.
+    if (document.cookie.includes('sidebar_state=false')) setOpen(false)
   }, [])
-
-  // On phones the menu scrolls sideways: keep the current page's tab in view.
-  const navRef = useRef<HTMLElement>(null)
-  useEffect(() => {
-    navRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ block: 'nearest', inline: 'center' })
-  }, [active])
 
   async function signOut() {
     clearCachedSession(queryClient)
@@ -50,10 +62,12 @@ export function WorkspaceLayout({ lang, children }: { lang: MarketingLang; child
   }
 
   return (
-    <div
-      dir={isArabic ? 'rtl' : 'ltr'}
+    <SidebarProvider
+      open={open}
+      onOpenChange={setOpen}
+      dir={dir}
       lang={lang}
-      className="qaftr-marketing qaftr-workspace relative flex h-screen flex-col overflow-hidden bg-background font-[family-name:var(--font-qaftr-body)] text-foreground"
+      className="qaftr-marketing qaftr-workspace relative h-svh min-h-0 flex-col overflow-hidden bg-background font-[family-name:var(--font-qaftr-body)] text-foreground md:flex-row"
     >
       {hasMounted && isPending ? (
         <div className="absolute inset-x-0 top-0 z-50 h-0.5 overflow-hidden bg-primary/20" aria-hidden>
@@ -61,59 +75,106 @@ export function WorkspaceLayout({ lang, children }: { lang: MarketingLang; child
         </div>
       ) : null}
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:grid lg:grid-cols-[208px_1fr]">
-        {/* Phones: logo, New and Sign out share one row above the menu. */}
-        <aside className="flex shrink-0 flex-wrap items-center gap-x-2 border-b border-border bg-background/60 pt-2 lg:min-h-0 lg:flex-col lg:flex-nowrap lg:items-stretch lg:overflow-y-auto lg:border-b-0 lg:border-e lg:pt-0">
-          <Link to="/" search={search} className="me-auto flex items-center gap-2 ps-4 no-underline lg:me-0 lg:px-6 lg:py-4" aria-label={copy.home}>
-            <img src="/logo192.png" alt="" width={28} height={28} className="size-7 rounded-lg shadow-sm" aria-hidden />
-            <span className="text-base font-bold tracking-tight text-primary">{copy.brand}</span>
-          </Link>
-          <div className="lg:px-3 lg:pb-2">
-            <NewMenu lang={lang} />
-          </div>
-          <nav ref={navRef} aria-label={copy.menu} className="relative order-last flex w-full gap-1 overflow-x-auto px-3 py-2 lg:order-none lg:flex-col lg:overflow-visible">
-            {nav.map((item) => {
-              const Icon = item.icon
-              const isActive = active === item.id
-              return (
-                <Link
-                  key={item.id}
-                  to={item.to}
-                  search={search}
-                  aria-current={isActive ? 'page' : undefined}
-                  className={cn(
-                    'inline-flex h-9 shrink-0 items-center gap-2.5 rounded-md px-3 text-sm font-medium !text-muted-foreground no-underline transition-colors lg:w-full',
-                    'hover:bg-accent hover:!text-foreground',
-                    isActive && 'bg-accent !text-foreground [&_svg]:!text-primary',
-                  )}
+      <CloseDrawerOnNavigate pathname={pathname} />
+      <Sidebar
+        side={isArabic ? 'right' : 'left'}
+        collapsible="icon"
+        mobileTitle={copy.menu}
+        dir={dir}
+        lang={lang}
+        className="qaftr-marketing font-[family-name:var(--font-qaftr-body)]"
+      >
+        <aside className="flex min-h-0 flex-1 flex-col">
+          <SidebarHeader>
+            <div className="flex items-center justify-between gap-1 group-data-[collapsible=icon]:flex-col">
+              <Brand lang={lang} label={copy.home} name={copy.brand} />
+              <SidebarTrigger className="size-8 text-muted-foreground lg:size-7" aria-label={copy.toggle} title={copy.toggle} />
+            </div>
+            <NewMenu lang={lang} className="w-full group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:[&>span]:sr-only" />
+          </SidebarHeader>
+          <SidebarContent>
+            <SidebarGroup className="pt-0">
+              <nav aria-label={copy.menu}>
+                <SidebarMenu className="gap-0.5">
+                  {nav.map((item) => {
+                    const Icon = item.icon
+                    const isActive = active === item.id
+                    return (
+                      <SidebarMenuItem key={item.id}>
+                        <SidebarMenuButton
+                          asChild
+                          size="sm"
+                          isActive={isActive}
+                          tooltip={{ children: item.label, side: tooltipSide }}
+                          className={cn(MENU_ITEM, isActive && '!text-foreground [&>svg]:text-primary')}
+                        >
+                          <Link to={item.to} search={search} aria-current={isActive ? 'page' : undefined}>
+                            <Icon />
+                            <span>{item.label}</span>
+                          </Link>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    )
+                  })}
+                </SidebarMenu>
+              </nav>
+            </SidebarGroup>
+          </SidebarContent>
+          <SidebarFooter className="border-t border-sidebar-border">
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  size="sm"
+                  tooltip={{ children: copy.signOut, side: tooltipSide }}
+                  className={MENU_ITEM}
+                  onClick={() => void signOut()}
                 >
-                  <Icon className="size-4 shrink-0" />
-                  <span>{item.label}</span>
-                </Link>
-              )
-            })}
-          </nav>
-          <div className="pe-3 lg:mt-auto lg:border-t lg:border-border lg:p-3">
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-label={copy.signOut}
-              className="h-9 gap-2.5 text-muted-foreground lg:w-full lg:justify-start lg:px-3"
-              onClick={() => void signOut()}
-            >
-              <LogOut className="size-4 rtl:rotate-180" />
-              <span className="hidden sm:inline">{copy.signOut}</span>
-            </Button>
-          </div>
+                  <LogOut className="rtl:rotate-180" />
+                  <span>{copy.signOut}</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarFooter>
         </aside>
+      </Sidebar>
 
-        <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-card">{children}</main>
+      {/* Phones have no room for a sidebar: one slim row opens it as a drawer. */}
+      <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-3 md:hidden">
+        <SidebarTrigger className="size-10" aria-label={copy.toggle} />
+        <Brand lang={lang} label={copy.home} name={copy.brand} />
+        <NewMenu lang={lang} className="ms-auto" />
       </div>
-    </div>
+
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-card">{children}</main>
+    </SidebarProvider>
   )
 }
 
-function NewMenu({ lang }: { lang: MarketingLang }) {
+/** Compact rows on a computer, taller ones for tapping in the phone drawer. */
+const MENU_ITEM =
+  'h-8 gap-2.5 text-[13px] font-medium !text-muted-foreground hover:!text-foreground max-md:h-10 max-md:text-sm'
+
+function Brand({ lang, label, name }: { lang: MarketingLang; label: string; name: string }) {
+  return (
+    <Link
+      to="/"
+      search={lang === 'en' ? { lang: 'en' as const } : {}}
+      className="flex items-center gap-2 px-1 group-data-[collapsible=icon]:px-0"
+      aria-label={label}
+    >
+      <img src="/logo192.png" alt="" width={24} height={24} className="size-6 shrink-0 rounded-md" aria-hidden />
+      <span className="text-sm font-bold tracking-tight text-primary group-data-[collapsible=icon]:hidden">{name}</span>
+    </Link>
+  )
+}
+
+function CloseDrawerOnNavigate({ pathname }: { pathname: string }) {
+  const { setOpenMobile } = useSidebar()
+  useEffect(() => setOpenMobile(false), [pathname, setOpenMobile])
+  return null
+}
+
+function NewMenu({ lang, className }: { lang: MarketingLang; className?: string }) {
   const search = lang === 'en' ? { lang: 'en' as const } : {}
   const copy =
     lang === 'ar'
@@ -125,9 +186,9 @@ function NewMenu({ lang }: { lang: MarketingLang }) {
   return (
     <DropdownMenuPrimitive.Root dir={lang === 'ar' ? 'rtl' : 'ltr'}>
       <DropdownMenuPrimitive.Trigger asChild>
-        <Button size="sm" className="qaftr-btn-primary gap-1.5 lg:w-full">
+        <Button size="sm" className={cn('qaftr-btn-primary gap-1.5', className)}>
           <Plus className="size-3.5" />
-          {copy.label}
+          <span>{copy.label}</span>
         </Button>
       </DropdownMenuPrimitive.Trigger>
       <DropdownMenuPrimitive.Portal>
@@ -144,7 +205,7 @@ function NewMenu({ lang }: { lang: MarketingLang }) {
           </DropdownMenuPrimitive.Item>
           <DropdownMenuPrimitive.Item asChild className={itemClass}>
             <Link to="/workspace/quotes/new" search={search}>
-              <FileText className="size-4 text-muted-foreground" />
+              <FilePenLine className="size-4 text-muted-foreground" />
               {copy.quote}
             </Link>
           </DropdownMenuPrimitive.Item>

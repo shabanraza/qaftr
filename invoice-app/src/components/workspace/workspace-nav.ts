@@ -1,12 +1,4 @@
-import {
-  BarChart3,
-  Briefcase,
-  FileText,
-  House,
-  ReceiptText,
-  Settings,
-  Users,
-} from 'lucide-react'
+import { BookOpenText, ChartPie, FilePenLine, LayoutDashboard, ReceiptText, Settings2, UsersRound } from 'lucide-react'
 import type { MarketingLang } from '#/lib/marketing/lang'
 
 export type WorkspaceSection = 'home' | 'invoices' | 'quotes' | 'customers' | 'reports' | 'firm' | 'settings'
@@ -49,15 +41,15 @@ const LABELS: Record<MarketingLang, Record<WorkspaceSection, string>> = {
 }
 
 const ITEMS: { id: WorkspaceSection; icon: WorkspaceNavItem['icon']; to: WorkspaceNavPath }[] = [
-  { id: 'home', icon: House, to: '/workspace' },
+  { id: 'home', icon: LayoutDashboard, to: '/workspace' },
   { id: 'invoices', icon: ReceiptText, to: '/workspace/invoices' },
-  { id: 'quotes', icon: FileText, to: '/workspace/quotes' },
-  { id: 'customers', icon: Users, to: '/workspace/clients' },
-  { id: 'reports', icon: BarChart3, to: '/workspace/accountant' },
-  { id: 'settings', icon: Settings, to: '/workspace/business' },
+  { id: 'quotes', icon: FilePenLine, to: '/workspace/quotes' },
+  { id: 'customers', icon: UsersRound, to: '/workspace/clients' },
+  { id: 'reports', icon: ChartPie, to: '/workspace/accountant' },
+  { id: 'settings', icon: Settings2, to: '/workspace/business' },
 ]
 
-const FIRM_ITEM = { id: 'firm', icon: Briefcase, to: '/workspace/firm' } as const
+const FIRM_ITEM = { id: 'firm', icon: BookOpenText, to: '/workspace/firm' } as const
 
 /**
  * Sidebar items. "Client books" only appears for accountants who were given
