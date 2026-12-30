@@ -96,8 +96,9 @@ try {
 
   const w = await get(winner)
   await saveOutcome(id, w.id, w.zatcaUuid!, outcome('rejected', { httpStatus: 400, lastError: { codes: ['X'], messages: [], retryable: false, httpStatus: 400 } }))
-  check('a refused invoice gives its place back', (await zatcaUsage(id, 'sandbox')) === 2)
-  check('so another invoice can be sent', (await next(blocked, 3)).won)
+  check('a refused invoice keeps its place', (await zatcaUsage(id, 'sandbox')) === 3)
+  check('so no other invoice can take it', !(await next(blocked, 3)).won)
+  check('Pro can send it', (await next(blocked, null)).won)
   const redo = await next(winner, null, w.zatcaUuid)
   check('the refused invoice can be sent again even with no place left', redo.won)
   const [old] = await db.select().from(zatcaReplacedDocuments).where(eq(zatcaReplacedDocuments.invoiceId, w.id))

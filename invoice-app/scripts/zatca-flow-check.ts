@@ -362,6 +362,23 @@ try {
     const left = states.find((r) => !r!.icv)
     check('one place was left; the other invoice is not sent', states.filter((r) => r!.icv).length === 1, states.map((r) => r!.zatcaStatus))
     check('it says why', JSON.stringify(left?.zatcaLastError ?? '').includes('ZATCA_FREE_LIMIT'), left?.zatcaLastError)
+
+    const b = await shop({ pro: false, autoSend: false })
+    const more = async (n: number) => {
+      const iid = crypto.randomUUID()
+      await db.insert(s.invoices).values({ id: iid, ownerId: b.id, businessId: b.id, seqNumber: 50 + n, status: 'unpaid', ...b.money(100), zatcaStatus: 'draft' })
+      await db.insert(s.lineItems).values({ id: iid, invoiceId: iid, ...b.line('100.00') })
+      return iid
+    }
+    const refused = await more(0)
+    answer = 'refuse'
+    await b.send(refused)
+    answer = 'accept'
+    check('a refused invoice keeps its place', (await zatcaUsage(b.id, 'simulation')) === 1, await zatcaUsage(b.id, 'simulation'))
+    const rest = [await code(b.send(await more(1))), await code(b.send(await more(2))), await code(b.send(await more(3)))]
+    check('refused A, then B and C go and D does not', JSON.stringify(rest) === JSON.stringify(['OK', 'OK', 'ZATCA_FREE_LIMIT']), rest)
+    check('A can still be corrected and sent', (await code(b.send(refused))) === 'OK')
+    check('three in all, never four', (await zatcaUsage(b.id, 'simulation')) === 3, await zatcaUsage(b.id, 'simulation'))
   })
 
   await part('10', 'deleting while signing leaves no hole in the chain', async () => {

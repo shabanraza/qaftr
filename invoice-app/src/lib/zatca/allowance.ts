@@ -4,13 +4,12 @@ import { FREE_INVOICE_LIMIT } from '#/lib/billing/free-plan'
  * How many invoices a free account may send to ZATCA each month (Pro: no
  * limit). The same number, and the same calendar month, as saved invoices.
  *
- * What counts: one per invoice ZATCA has accepted or that is signed and
- * waiting, in the month it was first signed. Sending it again, in that month or
- * a later one, does not count again, also when ZATCA refused it at first.
- * What does not: a refused invoice (it gives its place back until it is
- * accepted), and credit or debit notes. A refused invoice can always be
- * corrected and sent again, and an invoice already sent can always be corrected
- * with a note, whatever the plan: both are legal duties.
+ * What counts: one per invoice, in the month it was first signed, whatever ZATCA
+ * answered. It keeps that place, so sending it again, in that month or a later
+ * one, never counts again and never needs a free place: a refused invoice can
+ * always be corrected, and no month has more than the limit.
+ * What does not: credit and debit notes. An invoice already sent can always be
+ * corrected with one, whatever the plan.
  */
 export const FREE_ZATCA_INVOICE_LIMIT = FREE_INVOICE_LIMIT
 

@@ -23,15 +23,15 @@ export async function readChain(egsUnitId: string) {
 
 /**
  * Invoices of this account that hold a place in this month's free allowance (see
- * allowance.ts). A place belongs to the month the invoice was first signed in: a
- * retry keeps signed_at, and a refused document sent again leaves its own behind in
- * zatca_replaced_documents.
+ * allowance.ts). A place belongs to the month the invoice was first signed in, and
+ * the invoice keeps it, also while it is refused: a retry keeps signed_at, and a
+ * refused document sent again leaves its own behind in zatca_replaced_documents.
  */
 const heldPlaces = (ownerId: string, env: OnboardingEnv, exceptInvoiceId: string | null) => sql`
   SELECT count(*)::int FROM invoices i JOIN egs_units u ON u.id = i.egs_unit_id
    WHERE i.owner_id = ${ownerId} AND u.env = ${env}
      AND coalesce(i.zatca_kind, 'invoice') = 'invoice'
-     AND i.zatca_status NOT IN ('not_required', 'draft', 'queued', 'rejected')
+     AND i.zatca_status NOT IN ('not_required', 'draft', 'queued')
      AND coalesce(
            (SELECT min(r.signed_at) FROM zatca_replaced_documents r JOIN egs_units ru ON ru.id = r.egs_unit_id
              WHERE r.invoice_id = i.id AND ru.env = ${env}),
