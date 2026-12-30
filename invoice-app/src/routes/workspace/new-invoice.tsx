@@ -49,7 +49,7 @@ function WorkspaceNewInvoicePage() {
   const businessQuery = useQuery(trpc.business.get.queryOptions())
   const clientsQuery = useQuery(trpc.clients.list.queryOptions())
   const invoicesQuery = useQuery(trpc.invoices.list.queryOptions())
-  const { data: zatcaStatus } = useQuery(trpc.zatca.status.queryOptions())
+  const { data: zatcaStatus, isLoading: zatcaLoading } = useQuery(trpc.zatca.status.queryOptions())
   const createMutation = useMutation(trpc.invoices.create.mutationOptions())
   const createClientMutation = useMutation(trpc.clients.create.mutationOptions())
   const updateClientMutation = useMutation(trpc.clients.update.mutationOptions())
@@ -98,6 +98,7 @@ function WorkspaceNewInvoicePage() {
           nextSeq={nextSeq}
           zatcaConnected={Boolean(zatcaStatus?.unit?.autoSend && !zatcaStatus.gate && !zatcaStatus.problem && allowanceLeft(zatcaStatus.allowance))}
           clearanceFirst={clearsFirst(zatcaStatus)}
+          clearanceLoading={zatcaLoading}
           onSave={handleSave}
           onSaveCustomer={handleSaveCustomer}
         />

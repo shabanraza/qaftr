@@ -113,8 +113,11 @@ export function InstantInvoiceTool({ lang = "ar", onBand = false, className }: I
     trpc.instantInvoice.nextNumber.queryOptions(undefined, { enabled: Boolean(session?.user) }),
   ).data;
   // Connected to ZATCA proper: a business customer gets the invoice after ZATCA clears it.
-  const zatca = useQuery(trpc.zatca.status.queryOptions(undefined, { enabled: Boolean(session?.user) })).data;
-  const held = isStandard && Boolean(session?.user) && clearsFirst(zatca);
+  const zatca = useQuery(trpc.zatca.status.queryOptions(undefined, { enabled: Boolean(session?.user) }));
+  const forCompany = isStandard && Boolean(session?.user);
+  const clearFirst = forCompany && clearsFirst(zatca.data);
+  // Also while that is being looked up; not when the lookup fails.
+  const held = clearFirst || (forCompany && zatca.isLoading);
   const freeNumber = Math.max(nextNumber, accountNext ?? 1);
   const number = draft.invoiceNumber ?? padInvoiceNumber(freeNumber);
   const seqNumber = parseInvoiceNumber(number) ?? freeNumber;
@@ -528,7 +531,7 @@ export function InstantInvoiceTool({ lang = "ar", onBand = false, className }: I
         </div>
 
         <div className={cn("mt-2.5 flex flex-col gap-1 text-[0.8125rem]", quietText)}>
-          {held ? <p>{copy.clearFirst}</p> : null}
+          {clearFirst ? <p>{copy.clearFirst}</p> : null}
           {missing.length ? (
             <p data-testid="fields-left" className="flex flex-wrap gap-x-2.5 gap-y-1">
               <span>{copy.sheet.left}</span>

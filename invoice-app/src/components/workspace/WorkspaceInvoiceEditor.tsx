@@ -42,6 +42,8 @@ type Props = {
   zatcaConnected: boolean
   /** The business is connected: a tax invoice is given out only after ZATCA clears it. */
   clearanceFirst?: boolean
+  /** Not known yet whether it is. */
+  clearanceLoading?: boolean
   onSave: (input: CreateInvoiceInput) => Promise<void>
   /** Save a new customer, or changes to the one with this id; resolves to the customer's id. */
   onSaveCustomer: (form: ClientForm, id?: string) => Promise<string>
@@ -119,7 +121,7 @@ function getCopy(lang: MarketingLang) {
       }
 }
 
-export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatcaConnected, clearanceFirst = false, onSave, onSaveCustomer }: Props) {
+export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatcaConnected, clearanceFirst = false, clearanceLoading = false, onSave, onSaveCustomer }: Props) {
   const copy = getCopy(lang)
   const search = lang === 'en' ? { lang: 'en' as const } : {}
   // Unsaved work from before the user left to add a customer, upgrade or refresh.
@@ -150,7 +152,8 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
 
   const client = clients.find((c) => c.id === clientId) ?? null
   const invoiceType = deriveInvoiceType(client)
-  const holdPdf = clearanceFirst && invoiceType === 'standard'
+  const clearFirst = clearanceFirst && invoiceType === 'standard'
+  const holdPdf = clearFirst || (clearanceLoading && invoiceType === 'standard')
   const totals = useMemo(() => computeEditorTotals(lines), [lines])
   const issues = editorIssues({ business, client, lines })
   const pdfInvoice = useMemo(
@@ -363,7 +366,7 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
           ) : null}
         </p>
       ) : null}
-      {previewing && holdPdf ? <p className="text-sm text-muted-foreground">{copy.clearFirst}</p> : null}
+      {previewing && clearFirst ? <p className="text-sm text-muted-foreground">{copy.clearFirst}</p> : null}
       <div className="flex flex-wrap gap-2 lg:ms-auto">
         <Button
           type="button"

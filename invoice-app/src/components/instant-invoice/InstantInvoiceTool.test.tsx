@@ -6,6 +6,7 @@ import type { InvoiceForPdf } from '#/lib/instant-invoice/invoice-pdf'
 const account = vi.hoisted(() => ({
   session: null as null | { user: { id: string } },
   nextNumber: undefined as number | undefined,
+  zatcaLoading: false,
   zatca: undefined as undefined | { env: string | null; unit: object | null },
   save: undefined as unknown as (input: never) => Promise<{ id: string; seqNumber: number }>,
 }))
@@ -23,7 +24,7 @@ vi.mock('#/integrations/trpc/react', () => ({
 }))
 vi.mock('@tanstack/react-query', () => ({
   useMutation: () => ({ mutateAsync: (input: unknown) => account.save(input as never), isPending: false }),
-  useQuery: ({ of }: { of: string }) => ({ data: of === 'zatca' ? account.zatca : account.nextNumber }),
+  useQuery: ({ of }: { of: string }) => ({ data: of === 'zatca' ? account.zatca : account.nextNumber, isLoading: of === 'zatca' && account.zatcaLoading }),
 }))
 vi.mock('#/components/instant-invoice/AuthGateDialog', () => ({
   AuthGateDialog: ({ open, onSuccess }: { open: boolean; onSuccess: () => void }) =>
@@ -66,6 +67,7 @@ beforeEach(() => {
   account.session = null
   account.nextNumber = undefined
   account.zatca = undefined
+  account.zatcaLoading = false
   account.save = vi.fn(async (input: { seqNumber: number }) => ({ id: 'inv_1', seqNumber: input.seqNumber }))
 })
 afterEach(() => {
@@ -504,6 +506,23 @@ describe('a business connected to ZATCA', () => {
     expect(screen.getByText(/once it is saved and ZATCA has cleared it/)).toBeTruthy()
     expect(buttons('Save invoice')[0]!.disabled).toBe(false)
     fireEvent.click(radio('Consumer'))
+    expect(held().some(Boolean)).toBe(false)
+  })
+
+  it('waits while the connection is being looked up, without saying why, and only for a company', async () => {
+    account.zatcaLoading = true
+    await renderEn('Company')
+    expect(held().every(Boolean)).toBe(true)
+    expect(screen.queryByText(/ZATCA has cleared it/)).toBeNull()
+    expect(buttons('Save invoice')[0]!.disabled).toBe(false)
+    fireEvent.click(radio('Consumer'))
+    expect(held().some(Boolean)).toBe(false)
+  })
+
+  it('never waits for a signed-out visitor', async () => {
+    account.session = null
+    account.zatcaLoading = true
+    await renderEn('Company')
     expect(held().some(Boolean)).toBe(false)
   })
 
