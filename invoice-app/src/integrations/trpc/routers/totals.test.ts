@@ -20,6 +20,7 @@ const load = (t: typeof tables) => {
   Object.assign(tables, t)
 }
 beforeEach(() => {
+  vi.unstubAllEnvs()
   connected.status = 'not_required'
 })
 
@@ -37,11 +38,19 @@ describe('converting a quote', () => {
     })
   }
 
-  it('corrects old VAT rounding by a halala only for a connected business', async () => {
+  it('corrects old VAT rounding by a halala only for a business connected to production', async () => {
     const old = [{ subtotal: '100.10', vatAmount: '15.01', total: '115.11' }, { qty: '1.000', unitPrice: '100.10', lineTotal: '100.10' }] as const
     quote(...old)
     expect(await convert()).toMatchObject({ vatAmount: '15.01', total: '115.11' })
-    connected.status = 'queued'
+    for (const status of ['queued', 'draft']) {
+      connected.status = status
+      for (const env of ['sandbox', 'simulation']) {
+        vi.stubEnv('ZATCA_ENV', env)
+        quote(...old)
+        expect(await convert(), env).toMatchObject({ vatAmount: '15.01', total: '115.11' })
+      }
+    }
+    vi.stubEnv('ZATCA_ENV', 'production')
     quote(...old)
     expect(await convert()).toMatchObject({ subtotal: '100.10', vatAmount: '15.02', total: '115.12' })
   })
