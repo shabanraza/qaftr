@@ -12,6 +12,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 
 // ---------------------------------------------------------------------------
@@ -140,6 +141,21 @@ export const vatCategoryEnum = pgEnum("vat_category", ["S", "Z", "E", "O"]);
 // App tables
 // ---------------------------------------------------------------------------
 
+interface SignedParty {
+  vatNumber: string | null;
+  street: string | null;
+  buildingNumber: string | null;
+  additionalNumber: string | null;
+  district: string | null;
+  city: string | null;
+  postalCode: string | null;
+}
+
+export interface SignedParties {
+  seller: SignedParty & { nameAr: string; nameEn: string | null; crNumber: string | null };
+  buyer: (SignedParty & { name: string; country: string | null; idScheme: string | null; idValue: string | null }) | null;
+}
+
 export const businesses = pgTable("businesses", {
   id: text().primaryKey(),
   ownerId: text("owner_id")
@@ -213,10 +229,20 @@ export const egsUnits = pgTable(
     lastPih: text("last_pih").notNull(), // FIRST_INVOICE_PIH until the first signed document
     activeCredentialId: text("active_credential_id"),
     certNotAfter: timestamp("cert_not_after"),
+    /** VAT number in the certificate; a business that changes its own must connect again. */
+    vatNumber: text("vat_number"),
+    /** Send new invoices to ZATCA as soon as they are saved. */
+    autoSend: boolean("auto_send").notNull().default(true),
+    /** Set when ZATCA answers 401: the certificate was revoked or expired and must be renewed. */
+    credentialRejectedAt: timestamp("credential_rejected_at"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
-  (t) => [uniqueIndex("egs_units_business_env_serial_unique").on(t.businessId, t.env, t.egsSerial)],
+  (t) => [
+    uniqueIndex("egs_units_business_env_serial_unique").on(t.businessId, t.env, t.egsSerial),
+    // One live device, so one ICV/PIH chain, per business and environment.
+    uniqueIndex("egs_units_business_env_active_unique").on(t.businessId, t.env).where(sql`status = 'active'`),
+  ],
 );
 
 // Secrets are AES-256-GCM ciphertext under a per-row data key wrapped by a
@@ -294,6 +320,8 @@ export const invoices = pgTable(
     signedAt: timestamp("signed_at"),
     reportedAt: timestamp("reported_at"),
     reportDueAt: timestamp("report_due_at"), // issue + 24 h for simplified invoices
+    /** Seller and buyer as signed, so later profile edits never change a sent invoice. */
+    zatcaParties: jsonb("zatca_parties").$type<SignedParties>(),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
@@ -322,6 +350,34 @@ export const lineItems = pgTable("line_items", {
   exemptionReason: text("exemption_reason"),
   discountPerUnit: numeric("discount_per_unit", { precision: 12, scale: 2 }),
 });
+
+/**
+ * Signed documents an invoice no longer uses: refused by ZATCA and sent again as
+ * a new document (new UUID, counter and hash), or sent to a test environment.
+ * Their counter values stay used, so they are kept to explain the chain.
+ */
+export const zatcaReplacedDocuments = pgTable(
+  "zatca_replaced_documents",
+  {
+    id: text().primaryKey(),
+    invoiceId: text("invoice_id")
+      .notNull()
+      .references(() => invoices.id, { onDelete: "restrict" }),
+    egsUnitId: text("egs_unit_id")
+      .notNull()
+      .references(() => egsUnits.id, { onDelete: "restrict" }),
+    icv: integer().notNull(),
+    pih: text().notNull(),
+    zatcaUuid: uuid("zatca_uuid").notNull(),
+    invoiceHash: text("invoice_hash").notNull(),
+    signedXmlKey: text("signed_xml_key").notNull(),
+    status: zatcaStatusEnum().notNull(),
+    lastError: jsonb("last_error"),
+    signedAt: timestamp("signed_at"),
+    replacedAt: timestamp("replaced_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("zatca_replaced_documents_unit_icv_unique").on(t.egsUnitId, t.icv)],
+);
 
 // Append-only log of every ZATCA API call. Messages only: no XML, no secrets.
 export const zatcaSubmissions = pgTable("zatca_submissions", {

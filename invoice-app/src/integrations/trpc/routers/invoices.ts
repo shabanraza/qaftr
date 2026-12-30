@@ -1,4 +1,4 @@
-import { and, eq, gte, sql } from "drizzle-orm";
+import { and, eq, gte, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { db } from "#/db";
@@ -8,6 +8,8 @@ import { createTRPCRouter, protectedProcedure } from "../init";
 import { isUniqueViolation, nextInvoiceSeq, retireInvoiceSeq } from "../invoice-seq";
 import { throwNotFound } from "../errors";
 import { FREE_INVOICE_LIMIT } from "./billing";
+import { isUnsent } from "#/lib/zatca/egs-store";
+import { initialZatcaStatus } from "#/lib/zatca/queue";
 import { withEffectiveStatus } from "#/lib/workspace/invoice-status";
 
 const lineItemInput = z.object({
@@ -97,8 +99,11 @@ export const invoicesRouter = createTRPCRouter({
       return {
         ...withEffectiveStatus(invoice),
         lineItems: items,
-        business: businessRows[0] ?? null,
-        client: clientRows[0] ?? null,
+        // A sent invoice shows the parties as signed, whatever the profiles say now.
+        business: businessRows[0] ? { ...businessRows[0], ...invoice.zatcaParties?.seller } : null,
+        client: invoice.zatcaParties
+          ? invoice.zatcaParties.buyer && { phone: clientRows[0]?.phone ?? null, email: clientRows[0]?.email ?? null, ...invoice.zatcaParties.buyer }
+          : (clientRows[0] ?? null),
         /** For credit/debit notes: the invoice they correct. */
         original: originalRows[0] ?? null,
       };
@@ -160,6 +165,7 @@ export const invoicesRouter = createTRPCRouter({
     }
 
     const { issueDate, dueDate, ...rest } = invoiceData;
+    const zatcaStatus = await initialZatcaStatus(input.businessId, input.status);
 
     for (let attempt = 0; attempt < MAX_SEQ_RETRIES; attempt++) {
       const invoiceId = crypto.randomUUID();
@@ -179,6 +185,7 @@ export const invoicesRouter = createTRPCRouter({
             vatAmount: computed.vatAmount,
             total: computed.total,
             ...rest,
+            zatcaStatus,
           })
           .returning();
 
@@ -236,14 +243,22 @@ export const invoicesRouter = createTRPCRouter({
     )
     .mutation(async ({ ctx, input }) => {
       const [currInvoice] = await db
-        .select({ status: invoices.status })
+        .select({ status: invoices.status, businessId: invoices.businessId, zatcaStatus: invoices.zatcaStatus })
         .from(invoices)
         .where(and(eq(invoices.id, input.id), eq(invoices.ownerId, ctx.userId)))
         .limit(1);
 
+      // Issuing a draft sends it to ZATCA; taking it back to draft before it is sent stops that.
+      const zatcaStatus =
+        currInvoice?.zatcaStatus === "not_required" && currInvoice.status === "draft"
+          ? await initialZatcaStatus(currInvoice.businessId, input.status)
+          : currInvoice?.zatcaStatus === "queued" && input.status === "draft"
+            ? ("not_required" as const)
+            : undefined;
+
       const [updated] = await db
         .update(invoices)
-        .set({ status: input.status, updatedAt: new Date() })
+        .set({ status: input.status, ...(zatcaStatus ? { zatcaStatus } : {}), updatedAt: new Date() })
         .where(and(eq(invoices.id, input.id), eq(invoices.ownerId, ctx.userId)))
         .returning();
       if (!updated) throwNotFound("INVOICE_NOT_FOUND");
@@ -275,13 +290,14 @@ export const invoicesRouter = createTRPCRouter({
         .where(and(eq(invoices.id, input.id), eq(invoices.ownerId, ctx.userId)))
         .limit(1);
       // Signed e-invoices are part of the ZATCA chain: correct them with a credit note instead.
-      if (row && row.zatcaStatus !== "not_required" && row.zatcaStatus !== "draft") {
+      if (row && !isUnsent(row.zatcaStatus)) {
         throw new TRPCError({ code: "CONFLICT", message: "INVOICE_LOCKED" });
       }
       if (row) await retireInvoiceSeq({ ...row, ownerId: ctx.userId });
       await db
         .delete(invoices)
-        .where(and(eq(invoices.id, input.id), eq(invoices.ownerId, ctx.userId)));
+        // Still unsigned at this moment: sending may have started since the check above.
+        .where(and(eq(invoices.id, input.id), eq(invoices.ownerId, ctx.userId), isNull(invoices.icv)));
     }),
 
   logEvent: protectedProcedure

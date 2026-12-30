@@ -1,5 +1,5 @@
 /**
- * EGS onboarding with ZATCA (Phase 2): key pair → CSR → compliance CSID (OTP)
+ * EGS onboarding and certificate renewal with ZATCA (Phase 2): key pair → CSR → compliance CSID (OTP)
  * → 6 signed compliance documents → production CSID.
  *
  * Pure orchestration: the ZATCA client, key generator, clock and UUIDs are
@@ -21,13 +21,17 @@ import {
 } from '@zatca/shared/zatca-phase2'
 import type {
   CsidResult,
+  ZatcaBuyer,
   ZatcaClient,
+  ZatcaCredentials,
   ZatcaDocumentKind,
   ZatcaInvoiceInput,
   ZatcaInvoiceSubtype,
   ZatcaKeyPair,
   ZatcaSeller,
 } from '@zatca/shared/zatca-phase2'
+
+import { riyadhDateTime } from './riyadh-time'
 
 export type OnboardingEnv = 'sandbox' | 'simulation' | 'production'
 
@@ -102,9 +106,13 @@ export interface OnboardingResult {
     vatNumber: string
   }
   privateKeyPem: string
-  compliance: IssuedCredential
+  /** Null when a renewal needed no compliance checks. */
+  compliance: IssuedCredential | null
   production: IssuedCredential
 }
+
+/** What stays the same when a device gets a new certificate. */
+export type DeviceIdentity = Pick<OnboardingResult['unit'], 'commonName' | 'egsSerial' | 'branchName' | 'industry' | 'location'>
 
 export interface OnboardEgsInput {
   seller: OnboardingSeller
@@ -126,6 +134,19 @@ const COMPLIANCE_DOCS: ReadonlyArray<readonly [ZatcaInvoiceSubtype, ZatcaDocumen
   ['standard', 'credit-note'],
   ['standard', 'debit-note'],
 ]
+
+const SAMPLE_BUYER: ZatcaBuyer = {
+  registrationName: 'Sample Buyer Co',
+  vatNumber: SAMPLE_BUYER_VAT,
+  address: {
+    street: 'Prince Sultan St',
+    buildingNumber: '4321',
+    district: 'Al Rawdah',
+    city: 'Jeddah',
+    postalCode: '23435',
+    country: 'SA',
+  },
+}
 
 const NOTE_REASON: Record<ZatcaDocumentKind, string | undefined> = {
   invoice: undefined,
@@ -157,10 +178,18 @@ function zatcaFailure(e: unknown, fallback: OnboardingErrorCode): OnboardingErro
   return new OnboardingError(fallback, { cause: e })
 }
 
-export async function onboardEgs(input: OnboardEgsInput): Promise<OnboardingResult> {
+/**
+ * Technical guideline v2 §3.3.3: for a VAT group (11th digit of the VAT number
+ * is 1) the organisation unit must be the member's 10-digit TIN.
+ */
+function organizationUnit(vatNumber: string, branchName: string | undefined): string {
+  return vatNumber[10] === '1' ? vatNumber.slice(0, 10) : branchName?.trim() || 'Head Office'
+}
+
+/** Checks the form and the business profile, then makes a key and certificate request. */
+function prepare(input: Omit<OnboardEgsInput, 'client'>, device?: DeviceIdentity) {
   const now = input.now ?? (() => new Date())
   const uuid = input.uuid ?? (() => crypto.randomUUID())
-
   const readiness = sellerZatcaReadiness({ ...input.seller, name: input.seller.nameAr })
   if (!readiness.ready) throw new OnboardingError('SELLER_NOT_READY', { details: readiness.issues })
   const otp = input.otp.trim()
@@ -170,46 +199,36 @@ export async function onboardEgs(input: OnboardEgsInput): Promise<OnboardingResu
 
   const p = normalizePartyInput({ ...input.seller, name: input.seller.nameAr })
   const vatNumber = input.env === 'sandbox' ? ZATCA_SANDBOX_VAT : p.vatNumber!
-  const organizationName = p.name!
-  const location = p.city!
-  const branchName = input.branchName?.trim() || 'Head Office'
   const serial = uuid()
-  const egsSerial = egsSerialNumber({ solutionName: 'Qaftr', model: 'Web', serial })
-  const commonName = `Qaftr-EGS-${serial.slice(0, 8)}`
-
+  const unit: OnboardingResult['unit'] = {
+    env: input.env,
+    commonName: `Qaftr-EGS-${serial.slice(0, 8)}`,
+    egsSerial: egsSerialNumber({ solutionName: 'Qaftr', model: 'Web', serial }),
+    invoiceTypeFlags: '1100',
+    location: p.city!,
+    industry,
+    organizationName: p.name!,
+    vatNumber,
+    ...device,
+    branchName: organizationUnit(vatNumber, device?.branchName ?? input.branchName),
+  }
   const keyPair = (input.generateKeyPair ?? generateZatcaKeyPair)()
   const csr = buildZatcaCsr(
     {
       environment: input.env,
-      commonName,
-      organizationName,
-      organizationUnitName: branchName,
-      egsSerialNumber: egsSerial,
+      commonName: unit.commonName,
+      organizationName: unit.organizationName,
+      organizationUnitName: unit.branchName,
+      egsSerialNumber: unit.egsSerial,
       vatNumber,
-      invoiceTypes: '1100',
-      location,
-      industry,
+      invoiceTypes: unit.invoiceTypeFlags,
+      location: unit.location,
+      industry: unit.industry,
     },
     keyPair.privateKey,
   )
-
-  // 1) Compliance CSID
-  let ccsid: CsidResult
-  try {
-    ccsid = await input.client.requestComplianceCsid({ csrBase64: csr.base64ForApi, otp })
-  } catch (e) {
-    if (e instanceof ZatcaApiError && !e.retryable && e.httpStatus >= 400 && e.httpStatus < 500) {
-      const body = JSON.stringify(e.body ?? '').toLowerCase()
-      throw new OnboardingError(body.includes('csr') && !body.includes('otp') ? 'CSR_REJECTED' : 'OTP_REJECTED', { cause: e })
-    }
-    throw zatcaFailure(e, 'OTP_REJECTED')
-  }
-  const compliance = issued(ccsid, keyPair)
-  const ccsidCreds = { binarySecurityToken: ccsid.binarySecurityToken, secret: ccsid.secret }
-
-  // 2) Compliance documents, chained by ICV/PIH from the first-invoice hash.
   const seller: ZatcaSeller = {
-    registrationName: organizationName,
+    registrationName: unit.organizationName,
     vatNumber,
     otherId: { scheme: 'CRN', value: p.crNumber! },
     address: {
@@ -222,9 +241,24 @@ export async function onboardEgs(input: OnboardEgsInput): Promise<OnboardingResu
       country: 'SA',
     },
   }
-  const at = now()
-  const issueDate = at.toISOString().slice(0, 10)
-  const issueTime = at.toISOString().slice(11, 19)
+  return { now, uuid, otp, unit, keyPair, csrBase64: csr.base64ForApi, seller }
+}
+
+type Prepared = ReturnType<typeof prepare>
+
+/** ZATCA refused the code or the certificate request. */
+function requestFailure(e: unknown): OnboardingError {
+  if (e instanceof ZatcaApiError && !e.retryable && e.httpStatus >= 400 && e.httpStatus < 500) {
+    const aboutOtp = JSON.stringify(e.body ?? '').toLowerCase().includes('otp')
+    return new OnboardingError(aboutOtp ? 'OTP_REJECTED' : 'CSR_REJECTED', { cause: e })
+  }
+  return zatcaFailure(e, 'CSR_REJECTED')
+}
+
+/** The six signed sample documents, chained by ICV/PIH from the first-invoice hash. */
+async function passComplianceChecks(client: ZatcaClient, ccsid: CsidResult, compliance: IssuedCredential, p: Prepared): Promise<void> {
+  const at = p.now()
+  const { date: issueDate, time: issueTime } = riyadhDateTime(at)
   let pih = FIRST_INVOICE_PIH
   let icv = 0
   for (const [subtype, kind] of COMPLIANCE_DOCS) {
@@ -233,83 +267,91 @@ export async function onboardEgs(input: OnboardEgsInput): Promise<OnboardingResu
       kind,
       subtype,
       id: `CMP-${icv}`,
-      uuid: uuid(),
+      uuid: p.uuid(),
       issueDate,
       issueTime,
       icv,
       pih,
-      seller,
+      seller: p.seller,
       paymentMeansCode: '10',
       lines: [{ name: 'Compliance sample item', quantity: 1, unitPrice: 100, vatCategory: 'S', vatRate: 15 }],
-      ...(subtype === 'standard'
-        ? {
-            supplyDate: issueDate,
-            buyer: {
-              registrationName: 'Sample Buyer Co',
-              vatNumber: SAMPLE_BUYER_VAT,
-              address: {
-                street: 'Prince Sultan St',
-                buildingNumber: '4321',
-                district: 'Al Rawdah',
-                city: 'Jeddah',
-                postalCode: '23435',
-                country: 'SA',
-              },
-            },
-          }
-        : {}),
+      ...(subtype === 'standard' ? { supplyDate: issueDate, buyer: SAMPLE_BUYER } : {}),
       ...(kind === 'invoice'
         ? {}
         : { billingReference: { invoiceId: subtype === 'standard' ? 'CMP-4' : 'CMP-1' }, noteReason: NOTE_REASON[kind] }),
     }
     const signed = signInvoice({
-      xml: buildInvoiceXml(doc),
+      xml: buildInvoiceXml(doc, { now: at }),
       certificate: compliance.certificateB64,
-      privateKey: keyPair.privateKey,
+      privateKey: p.keyPair.privateKey,
       signingTime: at,
     })
-    const label = `${subtype}-${kind === 'invoice' ? 'invoice' : kind}`
     let result
     try {
-      result = await input.client.checkComplianceInvoice(ccsidCreds, {
-        invoiceHash: signed.invoiceHash,
-        uuid: doc.uuid,
-        signedXml: signed.signedXml,
-      })
+      result = await client.checkComplianceInvoice(ccsid, { invoiceHash: signed.invoiceHash, uuid: doc.uuid, signedXml: signed.signedXml })
     } catch (e) {
       throw zatcaFailure(e, 'COMPLIANCE_CHECK_FAILED')
     }
     if (!result.ok) {
-      if (result.retryable) throw new OnboardingError('ZATCA_UNAVAILABLE', { retryable: true })
       throw new OnboardingError('COMPLIANCE_CHECK_FAILED', {
-        details: [{ document: label, codes: result.errors.map((m) => m.code).filter(Boolean) }],
+        details: [{ document: `${subtype}-${kind}`, codes: result.errors.map((m) => m.code).filter(Boolean) }],
       })
     }
     pih = signed.invoiceHash
   }
+}
 
-  // 3) Production CSID
+/** Compliance certificate → compliance checks → production certificate. */
+async function certify(client: ZatcaClient, ccsid: CsidResult, p: Prepared): Promise<OnboardingResult> {
+  const compliance = issued(ccsid, p.keyPair)
+  await passComplianceChecks(client, ccsid, compliance, p)
   let pcsid: CsidResult
   try {
-    pcsid = await input.client.requestProductionCsid(ccsidCreds, { complianceRequestId: ccsid.requestId })
+    const creds = { binarySecurityToken: ccsid.binarySecurityToken, secret: ccsid.secret }
+    pcsid = await client.requestProductionCsid(creds, { complianceRequestId: ccsid.requestId })
   } catch (e) {
     throw zatcaFailure(e, 'PRODUCTION_CSID_FAILED')
   }
+  return finish(pcsid, compliance, p)
+}
 
-  return {
-    unit: {
-      env: input.env,
-      commonName,
-      branchName,
-      egsSerial,
-      invoiceTypeFlags: '1100',
-      location,
-      industry,
-      organizationName,
-      vatNumber,
-    },
-    privateKeyPem: privateKeyToPem(keyPair.privateKey),
-    compliance,
-    production: issued(pcsid, keyPair),
+function finish(pcsid: CsidResult, compliance: IssuedCredential | null, p: Prepared): OnboardingResult {
+  const production = issued(pcsid, p.keyPair)
+  // Every document signed for someone else's certificate would be refused.
+  if (!production.publicKeyMatches && p.unit.env !== 'sandbox') throw new OnboardingError('PRODUCTION_CSID_FAILED')
+  return { unit: p.unit, privateKeyPem: privateKeyToPem(p.keyPair.privateKey), compliance, production }
+}
+
+async function register(client: ZatcaClient, p: Prepared): Promise<OnboardingResult> {
+  let ccsid: CsidResult
+  try {
+    ccsid = await client.requestComplianceCsid({ csrBase64: p.csrBase64, otp: p.otp })
+  } catch (e) {
+    throw requestFailure(e)
   }
+  return certify(client, ccsid, p)
+}
+
+export async function onboardEgs(input: OnboardEgsInput): Promise<OnboardingResult> {
+  return register(input.client, prepare(input))
+}
+
+/**
+ * New key and certificate for a connected device; its invoice chain continues.
+ * If ZATCA no longer accepts the current certificate (expired or revoked), the
+ * same device is registered again with the same code.
+ */
+export async function renewEgs(
+  input: Omit<OnboardEgsInput, 'industry' | 'branchName'> & { unit: DeviceIdentity; current: ZatcaCredentials },
+): Promise<OnboardingResult> {
+  const p = prepare({ ...input, industry: input.unit.industry }, input.unit)
+  let csid: CsidResult
+  try {
+    const current = { binarySecurityToken: input.current.binarySecurityToken, secret: input.current.secret }
+    csid = await input.client.renewProductionCsid(current, { csrBase64: p.csrBase64, otp: p.otp })
+  } catch (e) {
+    if (e instanceof ZatcaApiError && e.credentialRejected) return register(input.client, p)
+    throw requestFailure(e)
+  }
+  return csid.complianceRequired ? certify(input.client, csid, p) : finish(csid, null, p)
 }

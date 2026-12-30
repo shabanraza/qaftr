@@ -2,16 +2,18 @@
  * Resend an already-signed invoice from its stored XML (Retry button and the
  * cron sweeper). Server-only.
  */
-import { and, asc, eq, inArray, lte, sql } from 'drizzle-orm'
+import { and, asc, eq, inArray, lte, ne, sql } from 'drizzle-orm'
 import { createZatcaClient } from '@zatca/shared/zatca-phase2'
 import { db } from '#/db'
 import { egsUnits, invoices, zatcaSubmissions } from '#/db/schema'
 import { loadSigningCredential, saveOutcome } from './egs-store'
 import type { SigningCredential, ZatcaIssueStatus } from './issue'
 import { submitClaimed } from './issue'
+import { issueStored } from './issue-stored'
 import type { OnboardingEnv } from './onboarding'
 import type { SweepCandidate, SweepSummary } from './sweeper'
 import { sweepPending } from './sweeper'
+import { endOfRiyadhDay } from './riyadh-time'
 import type { XmlStore } from './xml-store'
 
 export interface SignedInvoiceRef {
@@ -39,7 +41,7 @@ export async function resubmitInvoice(p: {
     deps: {
       client: createZatcaClient({ environment: p.env }),
       putXml: (k, x) => p.store.put(k, x),
-      saveOutcome: (o) => saveOutcome(ref.egsUnitId, ref.invoiceId, o),
+      saveOutcome: (o) => saveOutcome(ref.egsUnitId, ref.invoiceId, ref.zatcaUuid, o),
     },
     credential,
     claim: { invoiceHash: ref.invoiceHash, uuid: ref.zatcaUuid, subtype: ref.zatcaSubtype, signedXmlKey: ref.signedXmlKey },
@@ -62,8 +64,8 @@ async function loadPending(env: OnboardingEnv, now: Date): Promise<PendingRow[]>
       invoiceHash: invoices.invoiceHash,
       zatcaUuid: invoices.zatcaUuid,
       zatcaSubtype: invoices.zatcaSubtype,
-      attempts: sql<number>`(select count(*)::int from ${zatcaSubmissions} s where s.invoice_id = ${invoices.id})`,
-      lastAttemptAt: sql<string | null>`(select max(s.requested_at) from ${zatcaSubmissions} s where s.invoice_id = ${invoices.id})`,
+      attempts: sql<number>`(select count(*)::int from ${zatcaSubmissions} s where s.invoice_id = ${invoices.id} and s.requested_at >= ${invoices.signedAt})`,
+      lastAttemptAt: sql<string | null>`(select max(s.requested_at) from ${zatcaSubmissions} s where s.invoice_id = ${invoices.id} and s.requested_at >= ${invoices.signedAt})`,
     })
     .from(invoices)
     .innerJoin(egsUnits, eq(invoices.egsUnitId, egsUnits.id))
@@ -96,9 +98,43 @@ async function loadPending(env: OnboardingEnv, now: Date): Promise<PendingRow[]>
   )
 }
 
-/** One cron run: resend everything that is due. */
+/** Give the page that saved the invoice time to send it itself. */
+const QUEUE_GRACE_MS = 5 * 60_000
+const QUEUE_LIMIT = 100
+
+/** Sign and send invoices that were saved but never sent, oldest first. */
+async function sendQueued(env: OnboardingEnv, now: Date): Promise<{ sent: number; left: number }> {
+  const rows = await db
+    .select({ invoice: invoices })
+    .from(invoices)
+    .innerJoin(egsUnits, and(eq(egsUnits.businessId, invoices.businessId), eq(egsUnits.env, env), eq(egsUnits.status, 'active')))
+    .where(
+      and(
+        eq(invoices.zatcaStatus, 'queued'),
+        ne(invoices.status, 'draft'),
+        lte(invoices.updatedAt, new Date(now.getTime() - QUEUE_GRACE_MS)),
+        lte(invoices.issueDate, endOfRiyadhDay(now)),
+      ),
+    )
+    .orderBy(asc(invoices.createdAt))
+    .limit(QUEUE_LIMIT)
+  let sent = 0
+  for (const { invoice } of rows) {
+    try {
+      await issueStored(invoice.ownerId, invoice, env)
+      sent += 1
+    } catch (e) {
+      console.warn('[zatca] queued invoice not sent', { invoiceId: invoice.id, error: (e as Error).message })
+    }
+  }
+  return { sent, left: rows.length - sent }
+}
+
+/** One cron run: send what was saved but not sent, then resend everything that is due. */
 export async function runZatcaSweep(p: { env: OnboardingEnv; store: XmlStore; now?: Date }): Promise<SweepSummary> {
   const now = p.now ?? new Date()
+  const queued = await sendQueued(p.env, now)
+  if (queued.sent || queued.left) console.log('[zatca] queue', JSON.stringify(queued))
   const candidates = await loadPending(p.env, now)
   const credentials = new Map<string, Promise<SigningCredential>>()
   const summary = await sweepPending({

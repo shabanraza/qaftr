@@ -29,7 +29,7 @@ const b2b = {
 }
 
 const pass = (over: Partial<SubmissionResult> = {}): SubmissionResult => ({
-  ok: true, httpStatus: 200, status: 'PASS', info: [], warnings: [], errors: [], retryable: false, ...over,
+  ok: true, rejected: over.ok === false, httpStatus: 200, status: 'PASS', info: [], warnings: [], errors: [], retryable: false, ...over,
 })
 
 function fakeDeps(opts: {
@@ -134,7 +134,7 @@ describe('issueInvoice', () => {
   })
 
   it('reports a standard invoice instead when ZATCA has clearance switched off', async () => {
-    const { deps, state } = fakeDeps({ clear: async () => pass({ ok: false, httpStatus: 303, status: 'CLEARANCE_DISABLED' }) })
+    const { deps, state } = fakeDeps({ clear: async () => pass({ ok: false, httpStatus: 303, status: 'CLEARANCE_DISABLED', rejected: false }) })
     const r = await run(deps, b2b)
     expect(state.calls).toEqual(['clear', 'report'])
     expect(r.status).toBe('reported')
@@ -147,7 +147,7 @@ describe('issueInvoice', () => {
     expect(down.state.claims).toHaveLength(1)
     expect(down.state.outcomes[0]).toMatchObject({ status: 'signed', httpStatus: 0, lastError: { retryable: true } })
 
-    const downB2b = fakeDeps({ clear: async () => pass({ ok: false, httpStatus: 503, status: '', retryable: true }) })
+    const downB2b = fakeDeps({ clear: async () => pass({ ok: false, httpStatus: 503, status: '', retryable: true, rejected: false }) })
     expect((await run(downB2b.deps, b2b)).status).toBe('pending_clearance')
   })
 
@@ -163,5 +163,61 @@ describe('issueInvoice', () => {
     expect(err).toBeInstanceOf(IssueError)
     expect(err).toMatchObject({ code: 'BUYER_NOT_READY' })
     expect(state.claims).toEqual([])
+  })
+
+  const apiError = (httpStatus: number, retryable = false) =>
+    Object.assign(new Error('x'), { name: 'ZatcaApiError', httpStatus, retryable, credentialRejected: httpStatus === 401 })
+
+  it.each([401, 403, 404, 406, 413, 429, 500, 503])('never marks an invoice rejected on HTTP %i', async (httpStatus) => {
+    const { deps, state } = fakeDeps({ report: async () => { throw apiError(httpStatus) } })
+    expect((await run(deps)).status).toBe('signed')
+    expect(state.outcomes[0]!.credentialRejected).toBe(httpStatus === 401)
+    const b2bRun = fakeDeps({ clear: async () => { throw apiError(httpStatus) } })
+    expect((await run(b2bRun.deps, b2b)).status).toBe('pending_clearance')
+  })
+
+  it('keeps ZATCA’s own words for a refusal', async () => {
+    const { deps, state } = fakeDeps({
+      report: async () => pass({ ok: false, httpStatus: 400, errors: [{ type: 'ERROR', code: 'BR-KSA-44', category: 'KSA', message: 'Buyer VAT is wrong', status: 'ERROR' }] }),
+    })
+    await run(deps)
+    expect(state.outcomes[0]!.lastError).toMatchObject({ codes: ['BR-KSA-44'], messages: [{ code: 'BR-KSA-44', message: 'Buyer VAT is wrong' }] })
+  })
+
+  it('refuses to use a chain position for a document whose certificate is not ours', async () => {
+    const { deps, state } = fakeDeps()
+    const other = Buffer.from(createTestCertificate(new Uint8Array(32).fill(7))).toString('base64')
+    const attempt = (requireOwnCertificate: boolean) =>
+      issueInvoice({
+        deps, credential: { ...credential, certificateB64: other }, requireOwnCertificate, keyPrefix: 'k', now: () => now,
+        build: (chain, uuid, at) => toZatcaDocument({ ...mapping, chain, uuid, now: at }),
+      })
+    await expect(attempt(true)).rejects.toMatchObject({ code: 'SIGNATURE_CHECK_FAILED' })
+    expect(state.claims).toEqual([])
+    // ZATCA's sandbox hands every developer the same certificate.
+    expect((await attempt(false)).status).toBe('reported')
+  })
+
+  it('names a document our own checks refuse, before touching the chain', async () => {
+    const { deps, state } = fakeDeps()
+    const err = await issueInvoice({
+      deps, credential, keyPrefix: 'k', now: () => now,
+      build: (chain, uuid, at) => {
+        const doc = toZatcaDocument({ ...mapping, chain, uuid, now: at })
+        return { ...doc, input: { ...doc.input, id: '' } }
+      },
+    }).catch((e: unknown) => e)
+    expect(err).toMatchObject({ code: 'INVOICE_INVALID' })
+    expect(state.claims).toEqual([])
+  })
+
+  it('sends a refused simplified invoice again as a new document with its first date and deadline', async () => {
+    const { deps, state } = fakeDeps()
+    const due = new Date('2026-11-13T05:00:00Z')
+    await issueInvoice({
+      deps, credential, keyPrefix: 'k', now: () => now, reportDueAt: due,
+      build: (chain, uuid, at) => toZatcaDocument({ ...mapping, chain, uuid, now: at, firstIssued: { date: '2026-11-12', time: '08:00:00' } }),
+    })
+    expect(state.claims[0]).toMatchObject({ issueDateKsa: '2026-11-12', issueTimeKsa: '08:00:00', reportDueAt: due, icv: 5 })
   })
 })

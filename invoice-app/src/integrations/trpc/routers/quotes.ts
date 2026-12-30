@@ -4,6 +4,7 @@ import { TRPCError } from "@trpc/server";
 import { db } from "#/db";
 import { quotes, quoteLineItems, businesses, clients, invoices, lineItems, invoiceEvents } from "#/db/schema";
 import { computeInvoiceTotals, totalsMatch } from "@zatca/shared";
+import { initialZatcaStatus } from "#/lib/zatca/queue";
 import { createTRPCRouter, protectedProcedure } from "../init";
 import { isUniqueViolation, nextInvoiceSeq } from "../invoice-seq";
 
@@ -232,6 +233,7 @@ export const quotesRouter = createTRPCRouter({
         });
       }
 
+      const zatcaStatus = await initialZatcaStatus(quote.businessId, "unpaid");
       for (let attempt = 0; attempt < MAX_SEQ_RETRIES; attempt++) {
         const invoiceId = crypto.randomUUID();
         const seqNumber = await nextInvoiceSeq(quote.businessId);
@@ -253,6 +255,7 @@ export const quotesRouter = createTRPCRouter({
               total: quote.total,
               currency: quote.currency,
               notes: quote.notes,
+              zatcaStatus,
             })
             .returning();
 

@@ -150,6 +150,45 @@ describe('toZatcaDocument', () => {
   })
 })
 
+describe('toZatcaDocument dates and buyer IDs', () => {
+  const foreign = { ...b2bClient, name: 'Dubai LLC', vatNumber: 'AE 100-123', country: 'AE', street: 'SZR', buildingNumber: null, district: null, city: 'Dubai', postalCode: null }
+
+  // Live sandbox: a foreign number in the VAT field is refused with BR-KSA-44, as OTH it is cleared.
+  it('sends a foreign tax number as another ID, never as a Saudi VAT number', () => {
+    const { input } = toZatcaDocument({ ...base, client: foreign })
+    expect(input.buyer?.vatNumber).toBeUndefined()
+    expect(input.buyer?.otherId).toEqual({ scheme: 'OTH', value: 'AE100123' })
+  })
+
+  it('prefers the ID the user chose for a foreign customer', () => {
+    const { input } = toZatcaDocument({ ...base, client: { ...foreign, idScheme: 'PAS', idValue: 'P 123' } })
+    expect(input.buyer?.otherId).toEqual({ scheme: 'PAS', value: 'P123' })
+  })
+
+  it('issues the e-invoice now and keeps the user’s earlier date as the supply date', () => {
+    const doc = toZatcaDocument({ ...base, invoice: { ...base.invoice, issueDate: new Date('2026-11-10') } })
+    expect(doc.input).toMatchObject({ issueDate: '2026-11-14', supplyDate: '2026-11-10' })
+  })
+
+  it('uses the supply date the user entered', () => {
+    const doc = toZatcaDocument({ ...base, client: b2bClient, invoice: { ...base.invoice, supplyDate: '2026-11-01' } })
+    expect(doc.input.supplyDate).toBe('2026-11-01')
+  })
+
+  it('keeps the first date of a refused simplified document, and gives a standard one a new date', () => {
+    const firstIssued = { date: '2026-11-13', time: '20:00:00' }
+    expect(toZatcaDocument({ ...base, firstIssued })).toMatchObject({ issueDateKsa: '2026-11-13', issueTimeKsa: '20:00:00' })
+    expect(toZatcaDocument({ ...base, firstIssued, client: b2bClient })).toMatchObject({ issueDateKsa: '2026-11-14', issueTimeKsa: '01:30:15' })
+  })
+
+  it('returns the parties as signed', () => {
+    const { parties } = toZatcaDocument({ ...base, client: b2bClient })
+    expect(parties.seller).toMatchObject({ nameAr: business.nameAr, vatNumber: business.vatNumber, city: 'Riyadh' })
+    expect(parties.buyer).toMatchObject({ name: 'Buyer Trading LLC', vatNumber: '310000000000003' })
+    expect(toZatcaDocument(base).parties.buyer).toBeNull()
+  })
+})
+
 describe('toZatcaDocument for credit and debit notes', () => {
   it('references the original invoice, keeps its subtype and numbers the note CN-', () => {
     const doc = toZatcaDocument({
