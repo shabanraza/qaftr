@@ -114,7 +114,7 @@ export type {
   ZatcaWaveStatus,
   ZatcaWaveStatusCode,
 } from "./zatca-wave";
-export { parseLocaleDecimal } from "./numbers";
+export { parseLocaleDecimal, priceDecimalsOk } from "./numbers";
 export { amountInArabicWords, amountInEnglishWords } from "./amount-in-words";
 export type { WordsCurrency } from "./amount-in-words";
 export {

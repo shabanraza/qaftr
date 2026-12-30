@@ -6,6 +6,7 @@ import { quotes, quoteLineItems, businesses, clients, invoices, lineItems, invoi
 import { checkSavedTotals, computeInvoiceTotals, totalsMatch } from "@zatca/shared";
 import { initialZatcaStatus } from "#/lib/zatca/queue";
 import { createTRPCRouter, protectedProcedure } from "../init";
+import { requirePriceDecimals } from "../errors";
 import { isUniqueViolation, nextInvoiceSeq } from "../invoice-seq";
 
 const lineItemInput = z.object({
@@ -92,6 +93,7 @@ export const quotesRouter = createTRPCRouter({
 
   create: protectedProcedure.input(createQuoteInput).mutation(async ({ ctx, input }) => {
     const { lineItems: items, subtotal, vatAmount, total, ...quoteData } = input;
+    requirePriceDecimals(items);
 
     const [business] = await db
       .select({ id: businesses.id })

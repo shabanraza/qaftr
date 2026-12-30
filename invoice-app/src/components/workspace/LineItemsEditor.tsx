@@ -3,7 +3,8 @@ import type { Dispatch, SetStateAction } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
-import { formatMoney } from '#/lib/instant-invoice/copy'
+import { priceDecimalsOk } from '@zatca/shared'
+import { formatMoney, getInstantInvoiceCopy } from '#/lib/instant-invoice/copy'
 import type { MarketingLang } from '#/lib/marketing/lang'
 import { formatQty } from '#/lib/workspace/document-display'
 import { computeEditorTotals } from '#/lib/workspace/invoice-editor'
@@ -101,6 +102,8 @@ export function LineItemsEditor({ lang, lines, setLines, problemsOf, onEdit }: P
             const computed = computeEditorTotals([line]).lineItems.at(0)
             const problems = problemsOf?.(line) ?? []
             const invalid = (field: LineField) => problems.includes(field) || undefined
+            // Shown while typing: more digits never make it right.
+            const tooFine = !priceDecimalsOk(line.unitPrice)
             return (
               <li key={line.id} className={cn(ITEM_GRID, 'items-center px-2 py-2 @2xl:py-1')}>
                 <span className="hidden text-xs tabular-nums text-muted-foreground @2xl:block" aria-hidden>
@@ -131,7 +134,8 @@ export function LineItemsEditor({ lang, lines, setLines, problemsOf, onEdit }: P
                   dir="ltr"
                   placeholder={copy.pricePh}
                   value={line.unitPrice}
-                  aria-invalid={invalid('unitPrice')}
+                  aria-invalid={tooFine || invalid('unitPrice')}
+                  aria-describedby={tooFine ? `${line.id}-price-error` : undefined}
                   onChange={(e) => updateLine(line.id, { unitPrice: amountChars(e.target.value) })}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && index === lines.length - 1) {
@@ -157,6 +161,11 @@ export function LineItemsEditor({ lang, lines, setLines, problemsOf, onEdit }: P
                 >
                   <Trash2 className="size-4" />
                 </Button>
+                {tooFine ? (
+                  <p id={`${line.id}-price-error`} role="alert" className="col-span-full text-xs text-destructive">
+                    {getInstantInvoiceCopy(lang).errors.LINE_PRICE_DECIMALS}
+                  </p>
+                ) : null}
               </li>
             )
           })}

@@ -519,7 +519,7 @@ export function InstantInvoiceTool({ lang = "ar", onBand = false, className }: I
             }}
             onLineBlur={() => {
               const errors = validateSheet(printed);
-              checkTyped((k) => errors[k as keyof typeof errors] === "LINE_AMOUNT_INVALID");
+              checkTyped((k) => ["LINE_AMOUNT_INVALID", "LINE_PRICE_DECIMALS"].includes(errors[k as keyof typeof errors] ?? ""));
             }}
             onLineChange={updateLineItem}
             onAddLine={addLineItem}

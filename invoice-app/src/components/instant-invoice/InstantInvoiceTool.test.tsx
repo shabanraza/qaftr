@@ -517,3 +517,20 @@ describe('a business connected to ZATCA', () => {
     }
   })
 })
+
+describe('a price with more than two decimals', () => {
+  it('is marked on leaving the field, kept as typed, and not printed', async () => {
+    await renderEn()
+    fillSellerAndLine()
+    type('Item 1: Unit price', '0.125')
+    fireEvent.blur(screen.getByLabelText('Item 1: Unit price'))
+    expect(screen.getByText(/at most 2 decimals/)).toBeTruthy()
+    expect(value('Item 1: Unit price')).toBe('0.125')
+    clickDownload()
+    expect(downloadInvoicePdf).not.toHaveBeenCalled()
+    type('Item 1: Unit price', '0.12')
+    expect(screen.queryByText(/at most 2 decimals/)).toBeNull()
+    clickDownload()
+    await downloaded()
+  })
+})

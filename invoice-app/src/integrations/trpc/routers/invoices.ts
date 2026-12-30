@@ -6,7 +6,7 @@ import { invoices, lineItems, businesses, clients, egsUnits, entitlements, invoi
 import { checkSavedTotals, computeInvoiceTotals, totalsMatch } from "@zatca/shared";
 import { createTRPCRouter, protectedProcedure } from "../init";
 import { isUniqueViolation, nextInvoiceSeq, retireInvoiceSeq } from "../invoice-seq";
-import { throwNotFound } from "../errors";
+import { requirePriceDecimals, throwNotFound } from "../errors";
 import { FREE_INVOICE_LIMIT, startOfCurrentMonth } from "#/lib/billing/free-plan";
 import { isNote, isUnsent } from "#/lib/zatca/document-kind";
 import { resolveZatcaEnv } from "#/lib/zatca/egs-records";
@@ -127,6 +127,7 @@ export const invoicesRouter = createTRPCRouter({
 
   create: protectedProcedure.input(createInvoiceInput).mutation(async ({ ctx, input }) => {
     const { lineItems: items, subtotal, vatAmount, total, ...invoiceData } = input;
+    requirePriceDecimals(items);
 
     const [business] = await db
       .select({ id: businesses.id })

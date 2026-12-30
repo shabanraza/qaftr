@@ -89,3 +89,17 @@ describe('ZatcaNoteForm', () => {
     expect(screen.getByRole('button', { name: /إصدار إشعار دائن/ })).toBeTruthy()
   })
 })
+
+describe('a price with more than two decimals', () => {
+  it('is marked at its line and the note is not issued', () => {
+    const { onSubmit } = setup()
+    fireEvent.click(screen.getByLabelText(/Debit note/))
+    fireEvent.change(screen.getByLabelText('Description'), { target: { value: 'Extra' } })
+    fireEvent.change(screen.getByLabelText('Unit price'), { target: { value: '0.125' } })
+    fireEvent.change(screen.getByLabelText(/Reason/), { target: { value: 'More' } })
+    const field = screen.getByLabelText('Unit price')
+    expect(document.getElementById(field.getAttribute('aria-describedby')!)!.textContent).toMatch(/at most 2 decimals/)
+    fireEvent.click(screen.getByRole('button', { name: /Issue debit note/ }))
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+})

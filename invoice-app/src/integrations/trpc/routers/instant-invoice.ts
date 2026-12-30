@@ -11,6 +11,7 @@ import {
 import { db } from "#/db";
 import { businesses, clients, entitlements, invoices, lineItems } from "#/db/schema";
 import { createTRPCRouter, protectedProcedure } from "../init";
+import { requirePriceDecimals } from "../errors";
 import { isUniqueViolation, nextInvoiceSeq } from "../invoice-seq";
 import { initialZatcaStatus } from "#/lib/zatca/queue";
 import { FREE_INVOICE_LIMIT, startOfCurrentMonth } from "#/lib/billing/free-plan";
@@ -55,6 +56,7 @@ export const instantInvoiceRouter = createTRPCRouter({
   }),
 
   save: protectedProcedure.input(saveDraftInput).mutation(async ({ ctx, input }) => {
+    requirePriceDecimals(input.lineItems);
     const vat = normalizeSaudiVatNumber(input.sellerVat);
     if (!validateSaudiVatNumber(vat)) {
       throw new TRPCError({ code: "BAD_REQUEST", message: "SELLER_VAT_INVALID" });

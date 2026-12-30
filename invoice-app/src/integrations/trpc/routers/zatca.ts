@@ -17,6 +17,7 @@ import { resubmitInvoice } from "#/lib/zatca/resubmit";
 import { loadSigningCredential, submissionCount, zatcaUsage } from "#/lib/zatca/egs-store";
 import { r2XmlStore } from "#/lib/zatca/xml-store";
 import { createTRPCRouter, protectedProcedure } from "../init";
+import { requirePriceDecimals } from "../errors";
 import { isUniqueViolation, nextInvoiceSeq } from "../invoice-seq";
 
 const onboardInput = z.object({
@@ -217,6 +218,7 @@ export const zatcaRouter = createTRPCRouter({
    */
   createNote: protectedProcedure.input(noteInput).mutation(async ({ ctx, input }) => {
     const env = requireEnabled();
+    if (input.lines) requirePriceDecimals(input.lines);
     const original = await loadOwnedInvoice(ctx.userId, input.invoiceId);
     const unit = await activeUnit(original.businessId, env);
     const [originalUnit] = original.egsUnitId

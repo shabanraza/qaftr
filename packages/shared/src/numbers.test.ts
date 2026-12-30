@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { parseLocaleDecimal } from "./numbers";
+import { parseLocaleDecimal, priceDecimalsOk } from "./numbers";
 import { computeInvoiceTotals } from "./invoice-totals";
 import { createEmptyDraft, validateInstantInvoiceDraft } from "./instant-invoice";
 import { getInstantInvoiceChecklist } from "./saudi-invoice-type";
@@ -41,5 +41,19 @@ describe("Saudi invoice accepts Arabic-Indic quantities and prices", () => {
     };
     expect(validateInstantInvoiceDraft(draft)).toEqual({ ok: true });
     expect(getInstantInvoiceChecklist(draft).find((c) => c.key === "lineItems")?.ok).toBe(true);
+  });
+});
+
+describe("priceDecimalsOk", () => {
+  test.each(["1", "1.5", "0.13", "١٫٢٥", "1,500.50", "0.1300", ".5", "1.", "", "abc"])("accepts %p", (raw) => {
+    expect(priceDecimalsOk(raw)).toBe(true);
+  });
+  test.each(["0.125", "١٫٢٥٥", "۰٫۱۲۵", "1,500.505", "0.001"])("refuses %p, which saving would round", (raw) => {
+    expect(priceDecimalsOk(raw)).toBe(false);
+  });
+  test("the invoice tool's rules name the field", () => {
+    const draft = { ...createEmptyDraft(), lineItems: [{ id: "1", description: "Bolts", qty: "1000", unitPrice: "0.125" }] };
+    const result = validateInstantInvoiceDraft(draft);
+    expect(result.ok ? {} : result.errors).toMatchObject({ "lineItems.0.unitPrice": "LINE_PRICE_DECIMALS" });
   });
 });

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { getBillingCopy } from '#/lib/billing/copy'
 import { Link } from '@tanstack/react-router'
+import { priceDecimalsOk } from '@zatca/shared'
 import { AlertTriangle, ChevronDown, Download, Eye, Pencil, Plus } from 'lucide-react'
 import { downloadInvoicePdf } from '#/lib/instant-invoice/invoice-pdf'
 import { getInstantInvoiceCopy } from '#/lib/instant-invoice/copy'
@@ -208,6 +209,12 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
   }
 
   async function downloadPdf() {
+    // The PDF would show the price rounded.
+    if (!lines.every((line) => priceDecimalsOk(line.unitPrice))) {
+      setPreviewing(false)
+      setError(getInstantInvoiceCopy(lang).errors.LINE_PRICE_DECIMALS!)
+      return
+    }
     setBusy('pdf')
     try {
       await downloadInvoicePdf(pdfInvoice, lang)

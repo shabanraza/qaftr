@@ -1,4 +1,4 @@
-import { buyerStandardReadiness, computeInvoiceTotals, normalizePartyInput } from '@zatca/shared'
+import { buyerStandardReadiness, computeInvoiceTotals, normalizePartyInput, priceDecimalsOk } from '@zatca/shared'
 import type { SaudiInvoiceType } from '@zatca/shared'
 import { isAmount } from '#/lib/workspace/number-input'
 import type { InvoiceForPdf } from '#/lib/instant-invoice/invoice-pdf'
@@ -67,7 +67,7 @@ export function lineProblems(line: EditorLine): LineField[] {
   const problems: LineField[] = []
   if (!line.description.trim()) problems.push('description')
   if (line.qty.trim() && !isAmount(line.qty, { aboveZero: true })) problems.push('qty')
-  if (!isAmount(line.unitPrice)) problems.push('unitPrice')
+  if (!isAmount(line.unitPrice) || !priceDecimalsOk(line.unitPrice)) problems.push('unitPrice')
   return problems
 }
 
