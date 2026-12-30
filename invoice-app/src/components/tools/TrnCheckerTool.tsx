@@ -91,6 +91,7 @@ export function TrnCheckerTool({ lang }: TrnCheckerToolProps) {
 
         <ToolPanel title={copy.rulesTitle} hideTitle result>
           <p
+            role="status"
             className={cn(
               "text-lg font-semibold",
               !hasInput ? "text-muted-foreground" : analysis.valid ? "text-primary" : "text-destructive",

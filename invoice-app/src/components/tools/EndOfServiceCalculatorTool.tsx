@@ -147,13 +147,22 @@ export function EndOfServiceCalculatorTool({ lang }: EndOfServiceCalculatorToolP
           </Field>
         </ToolPanel>
 
-        <ToolPanel title={copy.resultsTitle} result>
+        <ToolPanel
+          title={copy.resultsTitle}
+          result
+          live={
+            result ? (
+              <ResultTotal label={copy.payable} testId="eos-payable">
+                {formatToolMoney(result.payable, lang)}
+              </ResultTotal>
+            ) : (
+              <ResultEmpty testId="eos-empty">{emptyText}</ResultEmpty>
+            )
+          }
+        >
           {result ? (
             <>
               <dl className="flex flex-col gap-2">
-                <ResultTotal label={copy.payable} testId="eos-payable">
-                  {formatToolMoney(result.payable, lang)}
-                </ResultTotal>
                 <ResultRow label={copy.period} testId="eos-period">
                   {copy.formatPeriod(result.service)}
                 </ResultRow>
@@ -169,9 +178,7 @@ export function EndOfServiceCalculatorTool({ lang }: EndOfServiceCalculatorToolP
               </p>
               <p className="text-xs leading-relaxed text-muted-foreground">{copy.methodNote}</p>
             </>
-          ) : (
-            <ResultEmpty testId="eos-empty">{emptyText}</ResultEmpty>
-          )}
+          ) : null}
         </ToolPanel>
       </ToolColumns>
       <EmployerToolMore lang={lang} copy={copy} />

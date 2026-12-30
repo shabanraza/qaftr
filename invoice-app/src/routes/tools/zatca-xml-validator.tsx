@@ -25,6 +25,7 @@ function ZatcaXmlValidatorPage() {
       subtitle={copy.subtitle}
       faqTitle={copy.faqTitle}
       faq={copy.faq}
+      deadline={false}
     >
       <ZatcaXmlValidator lang={lang} />
     </ToolPage>

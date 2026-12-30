@@ -66,7 +66,10 @@ export function LineRow({
   children: ReactNode
 }) {
   return (
-    <fieldset className="relative grid min-w-0 grid-cols-2 items-start gap-2 p-3 @xl:px-2 @xl:py-1.5 @xl:[grid-template-columns:var(--line-cols)]">
+    <fieldset
+      data-removable={onRemove ? '' : undefined}
+      className="group/line relative grid min-w-0 grid-cols-2 items-start gap-2 p-3 @xl:px-2 @xl:py-1.5 @xl:[grid-template-columns:var(--line-cols)]"
+    >
       <legend className="sr-only">{label}</legend>
       {children}
       {onRemove ? (
@@ -74,7 +77,7 @@ export function LineRow({
           type="button"
           variant="ghost"
           size="icon-sm"
-          className="absolute end-1.5 top-1 text-muted-foreground hover:text-destructive @xl:static @xl:mt-0.5 @xl:size-7"
+          className="absolute end-2 top-7.5 size-10 text-muted-foreground hover:text-destructive @xl:static @xl:mt-0.5 @xl:size-7"
           aria-label={removeLabel}
           onClick={onRemove}
         >
@@ -99,8 +102,8 @@ export function LineCell({
   children: ReactNode
 }) {
   return (
-    <div className={cn('flex min-w-0 flex-col gap-1 self-end @xl:self-start', wide && 'col-span-2 @xl:col-span-1')}>
-      <label htmlFor={id} className="pe-8 text-xs text-muted-foreground @xl:sr-only">
+    <div className={cn('flex min-w-0 flex-col gap-1 self-end @xl:self-start', wide && 'col-span-2 group-data-[removable]/line:me-11 @xl:col-span-1 @xl:me-0!')}>
+      <label htmlFor={id} className="text-xs text-muted-foreground @xl:sr-only">
         {label}
       </label>
       {children}

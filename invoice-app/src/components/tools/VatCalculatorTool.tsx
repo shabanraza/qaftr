@@ -76,18 +76,25 @@ export function VatCalculatorTool({ lang }: VatCalculatorToolProps) {
           </Field>
         </ToolPanel>
 
-        <ToolPanel title={copy.resultsTitle} result>
+        <ToolPanel
+          title={copy.resultsTitle}
+          result
+          live={
+            result ? (
+              <ResultTotal label={copy.total}>{formatToolMoney(result.total, lang)}</ResultTotal>
+            ) : (
+              <ResultEmpty testId={tooLarge ? "vat-too-large" : "vat-empty"}>
+                {tooLarge ? copy.tooLargeHint : copy.emptyHint}
+              </ResultEmpty>
+            )
+          }
+        >
           {result ? (
             <dl className="flex flex-col gap-2">
-              <ResultTotal label={copy.total}>{formatToolMoney(result.total, lang)}</ResultTotal>
               <ResultRow label={copy.subtotal}>{formatToolMoney(result.subtotal, lang)}</ResultRow>
               <ResultRow label={copy.vat}>{formatToolMoney(result.vatAmount, lang)}</ResultRow>
             </dl>
-          ) : (
-            <ResultEmpty testId={tooLarge ? "vat-too-large" : "vat-empty"}>
-              {tooLarge ? copy.tooLargeHint : copy.emptyHint}
-            </ResultEmpty>
-          )}
+          ) : null}
           <Button asChild className="mt-auto self-start">
             <Link to="/tools/fatora" search={search} hash="invoice-tool">
               {copy.createInvoice}

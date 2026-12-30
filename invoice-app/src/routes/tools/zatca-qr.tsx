@@ -25,6 +25,7 @@ function ZatcaQrPage() {
       subtitle={copy.subtitle}
       faqTitle={copy.faqTitle}
       faq={copy.faq}
+      deadline={false}
     >
       <ZatcaQrDecoder lang={lang} />
     </ToolPage>

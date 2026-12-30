@@ -14,7 +14,7 @@ export function AeBreadcrumb({ lang, current }: AeBreadcrumbProps) {
 
   return (
     <nav aria-label={lang === 'ar' ? 'مسار التنقل' : 'Breadcrumb'}>
-      <p className="truncate text-xs text-muted-foreground">
+      <p className="mb-2 text-xs text-muted-foreground [.qaftr-tool_&]:mb-0 [.qaftr-tool_&]:truncate">
         <Link
           to="/"
           search={search}

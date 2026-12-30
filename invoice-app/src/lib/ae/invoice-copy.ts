@@ -5,7 +5,6 @@ const ar = {
   title: 'فاتورة ضريبية مجانية لشركتك في الإمارات',
   subtitle:
     'أنشئ فاتورة ضريبية بالدرهم وبضريبة 5٪ في متصفحك، بالعربية أو الإنجليزية أو باللغتين جنباً إلى جنب، ونزّلها بصيغة PDF. دون تسجيل، وبياناتك لا تغادر جهازك.',
-  badge: 'الإمارات · درهم · 5٪',
   formTitle: 'بيانات الفاتورة',
   settingsTitle: 'نوع الفاتورة ولغتها',
   typeLabel: 'نوع الفاتورة',
@@ -139,7 +138,6 @@ const en: AeInvoiceCopy = {
   title: 'Free UAE tax invoice for your business',
   subtitle:
     'Create a UAE tax invoice in AED with 5% VAT right in your browser — in Arabic, English or both side by side — and download it as a PDF. No signup, and your data never leaves your device.',
-  badge: 'UAE · AED · 5%',
   formTitle: 'Invoice details',
   settingsTitle: 'Invoice type and language',
   typeLabel: 'Invoice type',

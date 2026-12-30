@@ -78,12 +78,23 @@ export function UaeVatCalculatorTool({ lang }: UaeVatCalculatorToolProps) {
           </Field>
         </ToolPanel>
 
-        <ToolPanel title={copy.resultsTitle} result>
-          {result ? (
-            <dl className="flex flex-col gap-2">
+        <ToolPanel
+          title={copy.resultsTitle}
+          result
+          live={
+            result ? (
               <ResultTotal label={copy.total} testId="vat-total" ltr>
                 {formatAed(result.total, lang)}
               </ResultTotal>
+            ) : (
+              <ResultEmpty testId={tooLarge ? 'vat-too-large' : 'vat-empty'}>
+                {tooLarge ? copy.tooLargeHint : copy.emptyHint}
+              </ResultEmpty>
+            )
+          }
+        >
+          {result ? (
+            <dl className="flex flex-col gap-2">
               <ResultRow label={copy.subtotal} testId="vat-subtotal" ltr>
                 {formatAed(result.subtotal, lang)}
               </ResultRow>
@@ -91,11 +102,7 @@ export function UaeVatCalculatorTool({ lang }: UaeVatCalculatorToolProps) {
                 {formatAed(result.vatAmount, lang)}
               </ResultRow>
             </dl>
-          ) : (
-            <ResultEmpty testId={tooLarge ? 'vat-too-large' : 'vat-empty'}>
-              {tooLarge ? copy.tooLargeHint : copy.emptyHint}
-            </ResultEmpty>
-          )}
+          ) : null}
           <Button asChild className="mt-auto self-start">
             <Link to="/ae/tools/invoice-generator" search={search}>
               {copy.createInvoice}

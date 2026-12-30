@@ -28,45 +28,55 @@ export function ToolPanel({
   hideTitle = false,
   tag,
   result = false,
+  live,
   className,
   children,
 }: {
   title: string
   hideTitle?: boolean
   tag?: ReactNode
-  /** Marks the answer panel; read out when it changes. */
+  /** Marks the answer panel. */
   result?: boolean
+  /** The headline answer or its empty hint: the only part read out when it changes. */
+  live?: ReactNode
   className?: string
   children: ReactNode
 }) {
   return (
     <section
       data-tool-panel=""
-      {...(result ? { 'data-tool-result': '', 'aria-live': 'polite' as const } : {})}
+      {...(result ? { 'data-tool-result': '' } : {})}
       className={cn('@container flex min-w-0 flex-col gap-3 rounded-md border border-border bg-card p-4', className)}
     >
       <div className={cn('flex flex-wrap items-center justify-between gap-2', hideTitle && !tag && 'contents')}>
         <h2 className={hideTitle ? 'sr-only' : 'text-sm font-semibold text-foreground'}>{title}</h2>
         {tag}
       </div>
+      {live === undefined ? null : (
+        <div aria-live="polite" aria-atomic="true" className="flex flex-col has-data-[result-empty]:flex-1">
+          {live}
+        </div>
+      )}
       {children}
     </section>
   )
 }
 
-/** The headline answer, then its breakdown. Wrap in <dl>. */
+/** The headline answer, for ToolPanel's `live` slot; the breakdown follows as children. */
 export function ResultTotal({ label, children, testId, ltr }: { label: ReactNode; children: ReactNode; testId?: string; ltr?: boolean }) {
   return (
-    <div className="flex flex-wrap items-baseline justify-between gap-x-4 border-b border-border pb-2.5">
-      <dt className="text-sm font-semibold text-foreground">{label}</dt>
-      <dd
-        data-testid={testId}
-        dir={ltr ? 'ltr' : undefined}
-        className="break-all text-2xl font-bold leading-9 tabular-nums text-primary"
-      >
-        {children}
-      </dd>
-    </div>
+    <dl>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 border-b border-border pb-2.5">
+        <dt className="text-sm font-semibold text-foreground">{label}</dt>
+        <dd
+          data-testid={testId}
+          dir={ltr ? 'ltr' : undefined}
+          className="break-all text-2xl font-bold leading-9 tabular-nums text-primary"
+        >
+          {children}
+        </dd>
+      </div>
+    </dl>
   )
 }
 
@@ -99,7 +109,7 @@ export function ResultRow({
 
 export function ResultEmpty({ children, testId }: { children: ReactNode; testId?: string }) {
   return (
-    <p data-testid={testId} className="flex min-h-24 flex-1 items-center justify-center text-center text-sm text-muted-foreground">
+    <p data-result-empty="" data-testid={testId} className="flex min-h-24 flex-1 items-center justify-center text-center text-sm text-muted-foreground">
       {children}
     </p>
   )
@@ -128,8 +138,8 @@ export function ToolActions({
       className="flex min-w-0 shrink-0 flex-col gap-3 rounded-md border border-border bg-card p-4"
     >
       <h2 className="sr-only">{title}</h2>
-      <dl aria-live="polite" className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-        <div className="max-sm:basis-full">
+      <dl className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+        <div aria-live="polite" aria-atomic="true" className="max-sm:basis-full">
           <dt className="text-xs font-medium text-muted-foreground">{total.label}</dt>
           <dd
             data-testid={total.testId}

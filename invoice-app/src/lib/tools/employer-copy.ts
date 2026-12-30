@@ -18,7 +18,6 @@ type CalculatorCopy = {
   emptyHint: string;
   tooLargeHint: string;
   /** Call to action into Qaftr under the result. */
-  ctaBody: string;
   cta: string;
   relatedTitle: string;
   related: { to: string; label: string }[];
@@ -164,7 +163,6 @@ const ar: EmployerToolsCopy = {
       },
     },
     methodNote: "تُحسب أجزاء السنة بنسبتها: الشهر جزء من اثني عشر جزءاً من السنة، واليوم جزء من ثلاثين جزءاً من الشهر.",
-    ctaBody: "تدير منشأة؟ أصدر فواتيرك الضريبية مع رمز QR وملف PDF من قافتر.",
     cta: "أصدر فاتورة ضريبية مجاناً",
     relatedTitle: "أدوات ذات صلة",
     related: [
@@ -242,7 +240,6 @@ const ar: EmployerToolsCopy = {
     totalContribution: "إجمالي الاشتراك الشهري",
     gross: "إجمالي الراتب",
     net: "الراتب الصافي",
-    ctaBody: "تدير منشأة؟ أصدر فواتيرك الضريبية مع رمز QR وملف PDF من قافتر.",
     cta: "أصدر فاتورة ضريبية مجاناً",
     relatedTitle: "أدوات ذات صلة",
     related: [
@@ -343,7 +340,6 @@ const en: EmployerToolsCopy = {
       },
     },
     methodNote: "Part years are pro-rated: a month counts as one twelfth of a year and a day as one thirtieth of a month.",
-    ctaBody: "Running a business? Issue your tax invoices with a QR code and PDF in Qaftr.",
     cta: "Create a free tax invoice",
     relatedTitle: "Related tools",
     related: [
@@ -423,7 +419,6 @@ const en: EmployerToolsCopy = {
     totalContribution: "Total monthly contribution",
     gross: "Gross salary",
     net: "Net salary",
-    ctaBody: "Running a business? Issue your tax invoices with a QR code and PDF in Qaftr.",
     cta: "Create a free tax invoice",
     relatedTitle: "Related tools",
     related: [

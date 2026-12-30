@@ -30,6 +30,12 @@ describe('UaeTrnCheckerTool', () => {
     expect(document.body.textContent).toMatch(/format only/i)
   })
 
+  it('shows how many digits were entered', async () => {
+    const { type } = await setup()
+    type('100-1234-5670')
+    expect(screen.getByTestId('trn-digit-count').textContent).toBe('Digits: 11')
+  })
+
   it('flags a wrong prefix and wrong length', async () => {
     const { type, status } = await setup()
     type('300123')

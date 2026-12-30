@@ -108,6 +108,10 @@ export function UaeTrnCheckerTool({ lang }: UaeTrnCheckerToolProps) {
               >
                 {analysis.normalized}
               </bdi>
+              {' · '}
+              <span data-testid="trn-digit-count" className="whitespace-nowrap">
+                {copy.digitCount}: {analysis.digitCount}
+              </span>
             </p>
           ) : null}
         </ToolPanel>

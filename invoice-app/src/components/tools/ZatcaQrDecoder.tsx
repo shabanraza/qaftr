@@ -131,16 +131,24 @@ export function ZatcaQrDecoder({ lang }: { lang: MarketingLang }) {
           ) : null}
         </ToolPanel>
 
-        <ToolPanel title={copy.resultTitle} result>
-          {!result ? (
-            <p className="text-sm text-muted-foreground">{copy.errors.EMPTY}</p>
-          ) : !result.ok ? (
+        <ToolPanel
+          title={copy.resultTitle}
+          result
+          live={
+            !result ? (
+              <p className="text-sm text-muted-foreground">{copy.errors.EMPTY}</p>
+            ) : result.ok ? (
+              <DecodedStatus qr={result.qr} lang={lang} errors={errors} />
+            ) : null
+          }
+        >
+          {!result ? null : !result.ok ? (
             <p role="alert" className="flex gap-2 rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive">
               <XCircleIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
               {copy.errors[result.error]}
             </p>
           ) : (
-            <DecodedResult qr={result.qr} lang={lang} errors={errors} />
+            <DecodedResult qr={result.qr} lang={lang} />
           )}
         </ToolPanel>
       </ToolColumns>
@@ -154,28 +162,34 @@ export function ZatcaQrDecoder({ lang }: { lang: MarketingLang }) {
   )
 }
 
-function DecodedResult({ qr, lang, errors }: { qr: DecodedZatcaQr; lang: MarketingLang; errors: number }) {
+function DecodedStatus({ qr, lang, errors }: { qr: DecodedZatcaQr; lang: MarketingLang; errors: number }) {
+  const copy = getQrCopy(lang)
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <span
+        data-testid="qr-status"
+        className={cn(
+          'inline-flex items-center gap-1.5 text-sm font-semibold',
+          errors ? 'text-destructive' : 'text-primary',
+        )}
+      >
+        {errors ? <XCircleIcon className="size-4" aria-hidden /> : <CheckCircle2Icon className="size-4" aria-hidden />}
+        {errors ? copy.statusIssues(errors) : copy.statusOk}
+      </span>
+      <Badge variant="outline" data-testid="qr-phase">
+        {qr.phase === 2 ? copy.phase2 : copy.phase1}
+      </Badge>
+    </div>
+  )
+}
+
+function DecodedResult({ qr, lang }: { qr: DecodedZatcaQr; lang: MarketingLang }) {
   const copy = getQrCopy(lang)
   const f = copy.fields
   const ltr = (v: string) => <span dir="ltr">{v || '—'}</span>
   const tags = qr.tags.join(', ')
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2">
-        <span
-          data-testid="qr-status"
-          className={cn(
-            'inline-flex items-center gap-1.5 text-sm font-semibold',
-            errors ? 'text-destructive' : 'text-primary',
-          )}
-        >
-          {errors ? <XCircleIcon className="size-4" aria-hidden /> : <CheckCircle2Icon className="size-4" aria-hidden />}
-          {errors ? copy.statusIssues(errors) : copy.statusOk}
-        </span>
-        <Badge variant="outline" data-testid="qr-phase">
-          {qr.phase === 2 ? copy.phase2 : copy.phase1}
-        </Badge>
-      </div>
       <p className="text-xs text-muted-foreground">{qr.phase === 2 ? copy.phase2Note : copy.phase1Note}</p>
 
       {qr.issues.length ? (

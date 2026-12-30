@@ -158,13 +158,22 @@ export function GosiCalculatorTool({ lang, today }: GosiCalculatorToolProps) {
           ) : null}
         </ToolPanel>
 
-        <ToolPanel title={copy.resultsTitle} result>
+        <ToolPanel
+          title={copy.resultsTitle}
+          result
+          live={
+            result ? (
+              <ResultTotal label={copy.net} testId="gosi-net">
+                {formatToolMoney(result.netSalary, lang)}
+              </ResultTotal>
+            ) : (
+              <ResultEmpty testId="gosi-empty">{tooLarge ? copy.tooLargeHint : copy.emptyHint}</ResultEmpty>
+            )
+          }
+        >
           {result ? (
             <>
               <dl className="flex flex-col gap-1.5">
-                <ResultTotal label={copy.net} testId="gosi-net">
-                  {formatToolMoney(result.netSalary, lang)}
-                </ResultTotal>
                 {row(copy.gross, result.grossSalary)}
                 <ResultRow label={copy.contributoryWage} testId="gosi-wage">
                   {formatToolMoney(result.contributoryWage, lang)}
@@ -192,9 +201,7 @@ export function GosiCalculatorTool({ lang, today }: GosiCalculatorToolProps) {
               </dl>
               <dl className="border-t border-border pt-2.5">{row(copy.totalContribution, result.totalContribution)}</dl>
             </>
-          ) : (
-            <ResultEmpty testId="gosi-empty">{tooLarge ? copy.tooLargeHint : copy.emptyHint}</ResultEmpty>
-          )}
+          ) : null}
         </ToolPanel>
       </ToolColumns>
       <EmployerToolMore lang={lang} copy={copy} />

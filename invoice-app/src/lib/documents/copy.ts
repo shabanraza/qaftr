@@ -63,7 +63,6 @@ type PartyCopy = {
 }
 
 export type CommonDocumentCopy = {
-  badge: string
   draftNote: string
   settingsTitle: string
   outputLangLabel: string
@@ -278,7 +277,6 @@ const lineIssuesEn = {
 
 const ar: DocumentCopy = {
   common: {
-    badge: 'مجاني · دون تسجيل',
     draftNote: 'تُحفظ مسودتك في هذا المتصفح فقط، ولا تُرسل بياناتك إلى خوادمنا.',
     settingsTitle: 'إعدادات المستند',
     outputLangLabel: 'لغة المستند',
@@ -686,7 +684,6 @@ const ar: DocumentCopy = {
 
 const en: DocumentCopy = {
   common: {
-    badge: 'Free · No sign-up',
     draftNote: 'Your draft is kept in this browser only. Nothing is sent to our servers.',
     settingsTitle: 'Document settings',
     outputLangLabel: 'Document language',

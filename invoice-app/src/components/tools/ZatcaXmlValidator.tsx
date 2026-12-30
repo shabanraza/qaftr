@@ -144,15 +144,23 @@ export function ZatcaXmlValidator({ lang }: { lang: MarketingLang }) {
           ) : null}
         </ToolPanel>
 
-        <ToolPanel title={copy.resultTitle} result>
-          {pending ? (
-            <p className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Spinner aria-hidden />
-              {copy.checking}
-            </p>
-          ) : !result ? (
-            <p className="text-sm text-muted-foreground">{copy.emptyResult}</p>
-          ) : !result.ok ? (
+        <ToolPanel
+          title={copy.resultTitle}
+          result
+          live={
+            pending ? (
+              <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Spinner aria-hidden />
+                {copy.checking}
+              </p>
+            ) : !result ? (
+              <p className="text-sm text-muted-foreground">{copy.emptyResult}</p>
+            ) : result.ok ? (
+              <ReportStatus report={result.report} lang={lang} />
+            ) : null
+          }
+        >
+          {pending || !result ? null : !result.ok ? (
             <p role="alert" className="flex gap-2 rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive">
               <XCircleIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
               {copy.errors[result.error]}
@@ -223,6 +231,30 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   )
 }
 
+function ReportStatus({ report, lang }: { report: ZatcaXmlReport; lang: MarketingLang }) {
+  const copy = getXmlValidatorCopy(lang)
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <span
+        data-testid="xml-status"
+        className={cn(
+          'inline-flex items-center gap-1.5 text-sm font-semibold',
+          report.errorCount ? 'text-destructive' : 'text-primary',
+        )}
+      >
+        {report.errorCount ? <XCircleIcon className="size-4" aria-hidden /> : <CheckCircle2Icon className="size-4" aria-hidden />}
+        {report.errorCount ? copy.statusIssues(report.errorCount) : copy.statusOk}
+      </span>
+      {report.warningCount ? (
+        <span className="text-sm text-[var(--qaftr-gold-ink)]">· {copy.statusWarnings(report.warningCount)}</span>
+      ) : null}
+      <Badge variant="outline" data-testid="xml-type">
+        {copy.types[report.summary.subtype]} · {copy.kinds[report.summary.kind]}
+      </Badge>
+    </div>
+  )
+}
+
 function Report({ report, lang }: { report: ZatcaXmlReport; lang: MarketingLang }) {
   const copy = getXmlValidatorCopy(lang)
   const qrCopy = getQrCopy(lang)
@@ -246,24 +278,6 @@ function Report({ report, lang }: { report: ZatcaXmlReport; lang: MarketingLang 
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2">
-        <span
-          data-testid="xml-status"
-          className={cn(
-            'inline-flex items-center gap-1.5 text-sm font-semibold',
-            report.errorCount ? 'text-destructive' : 'text-primary',
-          )}
-        >
-          {report.errorCount ? <XCircleIcon className="size-4" aria-hidden /> : <CheckCircle2Icon className="size-4" aria-hidden />}
-          {report.errorCount ? copy.statusIssues(report.errorCount) : copy.statusOk}
-        </span>
-        {report.warningCount ? (
-          <span className="text-sm text-[var(--qaftr-gold-ink)]">· {copy.statusWarnings(report.warningCount)}</span>
-        ) : null}
-        <Badge variant="outline" data-testid="xml-type">
-          {copy.types[subtypeKey]} · {copy.kinds[summary.kind]}
-        </Badge>
-      </div>
 
       <dl>
         <Row label={copy.summary.number}>
