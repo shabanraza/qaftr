@@ -37,7 +37,7 @@ const TEXT = {
     clearFirst: 'لا تُسلّم هذه الفاتورة للعميل قبل أن تعتمدها الهيئة.',
     late: 'مضت ٢٤ ساعة على إصدار هذه الفاتورة. ما زال الإبلاغ بها واجبًا، ونواصل المحاولة.',
     xml: 'تنزيل ملف XML',
-    limit: (n: number) => `أرسلت ${formatQty(n, 'ar')} فواتير إلى هيئة الزكاة هذا الشهر، وهو حد الخطة المجانية (${formatQty(n, 'ar')} فواتير شهرياً). رقِّ إلى برو للإرسال بلا حد، أو أرسل هذه الفاتورة الشهر القادم.`,
+    limit: (n: number) => `أرسلت ${formatQty(n, 'ar')} فواتير إلى هيئة الزكاة هذا الشهر، وهو حد الخطة المجانية (${formatQty(n, 'ar')} فواتير شهرياً). رقِّ إلى برو للإرسال بلا حد. يبدأ العدّ من جديد كل شهر.`,
     codes: 'رموز الهيئة',
     creditNote: 'إصدار إشعار دائن أو مدين',
     errors: {
@@ -73,7 +73,7 @@ const TEXT = {
     clearFirst: 'Do not give this invoice to the customer before ZATCA clears it.',
     late: 'It is more than 24 hours since this invoice was issued. It must still be reported, and we keep trying.',
     xml: 'Download XML',
-    limit: (n: number) => `You have sent ${n} invoices to ZATCA this month, the free plan limit (${n} invoices a month). Upgrade to Pro to send without a limit, or send this one next month.`,
+    limit: (n: number) => `You have sent ${n} invoices to ZATCA this month, the free plan limit (${n} invoices a month). Upgrade to Pro to send without a limit. The count starts again each month.`,
     codes: 'ZATCA codes',
     creditNote: 'Issue credit or debit note',
     errors: {
@@ -260,7 +260,7 @@ export function ZatcaInvoicePanel({
         </div>
       ) : null}
       {onXml && !unsigned && !refused && !awaitingClearance ? (
-        <Button type="button" size="sm" variant="outline" className="me-2 mt-3 gap-1.5" disabled={pending} onClick={() => void run(onXml)}>
+        <Button type="button" size="sm" variant="outline" className="me-2 mt-3 gap-1.5 align-top" disabled={pending} onClick={() => void run(onXml)}>
           <DownloadIcon className="size-3.5" aria-hidden />
           {t.xml}
         </Button>
@@ -270,7 +270,7 @@ export function ZatcaInvoicePanel({
           type="button"
           size="sm"
           variant="outline"
-          className="mt-3"
+          className="mt-3 align-top"
           onClick={() => {
             setError(null)
             setCrediting(true)

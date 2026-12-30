@@ -190,7 +190,7 @@ function WorkspaceInvoicesPage() {
                       <Badge className={cn('border', documentBadge(invoice, lang).tone)} variant="outline">
                         {documentBadge(invoice, lang).label}
                       </Badge>
-                      <ZatcaBadge invoice={invoice} lang={lang} className="mt-1" />
+                      <ZatcaBadge invoice={invoice} lang={lang} className="ms-1 mt-1" />
                     </div>
                   </td>
                   <td className="hidden px-5 py-4 sm:table-cell">
