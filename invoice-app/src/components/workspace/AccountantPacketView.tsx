@@ -1,12 +1,12 @@
 import { Fragment, useMemo } from 'react'
 import { formatDocDate, formatQty } from '#/lib/workspace/document-display'
-import { Download } from 'lucide-react'
+import { Download, Percent, ReceiptText, Wallet } from 'lucide-react'
 import { documentNumber } from '#/lib/zatca/document-kind'
 import { csvAmounts, documentBadge, groupByMonth, overallTotals as computeOverallTotals } from '#/lib/workspace/money-totals'
 import { formatMoney } from '#/lib/instant-invoice/copy'
 import { Button } from '#/components/ui/button'
-import { Skeleton } from '#/components/ui/skeleton'
 import { StatStrip } from './StatStrip'
+import { ListLoading, ListTable, WorkspacePage } from './WorkspaceList'
 import { WorkspaceEmpty } from './WorkspaceState'
 import type { MarketingLang } from '#/lib/marketing/lang'
 
@@ -94,46 +94,33 @@ export function AccountantPacketView({ lang, invoices, isLoading, filePrefix = '
       }
 
   if (isLoading) {
-    return (
-      <div aria-busy="true">
-        <div className="grid grid-cols-2 gap-4 border-b border-border p-5 sm:grid-cols-3">
-          <Skeleton className="h-12" />
-          <Skeleton className="h-12" />
-          <Skeleton className="h-12 max-sm:col-span-2" />
-        </div>
-        <div className="space-y-2 p-5">
-          <Skeleton className="h-10" />
-          <Skeleton className="h-10" />
-          <Skeleton className="h-10" />
-        </div>
-      </div>
-    )
+    return <ListLoading cards={3} />
   }
 
   if (!monthlyGroups.length) return <WorkspaceEmpty text={copy.empty} />
 
   return (
-    <div>
+    <WorkspacePage>
       <StatStrip
         stats={[
-          { label: copy.salesCount, value: formatQty(overallTotals.salesCount, lang) },
-          { label: copy.totalVat, value: formatMoney(overallTotals.totalVat, lang) },
-          { label: copy.totalSales, value: formatMoney(overallTotals.totalSales, lang) },
+          { label: copy.salesCount, value: formatQty(overallTotals.salesCount, lang), icon: ReceiptText },
+          { label: copy.totalVat, value: formatMoney(overallTotals.totalVat, lang), icon: Percent },
+          { label: copy.totalSales, value: formatMoney(overallTotals.totalSales, lang), icon: Wallet },
         ]}
       />
 
-      <table className="w-full text-sm">
-        <thead className="border-b border-border bg-background/50 text-xs font-medium text-muted-foreground">
-          <tr>
+      <ListTable
+        head={
+          <>
             <th className="px-5 py-3 text-start">{copy.month}</th>
             <th className="hidden px-5 py-3 text-end md:table-cell">{copy.count}</th>
             <th className="hidden px-5 py-3 text-end md:table-cell">{copy.subtotal}</th>
             <th className="hidden px-5 py-3 text-end md:table-cell">{copy.vat}</th>
             <th className="hidden px-5 py-3 text-end md:table-cell">{copy.total}</th>
             <th className="px-5 py-3 text-end">{copy.actions}</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border border-b border-border">
+          </>
+        }
+      >
           {monthlyGroups.map((group) => {
             const figures = [
               [copy.count, formatQty(group.count, lang)],
@@ -173,8 +160,7 @@ export function AccountantPacketView({ lang, invoices, isLoading, filePrefix = '
               </tr>
             )
           })}
-        </tbody>
-      </table>
-    </div>
+      </ListTable>
+    </WorkspacePage>
   )
 }

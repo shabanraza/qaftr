@@ -10,9 +10,10 @@ import { DeleteDocumentButton } from '#/components/workspace/DeleteDocumentButto
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { WorkspaceEmpty, WorkspaceError } from '#/components/workspace/WorkspaceState'
-import { ClickableRow, ListToolbar, noMatches } from '#/components/workspace/WorkspaceList'
+import { StatStrip } from '#/components/workspace/StatStrip'
+import { ClickableRow, ListLoading, ListTable, ListToolbar, WorkspacePage, noMatches } from '#/components/workspace/WorkspaceList'
+import { invoiceStats } from '#/lib/workspace/list-stats'
 import { matchesSearch } from '#/lib/workspace/list-search'
-import { Skeleton } from '#/components/ui/skeleton'
 import { cn } from '#/lib/utils'
 import { renderInvoiceStatus } from '#/lib/workspace/invoice-status'
 import { documentBadge } from '#/lib/workspace/money-totals'
@@ -94,6 +95,7 @@ function WorkspaceInvoicesPage() {
         }
 
   const navigate = useNavigate()
+  const stats = invoiceStats(invoices ?? [], lang)
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState('all')
   const statusOf = (doc: { status: string; zatcaKind?: string | null }) => (doc.zatcaKind && doc.zatcaKind !== 'invoice' ? 'note' : doc.status)
@@ -116,11 +118,7 @@ function WorkspaceInvoicesPage() {
       actions={<NewDocumentButton kind="invoice" lang={lang} />}
     >
       {isLoading ? (
-        <div className="p-5">
-          <Skeleton className="h-12 w-full rounded-md" />
-          <Skeleton className="mt-2 h-12 w-full rounded-md" />
-          <Skeleton className="mt-2 h-12 w-full rounded-md" />
-        </div>
+        <ListLoading />
       ) : isError && !invoices ? (
         <WorkspaceError lang={lang} onRetry={() => void refetch()} />
       ) : !invoices?.length ? (
@@ -132,15 +130,15 @@ function WorkspaceInvoicesPage() {
           </Button>
         </WorkspaceEmpty>
       ) : (
-        <>
+        <WorkspacePage>
+        <StatStrip stats={[stats.month, stats.unpaid, stats.overdue, stats.paid]} />
         <ListToolbar lang={lang} search={query} onSearch={setQuery} statuses={statuses} status={status} onStatus={setStatus} />
         {!shown.length ? (
           <WorkspaceEmpty text={noMatches(lang)} />
         ) : (
-        <div className="relative overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="border-b border-border bg-background/50 text-xs font-medium text-muted-foreground">
-              <tr>
+        <ListTable
+          head={
+            <>
                 <th className="px-5 py-3 text-start">{copy.invoice}</th>
                 <th className="hidden px-5 py-3 text-start sm:table-cell">{copy.customer}</th>
                 <th className="hidden px-5 py-3 text-start sm:table-cell">{copy.date}</th>
@@ -149,9 +147,9 @@ function WorkspaceInvoicesPage() {
                 <th className="w-12 px-2 py-3">
                   <span className="sr-only">{copy.actions}</span>
                 </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+            </>
+          }
+        >
               {shown.map((invoice) => (
                 <ClickableRow
                   key={invoice.id}
@@ -199,11 +197,9 @@ function WorkspaceInvoicesPage() {
                   </td>
                 </ClickableRow>
               ))}
-            </tbody>
-          </table>
-        </div>
+        </ListTable>
         )}
-        </>
+        </WorkspacePage>
       )}
     </WorkspaceShell>
   )

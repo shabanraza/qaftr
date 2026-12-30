@@ -7,21 +7,17 @@ export type Stat = {
   icon?: React.ComponentType<{ className?: string }>
 }
 
-/**
- * One row of figures: 2 columns on phones, one row on wide screens. Flat by
- * default; `soft` gives each figure a tinted card, for the dashboard.
- */
-export function StatStrip({ stats, soft = false }: { stats: Stat[]; soft?: boolean }) {
+/** One row of figures in soft cards: 2 columns on phones, one row on wide screens. */
+export function StatStrip({ stats }: { stats: Stat[] }) {
   const three = stats.length === 3
   return (
-    <section data-testid="stat-strip" className={soft ? undefined : 'overflow-hidden border-b border-border'}>
-      <div className={cn('grid grid-cols-2', soft ? 'gap-3 lg:gap-4' : '-me-px -mb-px', three ? 'sm:grid-cols-3' : 'xl:grid-cols-4')}>
+    <section data-testid="stat-strip">
+      <div className={cn('grid grid-cols-2 gap-3 lg:gap-4', three ? 'sm:grid-cols-3' : 'xl:grid-cols-4')}>
         {stats.map(({ label, value, hint, icon: Icon }) => (
           <div
             key={label}
             className={cn(
-              'flex min-w-0 items-start justify-between gap-4 p-4 sm:p-5',
-              soft ? 'rounded-md bg-background' : 'border-e border-b border-border',
+              'flex min-w-0 items-start justify-between gap-4 rounded-md bg-background p-4 sm:p-5',
               three && 'max-sm:last:col-span-2',
             )}
           >
