@@ -13,6 +13,7 @@ import { businesses, clients, entitlements, invoices, lineItems } from "#/db/sch
 import { createTRPCRouter, protectedProcedure } from "../init";
 import { isUniqueViolation, nextInvoiceSeq } from "../invoice-seq";
 import { FREE_INVOICE_LIMIT } from "./billing";
+import { numberForSavedInvoice } from "#/lib/instant-invoice/invoice-number";
 
 const lineItemInput = z.object({
   description: z.string().min(1),
@@ -35,9 +36,23 @@ const saveDraftInput = z.object({
   total: z.string(),
   issueDate: z.string(),
   supplyDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  clientAddress: z.string().optional(),
+  dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  /** The number already printed on the downloaded PDF. */
+  seqNumber: z.number().int().min(1).max(999_999).optional(),
 });
 
 export const instantInvoiceRouter = createTRPCRouter({
+  /** So a signed-in visitor does not download a number their account has used. */
+  nextNumber: protectedProcedure.query(async ({ ctx }) => {
+    const [business] = await db
+      .select({ id: businesses.id })
+      .from(businesses)
+      .where(eq(businesses.ownerId, ctx.userId))
+      .limit(1);
+    return business ? nextInvoiceSeq(business.id) : 1;
+  }),
+
   save: protectedProcedure.input(saveDraftInput).mutation(async ({ ctx, input }) => {
     const vat = normalizeSaudiVatNumber(input.sellerVat);
     if (!validateSaudiVatNumber(vat)) {
@@ -140,12 +155,13 @@ export const instantInvoiceRouter = createTRPCRouter({
         ownerId: ctx.userId,
         name: input.clientName.trim(),
         vatNumber: input.clientVat?.trim() || null,
+        street: input.clientAddress?.trim() || null,
       })
       .returning();
 
     for (let attempt = 0; attempt < 3; attempt++) {
       const invoiceId = crypto.randomUUID();
-      const seqNumber = await nextInvoiceSeq(businessId);
+      const seqNumber = numberForSavedInvoice(await nextInvoiceSeq(businessId), input.seqNumber);
 
       try {
         const [created] = await db
@@ -158,6 +174,7 @@ export const instantInvoiceRouter = createTRPCRouter({
             seqNumber,
             issueDate: new Date(input.issueDate),
             supplyDate: input.supplyDate ?? null,
+            dueDate: input.dueDate ? new Date(input.dueDate) : null,
             status: "unpaid",
             notes: input.notes?.trim() || null,
             currency: "SAR",

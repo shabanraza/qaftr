@@ -9,7 +9,6 @@ import {
 } from "@zatca/shared";
 import { amountInArabicWords, amountInEnglishWords } from "@zatca/shared";
 import type { ComputedInvoiceTotals, InstantInvoiceDraft, SaudiInvoiceType } from "@zatca/shared";
-import { getInstantInvoiceCopy } from "#/lib/instant-invoice/copy";
 import { todayInSaudi, toArabicIndic } from "#/lib/sa/format";
 import { formatIban } from "#/lib/workspace/iban";
 import { getPartyCopy } from "#/lib/zatca/party-copy";
@@ -139,7 +138,7 @@ export function pdfDocumentTitle(invoice: Pick<InvoiceForPdf, "invoiceType" | "s
 }
 
 /** Every label is printed in both languages: Arabic is required, English is the translation. */
-const LABELS = {
+export const LABELS = {
   invoiceNum: { ar: "رقم الفاتورة", en: "Invoice no." },
   noteNum: { ar: "رقم الإشعار", en: "Note no." },
   issueDate: { ar: "تاريخ الإصدار", en: "Issue date" },
@@ -166,12 +165,12 @@ const LABELS = {
   iban: { ar: "رقم الآيبان", en: "IBAN" },
   notes: { ar: "ملاحظات", en: "Notes" },
 } as const;
-type LabelKey = keyof typeof LABELS;
+export type LabelKey = keyof typeof LABELS;
 
 export async function buildInvoiceHtml(
   invoice: InvoiceForPdf,
   lang: MarketingLang = "ar",
-  options?: { strictQr?: boolean; includeQr?: boolean; compact?: boolean; forPdf?: boolean },
+  options?: { strictQr?: boolean; includeQr?: boolean; forPdf?: boolean },
 ): Promise<string> {
   const other: MarketingLang = lang === "ar" ? "en" : "ar";
   const dirOf = (l: MarketingLang) => (l === "ar" ? "rtl" : "ltr");
@@ -183,10 +182,9 @@ export async function buildInvoiceHtml(
   const currency = displayCurrency(invoice.currency, lang);
   const strictQr = options?.strictQr ?? false;
   const includeQr = options?.includeQr ?? true;
-  const compact = options?.compact ?? false;
   const forPdf = options?.forPdf ?? false;
-  const bodyPadding = compact ? "20px 14px" : forPdf ? "32px 36px" : "40px";
-  const bodyFontSize = compact ? "13px" : "14px";
+  const bodyPadding = forPdf ? "32px 36px" : "40px";
+  const bodyFontSize = "14px";
   // Spaced capitals suit Latin labels only: letter-spacing breaks joined Arabic glyphs.
   const latinCaps = (spacing: string) =>
     lang === "ar" ? "" : `text-transform: uppercase; letter-spacing: ${spacing};`;
@@ -363,11 +361,6 @@ export async function buildInvoiceHtml(
 
   .table-scroll { overflow-x: auto; margin-bottom: 20px; }
   table { width: 100%; border-collapse: collapse; }
-  ${
-    compact && perLineVat
-      ? "thead th, tbody td { padding: 8px 6px; font-size: 11px; } .table-scroll table { min-width: 540px; } .scroll-hint { font-size: 11px; color: #4D6B5F; margin-bottom: 4px; }"
-      : ""
-  }
   thead tr { background: #0A3D2E; }
   thead th {
     color: #fff; padding: 8px 10px; font-size: 11px; font-weight: 600; line-height: 1.4; vertical-align: bottom; text-align: ${start};
@@ -429,7 +422,6 @@ export async function buildInvoiceHtml(
 
 <div class="parties" data-block>${partiesHtml}</div>
 
-${compact && perLineVat ? `<div class="scroll-hint" aria-hidden="true">${getInstantInvoiceCopy(lang).pdf.scrollHint}</div>` : ""}
 <div class="table-scroll">
 <table>
   <thead>
@@ -486,6 +478,7 @@ export function draftToPdfInvoice(
     seqNumber,
     issueDate,
     supplyDate: supplyDateToShow(draft.supplyDate, issueDate),
+    dueDate: draft.dueDate || null,
     subtotal: totals.subtotal,
     vatAmount: totals.vatAmount,
     total: totals.total,

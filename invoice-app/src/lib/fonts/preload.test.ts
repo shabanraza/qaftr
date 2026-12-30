@@ -18,7 +18,7 @@ describe('fontPreloadLinks', () => {
   it('preloads the Latin files for English pages', () => {
     expect(fontPreloadLinks('en').map((l) => l.href)).toEqual([
       '/fonts/ibm-plex-sans-arabic-latin-400-normal.woff2',
-      '/fonts/noto-kufi-arabic-latin-wght-normal.woff2',
+      '/fonts/ibm-plex-sans-arabic-latin-700-normal.woff2',
     ])
   })
 

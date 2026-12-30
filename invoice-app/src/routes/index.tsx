@@ -1,48 +1,36 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
-import {
-  ArrowRight,
-  BookOpen,
-  Check,
-  FileSpreadsheet,
-  FileText,
-  Languages,
-  MessageCircle,
-  Percent,
-  QrCode,
-  ReceiptText,
-  ShieldCheck,
-  Wrench,
-} from 'lucide-react'
+import { Check, ChevronDown } from 'lucide-react'
 import { MarketingLayout } from '#/components/marketing/MarketingLayout'
-import { AccountCta } from '#/components/marketing/AccountCta'
 import { ProCardCta } from '#/components/marketing/ProCardCta'
 import { ComparisonTable } from '#/components/marketing/ComparisonTable'
-import { ToolFaqSection, buildFaqSchema } from '#/components/tools/ToolFaqSection'
+import { SampleDashboard } from '#/components/marketing/SampleDashboard'
+import { buildFaqSchema } from '#/components/tools/ToolFaqSection'
 import { marketingSearchSchema, resolveLang } from '#/lib/marketing/lang'
 import type { MarketingLang } from '#/lib/marketing/lang'
+import { SUPPORT_EMAIL } from '#/lib/marketing/constants'
 import { t, seoCopy } from '#/lib/marketing/i18n'
-import { getHomeContent } from '#/lib/marketing/home-content'
-import type { BentoTile, ResourceItem } from '#/lib/marketing/home-content'
+import { HOME_TOOLS, getHomeContent } from '#/lib/marketing/home-content'
 import { buildJsonLdScript, buildMarketingHead } from '#/lib/marketing/seo'
 import { InstantInvoiceTool } from '#/components/instant-invoice/InstantInvoiceTool'
 import { AuthGateDialog } from '#/components/instant-invoice/AuthGateDialog'
 import { getInstantInvoiceCopy } from '#/lib/instant-invoice/copy'
+import { getBillingCopy } from '#/lib/billing/copy'
+import { getToolsCopy } from '#/lib/tools/copy'
+import { STATUS_TONE } from '#/lib/workspace/status-tone'
 import { cn } from '#/lib/utils'
-import { useSignedIn } from '#/lib/session-state'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
 
-const tileIcons: Record<string, typeof Check> = {
-  'qr-pdf-whatsapp': QrCode,
-  arabic: Languages,
-  vat: Percent,
-  notes: ReceiptText,
-  phase2: ShieldCheck,
-  accountant: FileSpreadsheet,
-  tools: Wrench,
-}
+const WAVE_25_SOURCE = {
+  ar: 'https://zatca.gov.sa/ar/MediaCenter/News/Pages/Wave25-E-invoicing.aspx',
+  en: 'https://zatca.gov.sa/en/MediaCenter/News/Pages/Wave25-E-invoicing.aspx',
+} as const
+
+/** The rows that decide the choice; the full table is on its own page. */
+const COMPARISON_ROWS = ['price', 'no-signup', 'whatsapp', 'notes', 'phase2', 'accounting'] as const
+
+const textLink = '!text-primary !underline underline-offset-4 decoration-primary/40 hover:decoration-primary'
 
 export const Route = createFileRoute('/')({
   validateSearch: marketingSearchSchema,
@@ -65,194 +53,134 @@ function HomePage() {
   const toolCopy = getInstantInvoiceCopy(lang)
   const search = lang === 'en' ? { lang: 'en' as const } : {}
   const [signupOpen, setSignupOpen] = useState(false)
-  // Account pitches (no-account notes, demo hint) are for signed-out visitors only.
-  const signedIn = useSignedIn()
+
+  const createInvoice = (dataCta: string, className?: string, variant?: 'outline') => (
+    <Button asChild size="lg" variant={variant} className={cn(variant ? null : 'qaftr-btn-primary', className)}>
+      <Link to="/" search={search} hash="invoice-tool" data-cta={dataCta}>
+        {toolCopy.heroCta}
+      </Link>
+    </Button>
+  )
 
   return (
-    <MarketingLayout lang={lang} deadline>
-      {/* 1. Hero + live demo */}
-      <section className="mx-auto max-w-4xl px-5 pb-8 pt-10 text-center md:px-8 md:pt-16">
-        <div className="qaftr-rise">
-          <Badge
-            variant="outline"
-            className="mb-4 gap-2 border-border bg-card px-4 py-1.5 text-xs font-semibold tracking-wide text-primary"
+    <MarketingLayout lang={lang} deadline flushFooter>
+      <section className="qaftr-band">
+        <div className="qaftr-wrap grid items-start gap-x-14 gap-y-6 pb-10 pt-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:pb-14 lg:pt-6">
+          <div className="lg:pt-12">
+            <h1 className="qaftr-h1 lg:text-[clamp(2rem,2.7vw,2.625rem)]!">
+              {`${copy.title} ${copy.titleAccent}`.replace('Phase 1', 'Phase\u00a01')}
+            </h1>
+            <p className="qaftr-lead mt-3 text-white/85 lg:mt-5">{copy.subtitle}</p>
+            <ol className="mt-6 hidden gap-3 lg:grid">
+              {copy.steps.map((step) => (
+                <li key={step.num} className="flex items-baseline gap-3">
+                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white/15 text-xs font-semibold" aria-hidden>
+                    {step.num}
+                  </span>
+                  {step.title}
+                </li>
+              ))}
+            </ol>
+          </div>
+          <InstantInvoiceTool lang={lang} onBand />
+        </div>
+      </section>
+
+      <section id="features" className="qaftr-section border-t border-border bg-card">
+        <div className="qaftr-wrap">
+          <h2 className="qaftr-h2">{home.features.title}</h2>
+          <p className="qaftr-lead mt-2 text-muted-foreground">{home.features.subtitle}</p>
+          <div className="mt-8 grid items-start gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
+            <SampleDashboard lang={lang} />
+            <ul className="divide-y divide-border">
+              {home.features.list.map((feature) => (
+                <li key={feature.id} className="py-3.5 first:pt-0 last:pb-0">
+                  <h3 className="qaftr-h3">{feature.title}</h3>
+                  <p className="text-sm text-muted-foreground">{feature.body}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <Phases lang={lang} />
+
+      <section id="compare" className="qaftr-section border-t border-border bg-card">
+        <div className="qaftr-wrap">
+          <ComparisonTable lang={lang} rowIds={COMPARISON_ROWS} />
+          <Link
+            to="/e-invoicing-software-comparison-saudi-arabia"
+            search={search}
+            className={cn('mt-4 inline-block text-sm font-semibold', textLink)}
           >
-            <span className="size-1.5 rounded-full bg-secondary" />
-            {copy.kicker}
-          </Badge>
-          <h1 className="font-[family-name:var(--font-qaftr-display)] text-[2rem] font-bold leading-[1.25] tracking-tight text-balance text-foreground sm:text-4xl lg:text-5xl">
-            {copy.title}
-            <span className="mt-1 block text-primary">{copy.titleAccent}</span>
-          </h1>
-          <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground md:text-lg">
-            {copy.subtitle}
-          </p>
-          <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Button asChild size="lg" className="qaftr-btn-primary shadow-md">
-              <Link to="/" search={search} hash="invoice-tool" data-cta="#invoice-tool">
-                {toolCopy.heroCta}
-                <ArrowRight className="size-4 rotate-90" aria-hidden />
+            {home.comparisonCta}
+          </Link>
+        </div>
+      </section>
+
+      <section id="pricing" className="qaftr-section">
+        <div className="qaftr-wrap grid gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)]">
+          <div>
+            <h2 className="qaftr-h2">{copy.pricingTitle}</h2>
+            <p className="mt-3 max-w-prose text-muted-foreground">{copy.pricingSubtitle}</p>
+            <p className="mt-6 max-w-prose border-t border-border pt-4 text-sm text-muted-foreground">
+              {copy.paymentNote}{' '}
+              <Link to="/refund" search={search} className={textLink}>
+                {t(lang).footer.refund}
               </Link>
-            </Button>
-            <AccountCta
-              lang={lang}
-              label={home.demo.secondaryCta}
-              onSignUp={() => setSignupOpen(true)}
-              size="lg"
-              variant="outline"
-              data-cta="hero_signup"
+            </p>
+          </div>
+          <div className="grid overflow-hidden rounded-md border border-border bg-card sm:grid-cols-2">
+            <Plan
+              name={copy.free.name}
+              price={copy.free.price}
+              period={copy.free.period}
+              features={copy.free.features}
+              cta={createInvoice('pricing_free', 'w-full', 'outline')}
+            />
+            <Plan
+              name={copy.pro.name}
+              price={copy.pro.priceMonthly}
+              period={copy.pro.period}
+              note={`${copy.pro.yearly(copy.pro.priceYearly)}${lang === 'ar' ? '، ' : '. '}${getBillingCopy(lang).yearlyHint}`}
+              features={copy.pro.features}
+              cta={<ProCardCta lang={lang} onSignUp={() => setSignupOpen(true)} />}
+              className="border-t border-border bg-accent/60 sm:border-s sm:border-t-0"
             />
           </div>
-          {signedIn ? null : <p className="mt-3 text-sm text-muted-foreground">{t(lang).cta.noCardNote}</p>}
-          <div className="mt-5 flex flex-wrap justify-center gap-2">
-            <Badge variant="secondary" className="bg-primary/10 text-primary">
-              {copy.badgeZatca}
-            </Badge>
-            <Badge variant="outline" className="border-secondary/30 bg-accent text-primary">
-              {copy.badgeAudience}
-            </Badge>
+        </div>
+      </section>
+
+      <FreeTools lang={lang} />
+
+      <section id="faq" className="qaftr-section">
+        <div className="qaftr-wrap">
+          <h2 className="qaftr-h2">{home.faqTitle}</h2>
+          <div className="mt-6 grid items-start gap-x-14 border-t border-border lg:grid-cols-2">
+            {home.faq.map((item) => (
+              <details key={item.question} className="group border-b border-border">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-sm py-3.5 font-semibold hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+                  {item.question}
+                  <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
+                </summary>
+                <p className="max-w-[75ch] pb-4 text-muted-foreground">{item.answer}</p>
+              </details>
+            ))}
           </div>
         </div>
       </section>
 
-      <div className="qaftr-rise mx-auto max-w-6xl px-3 md:px-6" style={{ animationDelay: '120ms' }}>
-        <div className="overflow-hidden rounded-3xl border border-border bg-muted/30 shadow-xl">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-border bg-card px-5 py-3">
-            <span className="flex gap-1.5" aria-hidden>
-              <span className="size-2.5 rounded-full bg-border" />
-              <span className="size-2.5 rounded-full bg-border" />
-              <span className="size-2.5 rounded-full bg-border" />
-            </span>
-            <span className="inline-flex items-center gap-2 text-sm font-semibold text-primary">
-              <span className="relative flex size-2">
-                <span className="absolute inline-flex size-full animate-ping rounded-full bg-[var(--qaftr-gold)] opacity-60 motion-reduce:hidden" />
-                <span className="relative inline-flex size-2 rounded-full bg-[var(--qaftr-gold)]" />
-              </span>
-              {signedIn ? home.demo.signedInLabel : home.demo.label}
-            </span>
-            <span className="text-xs text-muted-foreground">{signedIn ? home.demo.signedInHint : home.demo.hint}</span>
+      <section className="qaftr-band">
+        <div className="qaftr-wrap flex flex-wrap items-center justify-between gap-x-12 gap-y-6 py-12">
+          <div>
+            <h2 className="qaftr-h2">{copy.ctaTitle}</h2>
+            <p className="mt-2 text-white/85">{copy.ctaBody}</p>
           </div>
-          <div className="pt-4">
-            <InstantInvoiceTool lang={lang} showIntro={false} />
-          </div>
-        </div>
-      </div>
-
-      {/* 2. Bento grid */}
-      <section id="features" className="mx-auto max-w-6xl scroll-mt-24 px-5 pt-20 md:px-8">
-        <SectionHeading title={home.bentoTitle} subtitle={home.bentoSubtitle} />
-        <div className="grid gap-4 md:grid-cols-4 md:grid-rows-[auto_auto_auto]">
-          {home.bento.map((tile) => (
-            <BentoCard key={tile.id} tile={tile} lang={lang} />
-          ))}
+          {createInvoice('closing_invoice')}
         </div>
       </section>
 
-      {/* 3. How it works */}
-      <section className="mx-auto max-w-6xl px-5 pt-20 md:px-8">
-        <SectionHeading title={copy.howTitle} />
-        <ol className="grid gap-6 md:grid-cols-3">
-          {copy.steps.map((step) => (
-            <li key={step.title} className="relative rounded-2xl border border-border bg-card p-6">
-              <span className="mb-3 inline-flex size-10 items-center justify-center rounded-full bg-secondary text-lg font-bold text-secondary-foreground">
-                {step.num}
-              </span>
-              <p className="text-lg font-semibold text-primary">{step.title}</p>
-              <p className="mt-1 text-sm text-muted-foreground">{step.body}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      {/* 4. Comparison */}
-      <section id="compare" className="mx-auto max-w-6xl scroll-mt-24 px-5 pt-20 md:px-8">
-        <ComparisonTable lang={lang} />
-        <Link
-          to="/e-invoicing-software-comparison-saudi-arabia"
-          search={search}
-          className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-primary no-underline hover:underline"
-        >
-          {home.comparisonCta}
-          <ArrowRight className="size-4 rtl:rotate-180" aria-hidden />
-        </Link>
-      </section>
-
-      {/* 5. Pricing */}
-      <section id="pricing" className="mx-auto max-w-6xl scroll-mt-24 px-5 pt-20 md:px-8">
-        <div className="mb-10 text-center">
-          <h2 className="font-[family-name:var(--font-qaftr-display)] text-2xl font-bold md:text-3xl">
-            {copy.pricingTitle}
-          </h2>
-          <p className="mt-3 text-muted-foreground">{copy.pricingSubtitle}</p>
-        </div>
-        <div className="mx-auto grid max-w-3xl gap-6 md:grid-cols-2">
-          <PricingCard
-            name={copy.free.name}
-            price={copy.free.price}
-            period={copy.free.period}
-            features={copy.free.features}
-            highlighted={false}
-            cta={
-              <Button asChild size="lg" variant="outline" className="w-full">
-                <Link to="/" search={search} hash="invoice-tool" data-cta="pricing_free">
-                  {toolCopy.heroCta}
-                </Link>
-              </Button>
-            }
-          />
-          <PricingCard
-            name={copy.pro.name}
-            price={copy.pro.priceMonthly}
-            period={copy.pro.period}
-            yearly={copy.pro.yearly(copy.pro.priceYearly)}
-            badge={copy.pro.badge}
-            features={copy.pro.features}
-            highlighted
-            cta={<ProCardCta lang={lang} onSignUp={() => setSignupOpen(true)} />}
-          />
-        </div>
-      </section>
-
-      {/* 6. Guides and tools */}
-      <section id="resources" className="mx-auto max-w-6xl scroll-mt-24 px-5 pt-20 md:px-8">
-        <SectionHeading title={home.resources.title} subtitle={home.resources.subtitle} />
-        <div className="grid gap-4 md:grid-cols-3">
-          {(['guides', 'solutions', 'tools'] as const).map((group) => (
-            <ResourceColumn
-              key={group}
-              title={home.groups[group]}
-              icon={group === 'guides' ? BookOpen : group === 'tools' ? Wrench : FileText}
-              items={home.resources.items.filter((i) => i.group === group)}
-              lang={lang}
-            />
-          ))}
-        </div>
-      </section>
-
-      {/* 7. FAQ (FAQPage JSON-LD in head) */}
-      <div className="pt-8">
-        <ToolFaqSection title={home.faqTitle} items={home.faq} />
-      </div>
-
-      {/* 8. Final CTA */}
-      <section className="mx-auto max-w-6xl px-5 pb-4 md:px-8">
-        <Card className="rounded-3xl border-primary bg-primary px-8 py-12 text-center text-primary-foreground md:px-12">
-          <CardHeader className="px-0">
-            <CardTitle className="font-[family-name:var(--font-qaftr-display)] text-2xl md:text-3xl">
-              {copy.ctaTitle}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="px-0">
-            <p className="mx-auto max-w-md text-primary-foreground/70">{copy.ctaBody}</p>
-            <Button asChild size="lg" variant="secondary" className="mt-8 px-8 text-primary">
-              <Link to="/" search={search} hash="invoice-tool" data-cta="#invoice-tool">
-                {t(lang).cta.createInvoice}
-              </Link>
-            </Button>
-            {signedIn ? null : <p className="mt-3 text-sm text-primary-foreground/70">{t(lang).cta.noCard}</p>}
-          </CardContent>
-        </Card>
-      </section>
       <AuthGateDialog
         lang={lang}
         open={signupOpen}
@@ -265,186 +193,145 @@ function HomePage() {
   )
 }
 
-function SectionHeading({ title, subtitle }: { title: string; subtitle?: string }) {
+/** What works today and what is still in beta, next to the date that decides it. */
+function Phases({ lang }: { lang: MarketingLang }) {
+  const { phases } = getHomeContent(lang)
+  const search = lang === 'en' ? { lang: 'en' as const } : {}
   return (
-    <div className="mb-10 max-w-2xl">
-      <h2 className="font-[family-name:var(--font-qaftr-display)] text-2xl font-bold text-foreground md:text-3xl">
-        {title}
-      </h2>
-      <div className="mt-3 h-1 w-16 rounded-full bg-secondary" />
-      {subtitle ? <p className="mt-4 text-muted-foreground">{subtitle}</p> : null}
-    </div>
-  )
-}
-
-const tileSpan: Record<BentoTile['size'], string> = {
-  lg: 'md:col-span-2 md:row-span-2',
-  md: 'md:col-span-1',
-  sm: 'md:col-span-2',
-}
-
-function BentoCard({ tile, lang }: { tile: BentoTile; lang: MarketingLang }) {
-  const Icon = tileIcons[tile.id] ?? Check
-  const isLarge = tile.size === 'lg'
-  const isBeta = tile.id === 'phase2'
-  return (
-    <div
-      className={cn(
-        'group relative flex flex-col overflow-hidden rounded-2xl border p-6 transition-transform hover:-translate-y-0.5',
-        tileSpan[tile.size],
-        isLarge ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card',
-        isBeta && 'border-[var(--qaftr-gold)]/50 bg-[var(--qaftr-gold)]/10',
-      )}
-    >
-      <div
-        className={cn(
-          'mb-4 flex size-11 items-center justify-center rounded-xl',
-          isLarge ? 'bg-primary-foreground/10 text-secondary' : 'bg-accent text-primary',
-        )}
-      >
-        <Icon strokeWidth={1.75} aria-hidden />
+    <section id="zatca" className="qaftr-section">
+      <div className="qaftr-wrap">
+        <h2 className="qaftr-h2">{phases.title}</h2>
+        <p className="qaftr-lead mt-2 max-w-[70ch] text-muted-foreground">{phases.subtitle}</p>
+        <div className="mt-8 grid overflow-hidden rounded-md border border-border bg-card lg:grid-cols-2">
+          <article className="flex flex-col p-5 md:p-7">
+            <PhaseHeading name={t(lang).home.badgeZatca} status={phases.one.status} tone="good" />
+            <p className="mt-3 text-muted-foreground">{phases.one.body}</p>
+            <ul className="mt-4 flex flex-col gap-2">
+              {phases.one.points.map((point) => (
+                <li key={point} className="flex gap-2.5">
+                  <Check className="mt-1 size-4 shrink-0 text-primary" aria-hidden />
+                  {point}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-auto pt-5">
+              <Link to={phases.one.href as '/tools'} search={search} className={cn('font-semibold', textLink)}>
+                {phases.one.linkLabel}
+              </Link>
+            </p>
+          </article>
+          <article className="flex flex-col border-t border-border p-5 md:p-7 lg:border-s lg:border-t-0">
+            <PhaseHeading name={phases.two.name} status={phases.two.status} tone="waiting" />
+            <p className="mt-3 text-muted-foreground">{phases.two.body}</p>
+            <p className="mt-4">
+              {phases.two.wave}{' '}
+              <a href={WAVE_25_SOURCE[lang]} target="_blank" rel="noreferrer" className={textLink}>
+                {phases.two.source}
+              </a>
+            </p>
+            <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-3 pt-5">
+              <Button asChild>
+                <Link to="/tools/zatca-wave-checker" search={search} data-cta="phase2_wave_check">
+                  {phases.two.cta}
+                </Link>
+              </Button>
+              <p className="text-sm text-muted-foreground">
+                {phases.two.emailLead}{' '}
+                <a href={`mailto:${SUPPORT_EMAIL}`} className={textLink} dir="ltr">
+                  {SUPPORT_EMAIL}
+                </a>
+              </p>
+            </div>
+          </article>
+        </div>
+        <p className="mt-3 text-sm text-muted-foreground">{phases.disclaimer}</p>
       </div>
-      <h3 className={cn('font-semibold', isLarge ? 'text-2xl font-[family-name:var(--font-qaftr-display)]' : 'text-lg text-primary')}>
-        {tile.title}
-      </h3>
-      <p className={cn('mt-2 text-sm leading-relaxed', isLarge ? 'text-primary-foreground/80 md:text-base' : 'text-muted-foreground')}>
-        {tile.body}
-      </p>
-      {isLarge ? <InvoiceArtifacts lang={lang} /> : null}
-      {tile.href ? (
-        <Link
-          to={tile.href as '/tools'}
-          search={lang === 'en' ? { lang: 'en' } : {}}
-          className={cn(
-            'mt-auto inline-flex items-center gap-1 pt-4 text-sm font-semibold no-underline hover:underline',
-            isLarge ? 'text-secondary' : 'text-primary',
-          )}
-        >
-          {tile.linkLabel}
-          <ArrowRight className="size-4 rtl:rotate-180" aria-hidden />
-        </Link>
-      ) : null}
+    </section>
+  )
+}
+
+function PhaseHeading({ name, status, tone }: { name: string; status: string; tone: keyof typeof STATUS_TONE }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <h3 className="text-lg font-semibold">{name}</h3>
+      <Badge variant="outline" className={cn('border', STATUS_TONE[tone])}>
+        {status}
+      </Badge>
     </div>
   )
 }
 
-/** Three output chips on the large tile: what the user walks away with. */
-function InvoiceArtifacts({ lang }: { lang: MarketingLang }) {
-  const items = [
-    { icon: QrCode, label: lang === 'ar' ? 'رمز QR' : 'QR code' },
-    { icon: FileText, label: 'PDF' },
-    { icon: MessageCircle, label: lang === 'ar' ? 'واتساب' : 'WhatsApp' },
-  ]
-  return (
-    <ul className="mt-6 grid grid-cols-3 gap-3" aria-hidden>
-      {items.map(({ icon: ItemIcon, label }) => (
-        <li
-          key={label}
-          className="flex flex-col items-center gap-2 rounded-xl border border-primary-foreground/15 bg-primary-foreground/5 px-2 py-4 text-xs font-semibold"
-        >
-          <ItemIcon className="size-7 text-secondary" strokeWidth={1.5} />
-          {label}
-        </li>
-      ))}
-    </ul>
-  )
-}
-
-function ResourceColumn({
-  title,
-  icon: Icon,
-  items,
-  lang,
-}: {
-  title: string
-  icon: typeof Check
-  items: ResourceItem[]
-  lang: MarketingLang
-}) {
-  return (
-    <div className="rounded-2xl border border-border bg-card p-6">
-      <p className="mb-4 flex items-center gap-2 font-semibold text-foreground">
-        <Icon className="size-5 text-primary" strokeWidth={1.75} aria-hidden />
-        {title}
-      </p>
-      <ul className="flex flex-col gap-2.5 text-sm">
-        {items.map((item) => (
-          <li key={item.href}>
-            <Link
-              to={item.href as '/tools'}
-              search={lang === 'en' ? { lang: 'en' } : {}}
-              className="text-muted-foreground no-underline hover:text-primary hover:underline"
-            >
-              {item.label}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
-}
-
-function PricingCard({
+function Plan({
   name,
   price,
   period,
-  yearly,
-  badge,
+  note,
   features,
-  highlighted,
   cta,
+  className,
 }: {
   name: string
   price: string
   period: string
-  yearly?: string
-  badge?: string
+  note?: string
   features: string[]
-  highlighted: boolean
   cta: React.ReactNode
+  className?: string
 }) {
   return (
-    <Card
-      className={cn(
-        'relative gap-6 py-8',
-        highlighted && 'border-secondary bg-primary text-primary-foreground shadow-xl',
-      )}
-    >
-      {badge ? (
-        <Badge variant="secondary" className="absolute -top-3 start-6">
-          {badge}
-        </Badge>
-      ) : null}
-      <CardHeader className="px-8 pb-0">
-        <p className={cn('text-sm font-semibold', highlighted ? 'text-primary-foreground/70' : 'text-muted-foreground')}>
-          {name}
-        </p>
-        <p className="mt-3 text-4xl font-extrabold">{price}</p>
-        <p className={cn('text-sm', highlighted ? 'text-primary-foreground/70' : 'text-muted-foreground')}>
-          {period}
-        </p>
-        {yearly ? (
-          <p className={cn('mt-1 text-sm', highlighted ? 'text-primary-foreground/80' : 'text-muted-foreground')}>
-            {yearly}
-          </p>
-        ) : null}
-      </CardHeader>
-      <CardContent className="px-8">
-        <ul className="flex flex-col gap-2.5">
-          {features.map((f) => (
-            <li key={f} className="flex items-start gap-2 text-sm">
-              <Check
-                className={cn('mt-0.5 shrink-0', highlighted ? 'text-secondary' : 'text-primary')}
-                aria-hidden
-              />
-              <span className={highlighted ? 'text-primary-foreground/90' : 'text-muted-foreground'}>
-                {f}
-              </span>
+    <div className={cn('flex flex-col p-5 md:p-7', className)}>
+      <h3 className="font-semibold">{name}</h3>
+      <p className="mt-2 flex flex-wrap items-baseline gap-x-2">
+        <span className="text-4xl font-bold leading-tight text-primary">{price}</span>
+        <span className="text-muted-foreground">{period}</span>
+      </p>
+      <p className="mt-1 min-h-6 text-sm text-muted-foreground">{note}</p>
+      <ul className="mb-6 mt-4 flex flex-col gap-2">
+        {features.map((feature) => (
+          <li key={feature} className="flex gap-2.5">
+            <Check className="mt-1 size-4 shrink-0 text-primary" aria-hidden />
+            {feature}
+          </li>
+        ))}
+      </ul>
+      <div className="mt-auto">{cta}</div>
+    </div>
+  )
+}
+
+function FreeTools({ lang }: { lang: MarketingLang }) {
+  const { resources, groups } = getHomeContent(lang)
+  const { tools } = getToolsCopy(lang)
+  const search = lang === 'en' ? { lang: 'en' as const } : {}
+  const guides = resources.items.filter((item) => item.group === 'guides')
+  return (
+    <section id="resources" className="qaftr-section border-t border-border bg-card">
+      <div className="qaftr-wrap">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2">
+          <h2 className="qaftr-h2">{resources.title}</h2>
+          <Link to="/tools" search={search} className={cn('font-semibold', textLink)}>
+            {resources.items.find((item) => item.href === '/tools')?.label}
+          </Link>
+        </div>
+        <ul className="mt-6 grid gap-x-10 border-t border-border sm:grid-cols-2 lg:grid-cols-3">
+          {HOME_TOOLS.map((slug) => (
+            <li key={slug} className="border-b border-border">
+              <Link to={`/tools/${slug}` as '/tools'} search={search} className="group block h-full py-4">
+                <span className="qaftr-h3 block text-primary group-hover:underline group-hover:underline-offset-4">{tools[slug].title}</span>
+                <span className="mt-0.5 block text-sm text-muted-foreground">{tools[slug].subtitle}</span>
+              </Link>
             </li>
           ))}
         </ul>
-      </CardContent>
-      <div className="mt-auto px-8">{cta}</div>
-    </Card>
+        <p className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+          <span className="font-semibold">{groups.guides}</span>
+          {guides.map((guide) => (
+            <Link key={guide.href} to={guide.href as '/tools'} search={search} className={textLink}>
+              {guide.label}
+            </Link>
+          ))}
+        </p>
+      </div>
+    </section>
   )
 }

@@ -54,11 +54,6 @@ export function buyerVatError(vat: string, required: boolean): BuyerVatErrorCode
   return undefined;
 }
 
-/** A simplified draft whose buyer has a valid VAT number is probably B2B. */
-export function shouldSuggestStandardInvoice(draft: InstantInvoiceDraft): boolean {
-  return draftInvoiceType(draft) === "simplified" && validateSaudiVatNumber(draft.clientVat);
-}
-
 export type InstantInvoiceCheckKey =
   | "sellerName"
   | "sellerVat"

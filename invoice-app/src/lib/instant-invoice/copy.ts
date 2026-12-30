@@ -7,57 +7,57 @@ import type {
 } from "@zatca/shared";
 
 type InstantInvoiceCopy = {
-  sectionTitle: string;
-  sectionSubtitle: string;
   disclaimer: string;
   privacyNote: string;
-  sellerTitle: string;
   sellerName: string;
   sellerNamePh: string;
+  vatPh: string;
   sellerVat: string;
-  sellerVatPh: string;
   sellerAddress: string;
   sellerAddressPh: string;
-  clientTitle: string;
   clientName: string;
   clientNameOptional: string;
-  clientNamePh: string;
-  clientVat: string;
   clientVatRequired: string;
   clientAddress: string;
   clientAddressPh: string;
   cashCustomer: string;
-  invoiceTypeLabel: string;
   supplyDate: string;
-  supplyDateHelp: string;
   supplyAfterIssue: string;
-  /** Labels printed on the invoice preview and PDF. */
-  pdf: {
-    supplyDate: string;
-    /** Column headers; the PDF adds the currency, e.g. "(SAR)". */
-    lineNet: string;
-    vatRate: string;
-    vatAmount: string;
-    lineInclVat: string;
-    /** Small-screen preview only: the tax invoice table scrolls sideways. */
-    scrollHint: string;
-  };
-  invoiceTypes: Record<SaudiInvoiceType, { title: string; hint: string }>;
-  suggestStandard: { body: string; action: string };
   result: {
     title: string;
     body: string;
     cta: string;
-    noCard: string;
     dismiss: string;
+    newInvoice: string;
+    /** After WhatsApp opens: the message has no file in it. */
+    sharedTitle: string;
+    sharedBody: string;
     /** Shown instead of the sign-up pitch when the user is signed in. */
     signedInBody: string;
     signedInCta: string;
   };
+  sheet: {
+    label: string;
+    typeLabel: string;
+    types: Record<SaudiInvoiceType, string>;
+    number: string;
+    dueDate: string;
+    itemPh: string;
+    addBuyer: string;
+    addDueDate: string;
+    addSupplyDate: string;
+    addNote: string;
+    qrHint: string;
+    /** Before the list of fields still empty. */
+    left: string;
+    leftNames: Record<InstantInvoiceCheckKey, string>;
+    /** Above an invoice that has already left the page. */
+    sent: string;
+    remembered: string;
+    clear: string;
+  };
   actionsBarLabel: string;
   totalShort: string;
-  itemsTitle: string;
-  detailsTitle: string;
   itemDescription: string;
   itemQty: string;
   itemPrice: string;
@@ -65,28 +65,11 @@ type InstantInvoiceCopy = {
   addItem: string;
   removeItem: string;
   notes: string;
-  previewTitle: string;
-  taxInvoice: string;
-  previewIssueDate: string;
-  previewVatTrn: string;
-  zatcaPhase1: string;
   qrLabel: string;
-  previewTo: string;
-  previewEmpty: string;
-  previewReady: string;
-  previewDraft: string;
-  previewIncomplete: string;
-  previewChecks: Record<InstantInvoiceCheckKey, string>;
-  subtotal: string;
-  vat: string;
-  total: string;
   downloadPdf: string;
   whatsapp: string;
   save: string;
   heroCta: string;
-  freeBadge: string;
-  previewLoading: string;
-  previewError: string;
   errors: Record<string, string>;
   auth: {
     title: string;
@@ -116,67 +99,62 @@ type InstantInvoiceCopy = {
 };
 
 const ar: InstantInvoiceCopy = {
-  sectionTitle: "أصدر فاتورتك الضريبية مجاناً",
-  sectionSubtitle:
-    "فاتورة ضريبية للمنشآت أو مبسطة للأفراد، مع رمز QR وفق المرحلة الأولى من زاتكا · PDF · دون تسجيل",
   disclaimer:
     "قافتر أداة مساعدة للفوترة، وغير تابع لهيئة الزكاة والضريبة والجمارك (زاتكا).",
   privacyNote: "لا نحفظ بياناتك على خوادمنا حتى تنشئ حساباً.",
-  sellerTitle: "بيانات البائع (منشأتك)",
   sellerName: "الاسم التجاري",
-  sellerNamePh: "مثال: مؤسسة قافتر التجارية",
+  sellerNamePh: "اسم منشأتك",
+  vatPh: "١٥ رقماً",
   sellerVat: "الرقم الضريبي",
-  sellerVatPh: "300000000000003",
   sellerAddress: "العنوان",
   sellerAddressPh: "المدينة، الحي، الشارع",
-  clientTitle: "بيانات المشتري (العميل)",
   clientName: "اسم المشتري",
   clientNameOptional: "اسم المشتري (اختياري)",
-  clientNamePh: "اسم الشركة أو الشخص",
-  clientVat: "الرقم الضريبي للمشتري (اختياري)",
   clientVatRequired: "الرقم الضريبي للمشتري",
   clientAddress: "عنوان المشتري",
   clientAddressPh: "المدينة، الحي، الشارع",
   cashCustomer: "عميل نقدي",
-  invoiceTypeLabel: "نوع الفاتورة",
   supplyDate: "تاريخ التوريد (اختياري)",
-  supplyDateHelp: "اتركه فارغاً إذا كان التوريد في يوم إصدار الفاتورة نفسه.",
   supplyAfterIssue: "تاريخ التوريد بعد تاريخ الإصدار (اليوم). تأكد من صحته.",
-  pdf: {
-    supplyDate: "تاريخ التوريد",
-    lineNet: "غير شامل الضريبة",
-    vatRate: "نسبة الضريبة",
-    vatAmount: "مبلغ الضريبة",
-    lineInclVat: "الإجمالي شامل الضريبة",
-    scrollHint: "اسحب الجدول أفقياً لعرض كل الأعمدة ←",
-  },
-  invoiceTypes: {
-    simplified: {
-      title: "فاتورة ضريبية مبسطة",
-      hint: "للبيع للأفراد. بيانات المشتري اختيارية.",
-    },
-    standard: {
-      title: "فاتورة ضريبية",
-      hint: "للبيع لمنشأة مسجلة في الضريبة. يلزم اسم المشتري وعنوانه ورقمه الضريبي.",
-    },
-  },
-  suggestStandard: {
-    body: "المشتري مسجّل في ضريبة القيمة المضافة؟ الفاتورة الضريبية هي النوع المناسب للبيع بين المنشآت.",
-    action: "التحويل إلى فاتورة ضريبية",
-  },
   result: {
     title: "تم تنزيل الفاتورة",
     body: "احفظ عملاءك وأصدر فواتير متتالية من مكان واحد — أنشئ حساباً مجاناً.",
     cta: "أنشئ حساباً مجاناً",
     signedInBody: "احفظها في فواتيرك لتبقى مع عملائك وتُصدر الفاتورة التالية بالتسلسل.",
     signedInCta: "احفظ في فواتيري",
-    noCard: "بدون بطاقة ائتمان",
     dismiss: "إخفاء",
+    newInvoice: "فاتورة جديدة",
+    sharedTitle: "رسالة واتساب جاهزة",
+    sharedBody: "نزّل ملف PDF وأرفقه في المحادثة.",
+  },
+  sheet: {
+    label: "فاتورتك",
+    typeLabel: "لمن الفاتورة؟",
+    types: { standard: "شركة", simplified: "فرد" },
+    number: "رقم الفاتورة",
+    dueDate: "تاريخ الاستحقاق (اختياري)",
+    itemPh: "ماذا بعت؟",
+    addBuyer: "إضافة اسم المشتري",
+    addDueDate: "إضافة تاريخ الاستحقاق",
+    addSupplyDate: "إضافة تاريخ التوريد",
+    addNote: "إضافة ملاحظة",
+    qrHint: "يظهر رمز QR هنا عند اكتمال الفاتورة",
+    left: "بقي:",
+    leftNames: {
+      sellerName: "الاسم التجاري",
+      sellerVat: "الرقم الضريبي",
+      sellerAddress: "العنوان",
+      clientName: "اسم المشتري",
+      clientVat: "الرقم الضريبي للمشتري",
+      clientAddress: "عنوان المشتري",
+      lineItems: "بند وسعره",
+    },
+    sent: "نُزّلت هذه الفاتورة أو شُوركت، والتعديلات تبقى على الرقم والتاريخ نفسيهما.",
+    remembered: "بيانات منشأتك محفوظة على هذا الجهاز.",
+    clear: "مسح",
   },
   actionsBarLabel: "إجراءات الفاتورة",
   totalShort: "الإجمالي شامل الضريبة",
-  itemsTitle: "البنود",
-  detailsTitle: "تفاصيل إضافية",
   itemDescription: "الوصف",
   itemQty: "الكمية",
   itemPrice: "سعر الوحدة",
@@ -184,36 +162,11 @@ const ar: InstantInvoiceCopy = {
   addItem: "إضافة بند",
   removeItem: "حذف",
   notes: "ملاحظات (اختياري)",
-  previewTitle: "معاينة الفاتورة",
-  taxInvoice: "فاتورة ضريبية مبسطة",
-  previewIssueDate: "تاريخ الإصدار",
-  previewVatTrn: "الرقم الضريبي",
-  zatcaPhase1: "زاتكا · المرحلة الأولى (الإصدار)",
   qrLabel: "رمز الاستجابة السريعة",
-  previewTo: "المشتري:",
-  previewEmpty: "أضف بنداً لمعاينة الإجمالي",
-  previewReady: "جاهزة للتصدير",
-  previewDraft: "مسودة",
-  previewIncomplete: "أكمل هذه الحقول لتفعيل التنزيل والمشاركة والحفظ",
-  previewChecks: {
-    sellerName: "الاسم التجاري",
-    sellerVat: "رقم ضريبي صحيح (١٥ رقماً يبدأ بـ ٣ وينتهي بـ ٣)",
-    sellerAddress: "عنوان البائع",
-    clientName: "اسم المشتري",
-    clientAddress: "عنوان المشتري",
-    clientVat: "الرقم الضريبي للمشتري (١٥ رقماً يبدأ بـ ٣ وينتهي بـ ٣)",
-    lineItems: "بند واحد على الأقل مع السعر",
-  },
-  subtotal: "الإجمالي غير شامل الضريبة",
-  vat: "ضريبة القيمة المضافة ١٥٪",
-  total: "الإجمالي شامل الضريبة",
   downloadPdf: "تنزيل PDF",
   whatsapp: "واتساب",
   save: "حفظ الفاتورة",
   heroCta: "أصدر فاتورتك الأولى مجاناً",
-  freeBadge: "مجاناً · دون تسجيل للتنزيل",
-  previewLoading: "جارٍ تحميل المعاينة…",
-  previewError: "تعذّر تحميل المعاينة",
   errors: {
     SELLER_NAME_REQUIRED: "أدخل الاسم التجاري",
     SELLER_VAT_REQUIRED: "أدخل الرقم الضريبي",
@@ -230,6 +183,7 @@ const ar: InstantInvoiceCopy = {
     LINE_ITEMS_REQUIRED: "أضف بنداً واحداً على الأقل",
     LINE_DESCRIPTION_REQUIRED: "أدخل وصف البند",
     LINE_PRICE_REQUIRED: "أدخل سعر البند",
+    LINE_AMOUNT_INVALID: "اكتب الرقم هكذا: ١٬٥٠٠٫٥٠",
     LINE_QTY_INVALID: "أدخل كمية أكبر من صفر",
     QR_GENERATION_FAILED: "تعذّر إنشاء رمز QR. تحقّق من الرقم الضريبي",
     PDF_EXPORT_FAILED: "تعذّر تصدير PDF. حاول مرة أخرى",
@@ -266,67 +220,62 @@ const ar: InstantInvoiceCopy = {
 };
 
 const en: InstantInvoiceCopy = {
-  sectionTitle: "Create your tax invoice free",
-  sectionSubtitle:
-    "Tax invoice for businesses (B2B) or simplified for consumers (B2C), with a ZATCA Phase 1 QR code · PDF · no signup",
   disclaimer:
     "Qaftr is an invoicing helper tool and is not affiliated with ZATCA (Zakat, Tax and Customs Authority).",
   privacyNote: "We do not store your data on our servers until you sign up.",
-  sellerTitle: "Seller (your business)",
   sellerName: "Trade name",
-  sellerNamePh: "e.g. Qaftr Trading Est.",
+  sellerNamePh: "Your business name",
+  vatPh: "15 digits",
   sellerVat: "VAT number",
-  sellerVatPh: "300000000000003",
   sellerAddress: "Address",
   sellerAddressPh: "City, district, street",
-  clientTitle: "Buyer (customer)",
   clientName: "Buyer name",
   clientNameOptional: "Buyer name (optional)",
-  clientNamePh: "Company or person name",
-  clientVat: "Buyer VAT number (optional)",
   clientVatRequired: "Buyer VAT number",
   clientAddress: "Buyer address",
   clientAddressPh: "City, district, street",
   cashCustomer: "Cash customer",
-  invoiceTypeLabel: "Invoice type",
   supplyDate: "Supply date (optional)",
-  supplyDateHelp: "Leave empty if the supply happens on the invoice issue date.",
   supplyAfterIssue: "The supply date is after the issue date (today). Check it is correct.",
-  pdf: {
-    supplyDate: "Supply date",
-    lineNet: "Excl. VAT",
-    vatRate: "VAT rate",
-    vatAmount: "VAT amount",
-    lineInclVat: "Total incl. VAT",
-    scrollHint: "Swipe the table to see all columns →",
-  },
-  invoiceTypes: {
-    simplified: {
-      title: "Simplified tax invoice",
-      hint: "For sales to consumers (B2C). Buyer details are optional.",
-    },
-    standard: {
-      title: "Tax invoice",
-      hint: "For sales to a VAT-registered business (B2B). Buyer name, address and VAT number are required.",
-    },
-  },
-  suggestStandard: {
-    body: "Is the buyer VAT-registered? A tax invoice is the right type for business-to-business sales.",
-    action: "Switch to a tax invoice",
-  },
   result: {
     title: "Invoice downloaded",
     body: "Save your customers and issue invoices in sequence from one place — create a free account.",
     cta: "Create a free account",
     signedInBody: "Save it to your invoices to keep it with your customers and issue the next one in sequence.",
     signedInCta: "Save to my invoices",
-    noCard: "No credit card",
     dismiss: "Dismiss",
+    newInvoice: "New invoice",
+    sharedTitle: "WhatsApp message ready",
+    sharedBody: "Download the PDF and attach it in the chat.",
+  },
+  sheet: {
+    label: "Your invoice",
+    typeLabel: "Who is the invoice for?",
+    types: { standard: "Company", simplified: "Consumer" },
+    number: "Invoice number",
+    dueDate: "Due date (optional)",
+    itemPh: "What did you sell?",
+    addBuyer: "Add buyer name",
+    addDueDate: "Add due date",
+    addSupplyDate: "Add supply date",
+    addNote: "Add note",
+    qrHint: "The QR code appears here when the invoice is complete",
+    left: "Still needed:",
+    leftNames: {
+      sellerName: "Trade name",
+      sellerVat: "VAT number",
+      sellerAddress: "Address",
+      clientName: "Buyer name",
+      clientVat: "Buyer VAT number",
+      clientAddress: "Buyer address",
+      lineItems: "Item and price",
+    },
+    sent: "This invoice has been downloaded or shared. Changes keep its number and date.",
+    remembered: "Your business details are remembered on this device.",
+    clear: "Clear",
   },
   actionsBarLabel: "Invoice actions",
   totalShort: "Total incl. VAT",
-  itemsTitle: "Line items",
-  detailsTitle: "Additional details",
   itemDescription: "Description",
   itemQty: "Qty",
   itemPrice: "Unit price",
@@ -334,36 +283,11 @@ const en: InstantInvoiceCopy = {
   addItem: "Add line item",
   removeItem: "Remove",
   notes: "Notes (optional)",
-  previewTitle: "Invoice preview",
-  taxInvoice: "Simplified tax invoice",
-  previewIssueDate: "Issue date",
-  previewVatTrn: "VAT number",
-  zatcaPhase1: "ZATCA Phase 1 (Generation)",
   qrLabel: "QR code",
-  previewTo: "Buyer:",
-  previewEmpty: "Add line items to preview totals",
-  previewReady: "Ready to export",
-  previewDraft: "Draft",
-  previewIncomplete: "Complete these fields to enable download, sharing and saving",
-  previewChecks: {
-    sellerName: "Trade name",
-    sellerVat: "Valid VAT number (15 digits, starts and ends with 3)",
-    sellerAddress: "Seller address",
-    clientName: "Buyer name",
-    clientAddress: "Buyer address",
-    clientVat: "Buyer VAT number (15 digits, starts and ends with 3)",
-    lineItems: "At least one line item with price",
-  },
-  subtotal: "Total excl. VAT",
-  vat: "VAT 15%",
-  total: "Total incl. VAT",
   downloadPdf: "Download PDF",
   whatsapp: "WhatsApp",
   save: "Save invoice",
   heroCta: "Create your first invoice free",
-  freeBadge: "Free · no signup to export",
-  previewLoading: "Loading preview…",
-  previewError: "Could not load preview",
   errors: {
     SELLER_NAME_REQUIRED: "Enter your trade name",
     SELLER_VAT_REQUIRED: "Enter your VAT number",
@@ -380,6 +304,7 @@ const en: InstantInvoiceCopy = {
     LINE_ITEMS_REQUIRED: "Add at least one line item",
     LINE_DESCRIPTION_REQUIRED: "Enter item description",
     LINE_PRICE_REQUIRED: "Enter item price",
+    LINE_AMOUNT_INVALID: "Write the number like 1,500.50",
     LINE_QTY_INVALID: "Enter a quantity greater than zero",
     QR_GENERATION_FAILED: "Could not generate QR code — check your VAT number",
     PDF_EXPORT_FAILED: "PDF export failed — please try again",

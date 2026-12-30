@@ -6,6 +6,9 @@ const COPY = {
     seller: 'الاسم التجاري',
     vat: 'الرقم الضريبي',
     address: 'العنوان',
+    consumer: 'فرد',
+    addClient: 'إضافة اسم المشتري',
+    qr: 'رمز الاستجابة السريعة',
     client: 'اسم المشتري (اختياري)',
     item: 'بند ١',
     // Arabic-Indic input must be accepted and normalised (١٬٥٠٠٫٠٠ etc.)
@@ -22,6 +25,9 @@ const COPY = {
     seller: 'Trade name',
     vat: 'VAT number',
     address: 'Address',
+    consumer: 'Consumer',
+    addClient: 'Add buyer name',
+    qr: 'QR code',
     client: 'Buyer name (optional)',
     item: 'Item 1',
     qtyValue: '2',
@@ -39,26 +45,25 @@ for (const lang of ['ar', 'en'] as const) {
     const c = COPY[lang]
     await open(page, c.url)
     const tool = page.locator('#invoice-tool')
-    // The tool restores its draft from sessionStorage in an effect after mount;
-    // typing before that would be overwritten. The preview iframe only renders
-    // once those effects have run, so wait for it first.
-    await expect(tool.locator('iframe')).toBeVisible({ timeout: 15_000 })
+    // The issue date appears once the page runs in the browser and the saved
+    // draft is restored; typing before that would be overwritten.
+    await expect(tool.locator('time')).toBeVisible({ timeout: 15_000 })
 
+    await tool.getByText(c.consumer, { exact: true }).click()
     await tool.getByLabel(c.seller, { exact: true }).fill('Qaftr Design')
     await tool.getByLabel(c.vat, { exact: true }).fill('300000000000003')
     await tool.getByLabel(c.address, { exact: true }).fill('Riyadh')
+    await tool.getByRole('button', { name: c.addClient }).click()
     await tool.getByLabel(c.client, { exact: true }).fill('Acme Trading')
     await tool.getByLabel(`${c.item}: ${c.desc}`).fill('Logo design')
     await tool.getByLabel(`${c.item}: ${c.qty}`).fill(c.qtyValue)
     await tool.getByLabel(`${c.item}: ${c.price}`).fill(c.priceValue)
 
-    // Totals and QR render inside the sandboxed preview iframe.
-    const preview = tool.frameLocator('iframe')
-    await expect(preview.locator('img[alt="ZATCA QR"]')).toBeVisible({ timeout: 10_000 })
+    await expect(tool.getByRole('img', { name: c.qr })).toBeVisible()
     await expect
-      .poll(async () => asciiDigits(await preview.locator('.totals-table').innerText()))
+      .poll(async () => asciiDigits(await tool.locator('dl').innerText()))
       .toMatch(/1,500\.00[\s\S]*225\.00[\s\S]*1,725\.00/)
-    await expect(preview.locator('.totals-table')).toContainText(c.currency)
+    await expect(tool.locator('dl')).toContainText(c.currency)
 
     const downloadPromise = page.waitForEvent('download')
     await tool.getByRole('button', { name: c.download }).click()
@@ -80,7 +85,7 @@ for (const lang of ['ar', 'en'] as const) {
 const STANDARD = {
   ar: {
     url: '/tools/fatora',
-    type: /^فاتورة ضريبية(?! مبسطة)/,
+    type: 'شركة',
     address: 'العنوان',
     buyer: 'اسم المشتري',
     buyerAddress: 'عنوان المشتري',
@@ -88,12 +93,11 @@ const STANDARD = {
     missingVat: 'أدخل الرقم الضريبي للمشتري',
     title: 'فاتورة ضريبية',
     supplyDate: 'تاريخ التوريد (اختياري)',
-    supplyLabel: 'تاريخ التوريد',
-    vatAmount: 'مبلغ الضريبة',
+    addSupplyDate: 'إضافة تاريخ التوريد',
   },
   en: {
     url: '/tools/fatora?lang=en',
-    type: /^Tax invoice/,
+    type: 'Company',
     address: 'Address',
     buyer: 'Buyer name',
     buyerAddress: 'Buyer address',
@@ -101,8 +105,7 @@ const STANDARD = {
     missingVat: 'Enter the buyer VAT number',
     title: 'Tax Invoice',
     supplyDate: 'Supply date (optional)',
-    supplyLabel: 'Supply date',
-    vatAmount: 'VAT amount',
+    addSupplyDate: 'Add supply date',
   },
 } as const
 
@@ -111,10 +114,10 @@ for (const lang of ['ar', 'en'] as const) {
     const c = { ...COPY[lang], ...STANDARD[lang] }
     await open(page, c.url)
     const tool = page.locator('#invoice-tool')
-    await expect(tool.locator('iframe')).toBeVisible({ timeout: 15_000 })
+    await expect(tool.locator('time')).toBeVisible({ timeout: 15_000 })
 
-    await tool.getByRole('radio', { name: c.type }).click()
-    await expect(tool.getByRole('radio', { name: c.type })).toHaveAttribute('aria-checked', 'true')
+    // A company tax invoice is what a first visit starts with.
+    await expect(tool.getByRole('radio', { name: c.type })).toBeChecked()
 
     await tool.getByLabel(c.seller, { exact: true }).fill('Qaftr Trading')
     await tool.getByLabel(c.vat, { exact: true }).fill('300000000000003')
@@ -133,16 +136,11 @@ for (const lang of ['ar', 'en'] as const) {
     expect(downloads).toBe(0)
 
     await tool.getByLabel(c.buyerVat, { exact: true }).fill('310123456700003')
+    await tool.getByRole('button', { name: c.addSupplyDate }).click()
     await tool.getByLabel(c.supplyDate, { exact: true }).fill('2026-01-15')
-    const preview = tool.frameLocator('iframe')
-    await expect(preview.locator('.doc-title')).toHaveText(c.title, { timeout: 10_000 })
-    // Supply date (differs from today) and per-line VAT, in the same HTML the PDF renders.
-    const supply = preview.locator('.meta-cell').filter({ hasText: c.supplyLabel })
-    await expect(supply).toBeVisible()
-    expect(asciiDigits(await supply.innerText())).toContain('15/01/2026')
-    await expect(preview.locator('thead')).toContainText(c.vatAmount)
-    await expect.poll(async () => asciiDigits(await preview.locator('td.line-vat').first().innerText())).toBe('150.00')
-    await expect.poll(async () => asciiDigits(await preview.locator('td.line-incl').first().innerText())).toBe('1,150.00')
+    await expect(tool.getByText(c.title, { exact: true }).first()).toBeVisible()
+    expect(asciiDigits((await tool.getByTestId('line-vat').textContent()) ?? '')).toBe('150.00')
+    expect(asciiDigits((await tool.getByTestId('line-total').textContent()) ?? '')).toBe('1,150.00')
 
     const downloadPromise = page.waitForEvent('download')
     await tool.getByRole('button', { name: c.download }).click()
@@ -160,13 +158,13 @@ for (const lang of ['ar', 'en'] as const) {
   })
 }
 
-test('mobile: sticky Download PDF bar follows the invoice form', async ({ page }, info) => {
+test('phone: Download PDF bar follows the invoice', async ({ page }, info) => {
   const bar = page.getByRole('region', { name: 'Invoice actions' })
   await open(page, '/tools/fatora?lang=en')
   const tool = page.locator('#invoice-tool')
-  await expect(tool.locator('iframe')).toBeVisible({ timeout: 15_000 })
+  await expect(tool.locator('time')).toBeVisible({ timeout: 15_000 })
   if (info.project.name === 'desktop') {
-    // Desktop uses the sticky summary column instead.
+    // Desktop has the buttons above the invoice instead.
     await expect(bar).toBeHidden()
     return
   }
@@ -183,13 +181,30 @@ test('mobile: sticky Download PDF bar follows the invoice form', async ({ page }
   await expect(bar).toBeHidden()
 })
 
-test('switching to a tax invoice keeps focus in the form (first empty buyer field)', async ({ page }) => {
+test('business details are still there on the next visit, and Clear removes them', async ({ page, context }) => {
   await open(page, '/tools/fatora?lang=en')
   const tool = page.locator('#invoice-tool')
-  await expect(tool.locator('iframe')).toBeVisible({ timeout: 15_000 })
-  await tool.getByLabel('Buyer VAT number (optional)', { exact: true }).fill('310123456700003')
-  await tool.getByRole('button', { name: 'Switch to a tax invoice' }).click()
-  await expect(tool.getByLabel('Buyer name', { exact: true })).toBeFocused()
+  await expect(tool.locator('time')).toBeVisible({ timeout: 15_000 })
+  await tool.getByText('Consumer', { exact: true }).click()
+  await tool.getByLabel('Trade name', { exact: true }).fill('Najd Supplies')
+  await tool.getByLabel('VAT number', { exact: true }).fill('300000000000003')
+  await tool.getByLabel('Address', { exact: true }).fill('Riyadh')
+  await tool.getByLabel('Item 1: Description').fill('Supply')
+  await tool.getByLabel('Item 1: Unit price').fill('100')
+  const downloaded = page.waitForEvent('download')
+  await tool.getByRole('button', { name: 'Download PDF' }).click()
+  await downloaded
+  await expect(tool.getByRole('region', { name: 'Invoice downloaded' })).toBeInViewport()
+
+  // A new tab has no draft of its own.
+  const next = await context.newPage()
+  await open(next, '/tools/fatora?lang=en')
+  const again = next.locator('#invoice-tool')
+  await expect(again.getByLabel('Trade name', { exact: true })).toHaveValue('Najd Supplies')
+  await expect(again.getByLabel('Invoice number')).toHaveValue('002')
+  await expect(again.getByLabel('Item 1: Description')).toHaveValue('')
+  await again.getByRole('button', { name: 'Clear', exact: true }).click()
+  await expect(again.getByLabel('Trade name', { exact: true })).toHaveValue('')
 })
 
 test('mobile: sticky bar stays clickable above the open consent banner', async ({ page }, info) => {
@@ -199,7 +214,7 @@ test('mobile: sticky bar stays clickable above the open consent banner', async (
   })
   await open(page, '/tools/fatora?lang=en')
   const tool = page.locator('#invoice-tool')
-  await expect(tool.locator('iframe')).toBeVisible({ timeout: 15_000 })
+  await expect(tool.locator('time')).toBeVisible({ timeout: 15_000 })
   const banner = page.getByTestId('consent-banner')
   await expect(banner).toBeVisible()
   await tool.getByLabel('Trade name').evaluate((el) => el.scrollIntoView({ block: 'center' }))

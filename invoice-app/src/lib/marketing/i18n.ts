@@ -1,3 +1,5 @@
+import { PRO_PRICE_SAR } from '#/lib/billing/copy'
+import { toArabicIndic } from '#/lib/sa/format'
 import type { MarketingLang } from './lang'
 
 type Copy = {
@@ -5,8 +7,6 @@ type Copy = {
   cta: {
     download: string
     comingSoon: string
-    createInvoice: string
-    noCard: string
     noCardNote: string
   }
   footer: {
@@ -19,18 +19,15 @@ type Copy = {
     taglineAe: string
   }
   home: {
-    kicker: string
     title: string
     titleAccent: string
     subtitle: string
     badgeZatca: string
-    badgeAudience: string
-    featuresTitle: string
-    features: Array<{ title: string; body: string }>
-    howTitle: string
     steps: Array<{ num: string; title: string; body: string }>
     pricingTitle: string
     pricingSubtitle: string
+    /** Under the plans: how to pay and get out. Payment methods as in lib/billing/copy. */
+    paymentNote: string
     free: { name: string; price: string; period: string; features: string[] }
     pro: {
       name: string
@@ -38,7 +35,6 @@ type Copy = {
       priceYearly: string
       period: string
       yearly: (price: string) => string
-      badge: string
       features: string[]
     }
     ctaTitle: string
@@ -75,8 +71,6 @@ const ar: Copy = {
   cta: {
     download: 'حمّل التطبيق',
     comingSoon: 'قريباً على المتاجر',
-    createInvoice: 'أصدر فاتورتك الأولى مجاناً',
-    noCard: 'بدون بطاقة ائتمان',
     noCardNote: 'بدون بطاقة ائتمان · نزّل PDF دون إنشاء حساب',
   },
   footer: {
@@ -89,49 +83,20 @@ const ar: Copy = {
     taglineAe: 'فوترة عربية للشركات في الإمارات واستعداد للفوترة الإلكترونية',
   },
   home: {
-    kicker: 'الفوترة الإلكترونية للمنشآت في السعودية',
-    title: 'فواتير ضريبية وفق المرحلة الأولى من زاتكا',
-    titleAccent: 'لمنشأتك، في دقائق',
+    title: 'فاتورتك الضريبية وفق المرحلة الأولى من زاتكا،',
+    titleAccent: 'جاهزة للإرسال في دقائق',
     subtitle:
-      'قافتر برنامج فوترة عربي للمنشآت الصغيرة والمتوسطة التي تبيع للشركات والأفراد: فاتورة ضريبية مع رمز QR، وحساب تلقائي لضريبة القيمة المضافة ١٥٪، وملف PDF، ومشاركة عبر واتساب.',
+      'اكتب على الفاتورة مباشرة، ويضيف قافتر ضريبة ١٥٪ والترجمة الإنجليزية ورمز QR، دون حساب. للمنشآت السعودية التي تبيع للشركات والأفراد.',
     badgeZatca: 'زاتكا · مرحلة الإصدار (المرحلة الأولى)',
-    badgeAudience: 'للشركات والأفراد',
-    featuresTitle: 'كل ما تحتاجه منشأتك للفوترة',
-    features: [
-      {
-        title: 'رمز QR للفاتورة الضريبية',
-        body: 'رمز QR بصيغة المرحلة الأولى من زاتكا على كل فاتورة ضريبية مبسطة.',
-      },
-      {
-        title: 'عربي أولاً',
-        body: 'واجهة عربية من اليمين إلى اليسار، وفواتير بالعربية أو الإنجليزية، دون تعقيد برامج المحاسبة.',
-      },
-      {
-        title: 'مشاركة عبر واتساب',
-        body: 'أرسل الفاتورة بصيغة PDF إلى عميلك بنقرة واحدة.',
-      },
-      {
-        title: 'هوية منشأتك',
-        body: 'أضف شعار منشأتك وبياناتها لتظهر على كل فاتورة.',
-      },
-      {
-        title: 'ضريبة ١٥٪ تلقائياً',
-        body: 'يحسب قافتر ضريبة القيمة المضافة والإجمالي المستحق تلقائياً، دون أخطاء يدوية.',
-      },
-      {
-        title: 'PDF جاهز للإرسال والأرشفة',
-        body: 'صدّر فواتير PDF احترافية لعملائك ولسجلات منشأتك.',
-      },
-    ],
-    howTitle: 'كيف يعمل قافتر؟',
     steps: [
-      { num: '١', title: 'أضف بيانات منشأتك', body: 'الاسم التجاري، والرقم الضريبي، والشعار.' },
-      { num: '٢', title: 'أصدر الفاتورة', body: 'اختر العميل، وأضف البنود، وراجع الإجمالي.' },
-      { num: '٣', title: 'أرسلها إلى عميلك', body: 'شارك ملف PDF عبر واتساب أو احفظه في سجلاتك.' },
+      { num: '١', title: 'أضف بيانات منشأتك', body: 'الاسم التجاري والرقم الضريبي والعنوان.' },
+      { num: '٢', title: 'أضف ما بعته', body: 'يحسب قافتر الضريبة والإجمالي.' },
+      { num: '٣', title: 'أرسلها إلى عميلك', body: 'نزّل ملف PDF وأرسله عبر واتساب.' },
     ],
-    pricingTitle: 'أسعار واضحة لكل منشأة',
+    pricingTitle: 'ابدأ مجاناً، وادفع حين تزيد فواتيرك',
     pricingSubtitle:
       'نزّل PDF مجاناً دون حساب، واحفظ ٣ فواتير شهرياً مجاناً بعد التسجيل. رقِّ اشتراكك إلى برو عندما تحتاج فواتير غير محدودة.',
+    paymentNote: 'الدفع ببطاقات Visa وMastercard أو Apple Pay عبر Polar. ألغِ في أي وقت، ولك ١٤ يوماً لاسترداد أول دفعة.',
     free: {
       name: 'مجاني',
       // A lone Arabic-Indic zero (٠) reads as a dot, so spell the free price out.
@@ -141,18 +106,17 @@ const ar: Copy = {
     },
     pro: {
       name: 'برو',
-      priceMonthly: '٣٩',
-      priceYearly: '٣٤٩',
+      priceMonthly: toArabicIndic(String(PRO_PRICE_SAR.monthly)),
+      priceYearly: toArabicIndic(String(PRO_PRICE_SAR.yearly)),
       period: 'ر.س / شهر',
       yearly: (price: string) => `أو ${price} ر.س / سنة`,
-      badge: 'الأكثر طلباً',
       features: [
         'فواتير غير محدودة',
         'دعم فني بأولوية',
       ],
     },
-    ctaTitle: 'جاهز لتبسيط فوترة منشأتك؟',
-    ctaBody: 'أصدر فاتورتك الأولى الآن من المتصفح. تطبيق الجوال قادم قريباً على App Store وGoogle Play.',
+    ctaTitle: 'أصدر فاتورتك القادمة من قافتر',
+    ctaBody: 'أدخل بيانات منشأتك ونزّل الفاتورة الآن، دون حساب.',
   },
   privacy: {
     title: 'سياسة الخصوصية',
@@ -321,8 +285,6 @@ const en: Copy = {
   cta: {
     download: 'Get the app',
     comingSoon: 'Coming soon to stores',
-    createInvoice: 'Create your first invoice free',
-    noCard: 'No credit card',
     noCardNote: 'No credit card · Download the PDF without an account',
   },
   footer: {
@@ -335,49 +297,20 @@ const en: Copy = {
     taglineAe: 'Arabic-first invoicing and e-invoicing readiness for UAE businesses',
   },
   home: {
-    kicker: 'E-invoicing for Saudi businesses',
-    title: 'ZATCA Phase 1 tax invoices',
-    titleAccent: 'for your business, in minutes',
+    title: 'Your ZATCA Phase 1 tax invoice,',
+    titleAccent: 'ready to send in minutes',
     subtitle:
-      'Qaftr is Arabic-first invoicing software for Saudi SMEs that sell to businesses and consumers: tax invoices with a QR code, automatic 15% VAT, PDF export and WhatsApp sharing.',
+      'Type on the invoice. Qaftr adds the 15% VAT, the Arabic labels and the QR code. No account needed. For Saudi businesses that sell to companies and consumers.',
     badgeZatca: 'ZATCA Phase 1 (Generation)',
-    badgeAudience: 'B2B and B2C',
-    featuresTitle: 'Everything your business needs to invoice',
-    features: [
-      {
-        title: 'Tax invoice QR code',
-        body: 'A ZATCA Phase 1 QR code on every simplified tax invoice.',
-      },
-      {
-        title: 'Arabic-first',
-        body: 'A right-to-left Arabic interface and invoices in Arabic or English, without the complexity of accounting software.',
-      },
-      {
-        title: 'Share on WhatsApp',
-        body: 'Send the PDF invoice to your customer in one tap.',
-      },
-      {
-        title: 'Your brand',
-        body: 'Add your logo and business details to every invoice.',
-      },
-      {
-        title: 'Automatic 15% VAT',
-        body: 'Qaftr calculates VAT and the total amount due for you, with no manual errors.',
-      },
-      {
-        title: 'PDF ready to send and archive',
-        body: 'Export professional PDF invoices for your customers and your records.',
-      },
-    ],
-    howTitle: 'How Qaftr works',
     steps: [
-      { num: '1', title: 'Add your business details', body: 'Trade name, VAT number and logo.' },
-      { num: '2', title: 'Issue the invoice', body: 'Pick the customer, add line items and review the total.' },
-      { num: '3', title: 'Send it to your customer', body: 'Share the PDF on WhatsApp or keep it for your records.' },
+      { num: '1', title: 'Add your business details', body: 'Trade name, VAT number and address.' },
+      { num: '2', title: 'Add what you sold', body: 'Qaftr works out the VAT and the total.' },
+      { num: '3', title: 'Send it to your customer', body: 'Download the PDF and send it on WhatsApp.' },
     ],
-    pricingTitle: 'Clear pricing for every business',
+    pricingTitle: 'Start free, pay when you invoice more',
     pricingSubtitle:
       'Download PDFs free without an account, and save 3 invoices a month free once you sign up. Upgrade to Pro when you need unlimited invoices.',
+    paymentNote: 'Pay with Visa, Mastercard or Apple Pay through Polar. Cancel any time, and ask for a refund of your first payment within 14 days.',
     free: {
       name: 'Free',
       price: '0',
@@ -386,18 +319,17 @@ const en: Copy = {
     },
     pro: {
       name: 'Pro',
-      priceMonthly: '39',
-      priceYearly: '349',
+      priceMonthly: String(PRO_PRICE_SAR.monthly),
+      priceYearly: String(PRO_PRICE_SAR.yearly),
       period: 'SAR / month',
       yearly: (price: string) => `or ${price} SAR / year`,
-      badge: 'Most popular',
       features: [
         'Unlimited invoices',
         'Priority support',
       ],
     },
-    ctaTitle: 'Ready to simplify invoicing for your business?',
-    ctaBody: 'Create your first invoice in the browser today. The mobile app is coming soon to the App Store and Google Play.',
+    ctaTitle: 'Send your next invoice from Qaftr',
+    ctaBody: 'Enter your business details and download the invoice now, no account needed.',
   },
   privacy: {
     title: 'Privacy Policy',

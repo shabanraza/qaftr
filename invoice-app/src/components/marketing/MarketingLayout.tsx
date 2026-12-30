@@ -8,6 +8,8 @@ import { langDir, regionFromPath } from '#/lib/marketing/lang'
 import { toArabicIndic } from '#/lib/sa/format'
 import type { MarketingLang } from '#/lib/marketing/lang'
 import { t } from '#/lib/marketing/i18n'
+import { SUPPORT_EMAIL } from '#/lib/marketing/constants'
+import { cn } from '#/lib/utils'
 import { AuthGateDialog } from '#/components/instant-invoice/AuthGateDialog'
 import { Button } from '#/components/ui/button'
 import { MarketingLanguageToggle } from '#/components/marketing/MarketingLanguageToggle'
@@ -27,9 +29,11 @@ type MarketingLayoutProps = {
   children: React.ReactNode
   /** Show the region's deadline strip under the header. */
   deadline?: boolean
+  /** The page ends in a full-width band: no gap above the footer. */
+  flushFooter?: boolean
 }
 
-export function MarketingLayout({ lang, children, deadline = false }: MarketingLayoutProps) {
+export function MarketingLayout({ lang, children, deadline = false, flushFooter = false }: MarketingLayoutProps) {
   const dir = langDir(lang)
   const copy = t(lang)
   const signedIn = useSignedIn()
@@ -61,28 +65,10 @@ export function MarketingLayout({ lang, children, deadline = false }: MarketingL
       lang={lang}
       className="qaftr-marketing min-h-screen bg-background font-[family-name:var(--font-qaftr-body)] text-foreground"
     >
-      <div
-        className="pointer-events-none fixed inset-0 z-0 opacity-[0.35]"
-        aria-hidden
-        style={{
-          backgroundImage: `
-            radial-gradient(circle at 20% 10%, rgba(200, 151, 58, 0.08), transparent 40%),
-            radial-gradient(circle at 85% 20%, rgba(10, 61, 46, 0.06), transparent 45%),
-            repeating-linear-gradient(
-              -12deg,
-              transparent,
-              transparent 48px,
-              rgba(10, 61, 46, 0.018) 48px,
-              rgba(10, 61, 46, 0.018) 49px
-            )
-          `,
-        }}
-      />
-
       <RegionSuggestionBanner lang={lang} />
 
-      <header className="relative z-10 border-b border-border/80 bg-background/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4 md:px-8">
+      <header className="sticky top-0 z-30 border-b border-border bg-card">
+        <div className="qaftr-wrap flex h-14 items-center justify-between gap-4">
           <Link
             to="/"
             search={lang === 'en' ? { lang: 'en' } : {}}
@@ -92,12 +78,12 @@ export function MarketingLayout({ lang, children, deadline = false }: MarketingL
             <img
               src="/logo192.png"
               alt=""
-              width={36}
-              height={36}
-              className="size-9 rounded-xl shadow-sm"
+              width={32}
+              height={32}
+              className="size-8 rounded-md"
               aria-hidden
             />
-            <span className="text-xl font-bold tracking-tight text-primary">
+            <span className="text-lg font-bold text-primary">
               {lang === 'ar' ? 'قافتر' : 'Qaftr'}
             </span>
           </Link>
@@ -112,7 +98,7 @@ export function MarketingLayout({ lang, children, deadline = false }: MarketingL
                 to={item.to}
                 search={homeSearch}
                 hash={item.hash}
-                className="qaftr-nav-link whitespace-nowrap no-underline hover:text-primary"
+                className="qaftr-nav-link whitespace-nowrap no-underline hover:!text-primary"
               >
                 {item.label}
               </Link>
@@ -182,7 +168,7 @@ export function MarketingLayout({ lang, children, deadline = false }: MarketingL
 
       {deadline ? <DeadlineStrip lang={lang} region={region} /> : null}
 
-      <main className="relative z-10">{children}</main>
+      <main className="relative">{children}</main>
 
       {!signedIn ? (
         <AuthGateDialog
@@ -195,87 +181,70 @@ export function MarketingLayout({ lang, children, deadline = false }: MarketingL
         />
       ) : null}
 
-      <footer className="relative z-10 mt-20 border-t border-border bg-card/50">
-        {region === 'sa' ? (
-          <nav
-            aria-label={lang === 'ar' ? 'روابط الموقع' : 'Site links'}
-            className="mx-auto grid max-w-6xl gap-8 border-b border-border px-5 py-10 sm:grid-cols-3 md:px-8"
-          >
-            {getFooterColumns(lang).map((col) => (
-              <div key={col.title}>
-                <p className="mb-3 text-sm font-semibold text-foreground">{col.title}</p>
-                <ul className="flex flex-col gap-2 text-sm">
-                  {col.links.map((link) => (
-                    <li key={link.href}>
-                      <Link
-                        to={link.href as '/tools'}
-                        search={homeSearch}
-                        className="text-muted-foreground no-underline hover:text-primary"
-                      >
-                        {link.label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </nav>
-        ) : null}
-        <div className="mx-auto flex max-w-6xl flex-col items-center gap-4 px-5 py-10 text-center md:flex-row md:justify-between md:text-start">
+      <footer className={cn('border-t border-border bg-card', flushFooter ? null : 'mt-16')}>
+        <div className="qaftr-wrap grid gap-x-10 gap-y-9 py-10 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,3fr)]">
           <div>
-            <p className="text-lg font-bold text-primary">
-              {lang === 'ar' ? 'قافتر' : 'Qaftr'}
-            </p>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className="text-lg font-bold text-primary">{lang === 'ar' ? 'قافتر' : 'Qaftr'}</p>
+            <p className="mt-1 max-w-72 text-sm text-muted-foreground">
               {region === 'ae' ? copy.footer.taglineAe : copy.footer.tagline}
             </p>
-            <RegionLinks
-              lang={lang}
-              className="mt-3 flex justify-center md:justify-start"
-              linkClassName="text-muted-foreground"
-            />
+            <a
+              href={`mailto:${SUPPORT_EMAIL}`}
+              className="mt-3 inline-block text-sm font-medium !text-primary hover:!underline"
+              dir="ltr"
+            >
+              {SUPPORT_EMAIL}
+            </a>
+            <RegionLinks lang={lang} className="mt-4 flex" linkClassName="text-muted-foreground" />
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-6 text-sm text-muted-foreground">
-            <Link
-              to="/ae"
-              search={homeSearch}
-              className="no-underline hover:text-primary"
+          {region === 'sa' ? (
+            <nav
+              aria-label={lang === 'ar' ? 'روابط الموقع' : 'Site links'}
+              className="grid gap-8 sm:grid-cols-3"
             >
-              {lang === 'ar' ? 'الإمارات' : 'UAE'}
-            </Link>
-            <Link
-              to="/privacy"
-              search={lang === 'en' ? { lang: 'en' } : {}}
-              className="no-underline hover:text-primary"
-            >
-              {copy.footer.privacy}
-            </Link>
-            <Link
-              to="/terms"
-              search={lang === 'en' ? { lang: 'en' } : {}}
-              className="no-underline hover:text-primary"
-            >
-              {copy.footer.terms}
-            </Link>
-            <Link
-              to="/refund"
-              search={lang === 'en' ? { lang: 'en' } : {}}
-              className="no-underline hover:text-primary"
-            >
-              {copy.footer.refund}
-            </Link>
-            <Link
-              to="/support"
-              search={lang === 'en' ? { lang: 'en' } : {}}
-              className="no-underline hover:text-primary"
-            >
-              {copy.footer.support}
-            </Link>
-            <CookieSettingsLink lang={lang} />
-            <span className="text-muted-foreground">
-              © {region === 'sa' && lang === 'ar' ? toArabicIndic(String(new Date().getFullYear())) : new Date().getFullYear()} {lang === 'ar' ? 'قافتر' : 'Qaftr'} ·{' '}
-              {copy.footer.rights}
+              {getFooterColumns(lang).map((col) => (
+                <div key={col.title}>
+                  <p className="mb-3 text-sm font-semibold text-foreground">{col.title}</p>
+                  <ul className="flex flex-col gap-2 text-sm">
+                    {col.links.map((link) => (
+                      <li key={link.href}>
+                        <Link
+                          to={link.href as '/tools'}
+                          search={homeSearch}
+                          className="text-muted-foreground hover:!text-primary"
+                        >
+                          {link.label}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </nav>
+          ) : null}
+        </div>
+        <div className="border-t border-border">
+          <div className="qaftr-wrap flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-4 text-sm text-muted-foreground">
+            <span>
+              © {region === 'sa' && lang === 'ar' ? toArabicIndic(String(new Date().getFullYear())) : new Date().getFullYear()}{' '}
+              {lang === 'ar' ? 'قافتر' : 'Qaftr'}. {copy.footer.rights}
             </span>
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+              {(
+                [
+                  ['/ae', lang === 'ar' ? 'الإمارات' : 'UAE'],
+                  ['/privacy', copy.footer.privacy],
+                  ['/terms', copy.footer.terms],
+                  ['/refund', copy.footer.refund],
+                  ['/support', copy.footer.support],
+                ] as const
+              ).map(([to, label]) => (
+                <Link key={to} to={to} search={homeSearch} className="hover:!text-primary">
+                  {label}
+                </Link>
+              ))}
+              <CookieSettingsLink lang={lang} />
+            </div>
           </div>
         </div>
       </footer>
