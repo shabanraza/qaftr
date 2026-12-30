@@ -3,18 +3,63 @@ import {
   SAUDI_INVOICE_TYPE_STORAGE_KEY,
   createEmptyDraft,
   isSaudiInvoiceType,
-  resolveSaudiInvoiceType,
   type InstantInvoiceDraft,
   type SaudiInvoiceType,
 } from "@zatca/shared";
 
+/** What a first visit starts with: the full tax invoice. */
+export const FIRST_INVOICE_TYPE: SaudiInvoiceType = "standard";
+
 /** Last invoice type the visitor chose (per browser; a convenience only). */
 export function loadInvoiceTypePreference(): SaudiInvoiceType {
-  if (typeof window === "undefined") return resolveSaudiInvoiceType(null);
+  if (typeof window === "undefined") return FIRST_INVOICE_TYPE;
   try {
-    return resolveSaudiInvoiceType(localStorage.getItem(SAUDI_INVOICE_TYPE_STORAGE_KEY));
+    const stored = localStorage.getItem(SAUDI_INVOICE_TYPE_STORAGE_KEY);
+    return isSaudiInvoiceType(stored) ? stored : FIRST_INVOICE_TYPE;
   } catch {
-    return resolveSaudiInvoiceType(null);
+    return FIRST_INVOICE_TYPE;
+  }
+}
+
+const BUSINESS_KEY = "qaftr:my-business";
+
+/** The visitor's own business, kept in this browser after a download. */
+export type RememberedBusiness = Pick<InstantInvoiceDraft, "sellerName" | "sellerVat" | "sellerAddress"> & {
+  /** Number of the last invoice they downloaded or shared. */
+  lastNumber: number;
+};
+
+export function loadBusiness(): RememberedBusiness | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const b = JSON.parse(localStorage.getItem(BUSINESS_KEY) ?? "null") as Partial<RememberedBusiness> | null;
+    if (!b || typeof b !== "object") return null;
+    const text = (v: unknown) => (typeof v === "string" ? v : "");
+    return {
+      sellerName: text(b.sellerName),
+      sellerVat: text(b.sellerVat),
+      sellerAddress: text(b.sellerAddress),
+      lastNumber: Number.isInteger(b.lastNumber) && b.lastNumber! > 0 ? b.lastNumber! : 0,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function rememberBusiness(business: RememberedBusiness): boolean {
+  try {
+    localStorage.setItem(BUSINESS_KEY, JSON.stringify(business));
+    return true;
+  } catch {
+    return false; // storage blocked: the details simply are not remembered
+  }
+}
+
+export function forgetBusiness(): void {
+  try {
+    localStorage.removeItem(BUSINESS_KEY);
+  } catch {
+    // storage blocked: nothing was kept
   }
 }
 
@@ -49,7 +94,7 @@ export function loadDraft(): InstantInvoiceDraft {
  * The draft to show after hydration, given the one rendered on the server.
  *
  * With nothing stored it keeps `current` (same line ids) and only applies the
- * remembered invoice type. Line edits find their row by id, and React can
+ * remembered invoice type and business. Line edits find their row by id, and React can
  * replay edits typed before the restore commits on top of its result; a fresh
  * `createEmptyDraft()` id there would silently drop them.
  */
@@ -63,6 +108,11 @@ export function restoreDraft(current: InstantInvoiceDraft): InstantInvoiceDraft 
   }
   if (raw) return loadDraft();
   const preferred = loadInvoiceTypePreference();
+  const business = loadBusiness();
+  if (business) {
+    const { sellerName, sellerVat, sellerAddress } = business;
+    return { ...current, invoiceType: preferred, sellerName, sellerVat, sellerAddress };
+  }
   return current.invoiceType === preferred ? current : { ...current, invoiceType: preferred };
 }
 
@@ -81,7 +131,6 @@ export function clearDraft(): void {
 }
 
 export const PENDING_SAVE_KEY = "qaftr:pending-invoice-save";
-const EXPORT_SEQ_KEY = "qaftr:instant-invoice-export-seq";
 
 export function markPendingSave(): void {
   if (typeof window === "undefined") return;
@@ -99,18 +148,4 @@ export function consumePendingSave(): boolean {
   if (!pending) return false;
   sessionStorage.removeItem(PENDING_SAVE_KEY);
   return true;
-}
-
-export function peekExportSeqNumber(): number {
-  if (typeof window === "undefined") return 1;
-  const current = parseInt(sessionStorage.getItem(EXPORT_SEQ_KEY) ?? "0", 10);
-  return Number.isNaN(current) ? 1 : current + 1;
-}
-
-export function getNextExportSeqNumber(): number {
-  const next = peekExportSeqNumber();
-  if (typeof window !== "undefined") {
-    sessionStorage.setItem(EXPORT_SEQ_KEY, String(next));
-  }
-  return next;
 }

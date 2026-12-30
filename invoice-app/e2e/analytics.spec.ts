@@ -221,10 +221,12 @@ test.describe('events', () => {
     )
 
     const tool = page.locator('#invoice-tool')
-    await expect(tool.locator('iframe')).toBeVisible({ timeout: 15_000 })
+    await expect(tool.locator('time')).toBeVisible({ timeout: 15_000 })
+    await tool.getByText('Consumer', { exact: true }).click()
     await tool.getByLabel('Trade name', { exact: true }).fill('Qaftr Design')
     await tool.getByLabel('VAT number', { exact: true }).fill('300000000000003')
     await tool.getByLabel('Address', { exact: true }).fill('Riyadh')
+    await tool.getByRole('button', { name: 'Add buyer name' }).click()
     await tool.getByLabel('Buyer name (optional)', { exact: true }).fill('Acme Trading')
     await tool.getByLabel('Item 1: Description').fill('Logo design')
     await tool.getByLabel('Item 1: Qty').fill('2')

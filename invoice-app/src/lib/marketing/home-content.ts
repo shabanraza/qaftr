@@ -60,20 +60,6 @@ function resources(lang: MarketingLang): ResourceItem[] {
 }
 
 const en = {
-  demo: {
-    title: 'Make an invoice now',
-    hint: 'Nothing is saved until you create an account.',
-    secondaryCta: 'Create a free account',
-    signedInHint: 'Download the PDF or save it to your invoices.',
-  },
-  sample: {
-    label: 'Sample invoice made with Qaftr',
-    typeLabel: 'Who is the invoice for?',
-    types: { standard: 'A company', simplified: 'A consumer' },
-    seller: { name: 'Example Cooling Est.', address: 'Al Olaya, Riyadh' },
-    buyer: { name: 'Example Contracting Co.', address: 'Al Malaz, Riyadh' },
-    items: { standard: ['Split AC installation', 'Yearly maintenance contract'], simplified: ['Split AC cleaning', 'Gas refill'] },
-  },
   phases: {
     title: 'Phase 1 works today. Phase 2 is in private beta.',
     subtitle: 'E-invoicing in Saudi Arabia has two phases. Check which one your business is in before you choose software.',
@@ -133,7 +119,7 @@ const en = {
     },
     {
       question: 'Can I issue both standard (B2B) and simplified (B2C) tax invoices?',
-      answer: 'Yes. Choose the invoice type at the top of the form. A standard tax invoice asks for the buyer’s name and VAT number; a simplified tax invoice carries the QR code.',
+      answer: 'Yes. Choose Company or Consumer above the invoice. A standard tax invoice asks for the buyer’s name and VAT number; a simplified tax invoice carries the QR code.',
     },
     {
       question: 'Is Qaftr accounting software?',
@@ -147,20 +133,6 @@ const en = {
 }
 
 const ar: typeof en = {
-  demo: {
-    title: 'أصدر فاتورة الآن',
-    hint: 'لا يُحفظ شيء حتى تُنشئ حساباً.',
-    secondaryCta: 'أنشئ حساباً مجانياً',
-    signedInHint: 'نزّل ملف PDF أو احفظه في فواتيرك.',
-  },
-  sample: {
-    label: 'نموذج فاتورة صادرة من قافتر',
-    typeLabel: 'لمن الفاتورة؟',
-    types: { standard: 'لشركة', simplified: 'لفرد' },
-    seller: { name: 'مؤسسة مثال للتبريد', address: 'العليا، الرياض' },
-    buyer: { name: 'شركة مثال للمقاولات', address: 'الملز، الرياض' },
-    items: { standard: ['تركيب مكيف سبليت', 'عقد صيانة سنوي'], simplified: ['تنظيف مكيف سبليت', 'تعبئة غاز'] },
-  },
   phases: {
     title: 'المرحلة الأولى متاحة، والثانية تجريبية خاصة',
     subtitle: 'للفوترة الإلكترونية في السعودية مرحلتان. اعرف مرحلة منشأتك قبل اختيار البرنامج.',
@@ -220,7 +192,7 @@ const ar: typeof en = {
     },
     {
       question: 'هل يمكن إصدار الفاتورة الضريبية (للشركات) والمبسطة (للأفراد)؟',
-      answer: 'نعم. اختر نوع الفاتورة أعلى النموذج؛ تطلب الفاتورة الضريبية اسم المشتري ورقمه الضريبي، وتحمل الفاتورة المبسطة رمز QR.',
+      answer: 'نعم. اختر «شركة» أو «فرد» أعلى الفاتورة؛ تطلب الفاتورة الضريبية اسم المشتري ورقمه الضريبي، وتحمل الفاتورة المبسطة رمز QR.',
     },
     {
       question: 'هل قافتر برنامج محاسبة؟',

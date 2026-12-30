@@ -32,6 +32,10 @@ export interface InstantInvoiceDraft {
   clientAddress?: string;
   /** Supply date (تاريخ التوريد), YYYY-MM-DD; optional. Client-side only. */
   supplyDate?: string;
+  /** Payment due date, YYYY-MM-DD; optional. */
+  dueDate?: string;
+  /** The number after "INV-" as typed. Missing: the next free number. */
+  invoiceNumber?: string;
 }
 
 export type InstantInvoiceFieldErrors = Partial<

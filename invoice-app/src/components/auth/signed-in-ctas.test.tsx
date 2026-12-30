@@ -51,7 +51,7 @@ beforeEach(() => {
   session.current = null
 })
 
-describe('AccountCta (home hero and Pro pricing card)', () => {
+describe('AccountCta (Pro pricing card)', () => {
   it('asks a signed-out visitor to create an account', async () => {
     const onSignUp = vi.fn()
     renderWithRouter(<AccountCta lang="en" label="Create a free account" onSignUp={onSignUp} />)
@@ -81,6 +81,7 @@ describe('invoice tool "Invoice downloaded" card', () => {
   it('offers to save the invoice, not to sign up, when signed in', async () => {
     session.current = SIGNED_IN
     renderWithRouter(<InstantInvoiceTool lang="en" />)
+    fireEvent.click(await screen.findByRole('radio', { name: 'Consumer' }))
     fireEvent.change(await screen.findByLabelText('Trade name'), { target: { value: 'Qaftr Trading' } })
     fireEvent.change(screen.getByLabelText('VAT number'), { target: { value: '300000000000003' } })
     fireEvent.change(screen.getByLabelText('Address'), { target: { value: 'Riyadh, Olaya' } })
@@ -127,15 +128,5 @@ describe('document tools save box', () => {
     await screen.findAllByRole('button', { name: /Download PDF/ })
     await waitFor(() => expect(screen.queryByTestId('doc-save')).toBeNull())
     expect(screen.queryByText(SIGNUP)).toBeNull()
-  })
-})
-
-describe('home live-demo copy', () => {
-  it('has a signed-in hint that does not pitch an account', async () => {
-    const { getHomeContent } = await import('#/lib/marketing/home-content')
-    for (const lang of ['ar', 'en'] as const) {
-      const d = getHomeContent(lang).demo
-      expect(d.signedInHint).not.toMatch(/account|sign-up|حساب|تسجيل/i)
-    }
   })
 })

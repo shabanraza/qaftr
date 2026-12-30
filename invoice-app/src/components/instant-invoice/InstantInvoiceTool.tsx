@@ -1,28 +1,34 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
-import { CircleCheck, Download, Lightbulb, Plus, Trash2, X } from "lucide-react";
+import { CircleCheck, Download, MessageCircle, X } from "lucide-react";
 import {
   computeDraftTotals,
   createEmptyDraft,
   draftInvoiceType,
+  getInstantInvoiceChecklist,
   normalizeSaudiVatNumber,
-  shouldSuggestStandardInvoice,
-  supplyDateHint,
   validateInstantInvoiceDraft,
-  type InstantInvoiceDraft,
-  type SaudiInvoiceType,
+} from "@zatca/shared";
+import type {
+  InstantInvoiceCheckKey,
+  InstantInvoiceDraft,
+  InstantLineItem,
+  SaudiInvoiceType,
 } from "@zatca/shared";
 import { authClient } from "#/lib/auth-client";
 import { useTRPC } from "#/integrations/trpc/react";
 import {
+  FIRST_INVOICE_TYPE,
   clearDraft,
   clearPendingSave,
   consumePendingSave,
-  getNextExportSeqNumber,
-  restoreDraft,
+  forgetBusiness,
+  loadBusiness,
   markPendingSave,
-  peekExportSeqNumber,
+  rememberBusiness,
+  restoreDraft,
   saveDraft,
   saveInvoiceTypePreference,
 } from "#/lib/instant-invoice/draft-storage";
@@ -32,80 +38,76 @@ import {
   openWhatsAppShare,
 } from "#/lib/instant-invoice/invoice-pdf";
 import { formatMoney, getInstantInvoiceCopy } from "#/lib/instant-invoice/copy";
+import { padInvoiceNumber, parseInvoiceNumber } from "#/lib/instant-invoice/invoice-number";
 import {
+  fieldAnchor,
+  focusField,
   isDraftReady,
   mapValidationErrors,
+  pricedDraft,
+  printedDraft,
   scrollToFirstValidationError,
 } from "#/lib/instant-invoice/validation";
 import type { MarketingLang } from "#/lib/marketing/lang";
 import { langDir } from "#/lib/marketing/lang";
 import { Alert, AlertDescription } from "#/components/ui/alert";
 import { cn } from "#/lib/utils";
-import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "#/components/ui/card";
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from "#/components/ui/field";
-import { Input } from "#/components/ui/input";
 import { Spinner } from "#/components/ui/spinner";
-import { Textarea } from "#/components/ui/textarea";
 import { AuthGateDialog } from "./AuthGateDialog";
 import { track } from "#/lib/analytics/track";
 import type { InvoiceToolName } from "#/lib/analytics/track";
-import { ExportValidationChecklist } from "./ExportValidationChecklist";
-import { InvoiceHtmlPreview } from "./InvoiceHtmlPreview";
-import { InvoiceTypePicker } from "./InvoiceTypePicker";
+import { InvoiceSheet } from "./InvoiceSheet";
 import { MobileInvoiceActionBar } from "./MobileInvoiceActionBar";
 
-function newLineId() {
-  return crypto.randomUUID();
-}
+/** Missing fields are listed in the order they appear on the sheet. */
+const SHEET_ORDER: InstantInvoiceCheckKey[] = [
+  "sellerName",
+  "sellerVat",
+  "sellerAddress",
+  "clientName",
+  "clientVat",
+  "clientAddress",
+  "lineItems",
+];
 
 type InstantInvoiceToolProps = {
   lang?: MarketingLang;
-  variant?: "marketing" | "workspace";
-  /** Section heading + notes. Tool pages that already have an H1 hide it. */
-  showIntro?: boolean;
+  /** On the dark green home page band. */
+  onBand?: boolean;
+  className?: string;
 };
 
-export function InstantInvoiceTool({
-  lang = "ar",
-  variant = "marketing",
-  showIntro = true,
-}: InstantInvoiceToolProps) {
+/** A Saudi tax invoice the visitor fills in directly, with no account. */
+export function InstantInvoiceTool({ lang = "ar", onBand = false, className }: InstantInvoiceToolProps) {
   const copy = getInstantInvoiceCopy(lang);
-  const dir = langDir(lang);
   const navigate = useNavigate();
   const trpc = useTRPC();
   const { data: session } = authClient.useSession();
 
-  const [draft, setDraft] = useState<InstantInvoiceDraft>(() => createEmptyDraft());
+  const [draft, setDraft] = useState<InstantInvoiceDraft>(() => createEmptyDraft(FIRST_INVOICE_TYPE));
   const [hasHydrated, setHasHydrated] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [showExportChecks, setShowExportChecks] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
-  const [issueDate, setIssueDate] = useState(() => new Date());
-  const [previewSeq, setPreviewSeq] = useState(1);
-  const [downloaded, setDownloaded] = useState(false);
+  const [issueDate, setIssueDate] = useState<Date | null>(null);
+  const [nextNumber, setNextNumber] = useState(1);
+  const [remembered, setRemembered] = useState(false);
+  const [result, setResult] = useState<"downloaded" | "shared" | null>(null);
   const sectionRef = useRef<HTMLElement>(null);
   const actionsRef = useRef<HTMLDivElement>(null);
+  const resultRef = useRef<HTMLElement>(null);
 
-  const totals = useMemo(() => computeDraftTotals(draft), [draft]);
-  const draftReady = useMemo(() => isDraftReady(draft), [draft]);
   const invoiceType = draftInvoiceType(draft);
   const isStandard = invoiceType === "standard";
-  const suggestStandard = shouldSuggestStandardInvoice(draft);
+  const printed = useMemo(() => printedDraft(draft), [draft]);
+  const totals = useMemo(() => computeDraftTotals(printed), [printed]);
+  const missing = useMemo(() => {
+    const open = new Set(getInstantInvoiceChecklist(printed).filter((c) => !c.ok).map((c) => c.key));
+    return SHEET_ORDER.filter((key) => open.has(key));
+  }, [printed]);
+  const number = draft.invoiceNumber ?? padInvoiceNumber(nextNumber);
+  const seqNumber = parseInvoiceNumber(number) ?? nextNumber;
 
   // Restore in a layout effect: its update commits synchronously, before the
   // browser can deliver input. From a passive effect after hydration the
@@ -114,8 +116,11 @@ export function InstantInvoiceTool({
   // restoreDraft keeps the line ids when nothing is stored so those edits
   // still find their row.
   useLayoutEffect(() => {
+    const business = loadBusiness();
     setDraft(restoreDraft);
-    setPreviewSeq(peekExportSeqNumber());
+    setRemembered(!!business);
+    setNextNumber((business?.lastNumber ?? 0) + 1);
+    setIssueDate(new Date());
     setHasHydrated(true);
   }, []);
 
@@ -125,43 +130,38 @@ export function InstantInvoiceTool({
   }, [draft, hasHydrated]);
 
   useEffect(() => {
-    if (!hasHydrated) return;
-    setPreviewSeq(peekExportSeqNumber());
-  }, [draft, hasHydrated]);
+    if (result) resultRef.current?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
+  }, [result]);
 
   const saveMutation = useMutation(trpc.instantInvoice.save.mutationOptions());
 
   const applyValidation = useCallback(() => {
-    const validation = validateInstantInvoiceDraft(draft);
+    const validation = validateInstantInvoiceDraft(printed);
     if (validation.ok) {
       setFieldErrors({});
-      setShowExportChecks(false);
       return true;
     }
-    setFieldErrors(mapValidationErrors(lang, validation.errors));
-    setShowExportChecks(true);
+    // Committed first, so the focused field is announced with its error.
+    flushSync(() => setFieldErrors(mapValidationErrors(lang, validation.errors)));
     scrollToFirstValidationError(validation.errors);
     return false;
-  }, [draft, lang]);
+  }, [printed, lang]);
 
   const persistInvoice = useCallback(async () => {
     if (!applyValidation()) return false;
     setBusy(copy.auth.saving);
 
     try {
-      const exportDate = new Date();
-      setIssueDate(exportDate);
-
-      const result = await saveMutation.mutateAsync({
-        sellerName: draft.sellerName.trim(),
-        sellerVat: normalizeSaudiVatNumber(draft.sellerVat),
-        sellerAddress: draft.sellerAddress.trim() || undefined,
-        // The save contract needs a buyer name; a simplified (B2C) invoice
-        // without one is saved as a cash sale. Type and buyer address are not
-        // stored (no DB columns): they live in the browser draft only.
-        clientName: draft.clientName.trim() || copy.cashCustomer,
-        clientVat: normalizeSaudiVatNumber(draft.clientVat) || undefined,
-        notes: draft.notes.trim() || undefined,
+      const saved = await saveMutation.mutateAsync({
+        sellerName: printed.sellerName.trim(),
+        sellerVat: normalizeSaudiVatNumber(printed.sellerVat),
+        sellerAddress: printed.sellerAddress.trim() || undefined,
+        // The save contract needs a buyer name; a consumer invoice without one
+        // is saved as a cash sale.
+        clientName: printed.clientName.trim() || copy.cashCustomer,
+        clientVat: normalizeSaudiVatNumber(printed.clientVat) || undefined,
+        clientAddress: printed.clientAddress?.trim() || undefined,
+        notes: printed.notes.trim() || undefined,
         lineItems: totals.lineItems.map((item, index) => ({
           description: item.description,
           qty: item.qty,
@@ -172,20 +172,17 @@ export function InstantInvoiceTool({
         subtotal: totals.subtotal,
         vatAmount: totals.vatAmount,
         total: totals.total,
-        issueDate: exportDate.toISOString(),
-        supplyDate: draft.supplyDate || undefined,
+        issueDate: new Date().toISOString(),
+        supplyDate: printed.supplyDate || undefined,
+        dueDate: printed.dueDate || undefined,
+        seqNumber,
       });
 
       clearDraft();
       void navigate({
-        to: variant === "workspace" ? "/workspace/invoices/$id" : "/invoices/$id",
-        params: { id: result.id },
-        search:
-          variant === "workspace"
-            ? lang === "en"
-              ? { lang: "en" }
-              : {}
-            : { ...(lang === "en" ? { lang: "en" as const } : {}), saved: 1 },
+        to: "/invoices/$id",
+        params: { id: saved.id },
+        search: { ...(lang === "en" ? { lang: "en" as const } : {}), saved: 1 },
       });
       return true;
     } catch (err) {
@@ -198,7 +195,7 @@ export function InstantInvoiceTool({
     } finally {
       setBusy(null);
     }
-  }, [applyValidation, copy.auth.saving, copy.cashCustomer, copy.errors, draft, lang, navigate, saveMutation, totals, variant]);
+  }, [applyValidation, copy.auth.saving, copy.cashCustomer, copy.errors, printed, lang, navigate, saveMutation, seqNumber, totals]);
 
   useEffect(() => {
     if (!session?.user) return;
@@ -206,89 +203,76 @@ export function InstantInvoiceTool({
     void persistInvoice();
   }, [session?.user, persistInvoice]);
 
-  function clearFieldError(key: string) {
+  function clearErrors(match: (key: string) => boolean) {
     setFieldErrors((prev) => {
-      if (!prev[key]) return prev;
-      const next = { ...prev };
-      delete next[key];
-      return next;
+      const kept = Object.entries(prev).filter(([key]) => !match(key));
+      return kept.length === Object.keys(prev).length ? prev : Object.fromEntries(kept);
     });
   }
 
   function updateDraft(patch: Partial<InstantInvoiceDraft>) {
     setDraft((prev) => ({ ...prev, ...patch }));
-    setDownloaded(false);
-    for (const key of [
-      "sellerName",
-      "sellerVat",
-      "sellerAddress",
-      "clientName",
-      "clientAddress",
-      "clientVat",
-      "supplyDate",
-    ] as const) {
-      if (key in patch) clearFieldError(key);
-    }
+    setResult(null);
+    clearErrors((key) => key in patch);
   }
-
-  // After «التحويل إلى فاتورة ضريبية» the button unmounts; keep keyboard focus
-  // in the form on the first required buyer field still empty.
-  const focusBuyerAfterSwitch = useRef(false);
-  useEffect(() => {
-    if (!focusBuyerAfterSwitch.current || invoiceType !== "standard") return;
-    focusBuyerAfterSwitch.current = false;
-    const fields = ["client-name", "client-address", "client-vat"]
-      .map((id) => document.getElementById(id))
-      .filter((el): el is HTMLInputElement => el instanceof HTMLInputElement);
-    const target =
-      fields.find((el) => !el.value.trim()) ??
-      document.querySelector<HTMLElement>('[role="radio"][data-invoice-type="standard"]');
-    target?.focus();
-  }, [invoiceType]);
 
   function changeInvoiceType(next: SaudiInvoiceType) {
     if (next === invoiceType) return;
     updateDraft({ invoiceType: next });
     saveInvoiceTypePreference(next);
     // Requirements changed: drop errors raised under the other type's rules.
-    setFieldErrors((prev): Record<string, string> => (prev.form ? { form: prev.form } : {}));
-    setShowExportChecks(false);
+    clearErrors((key) => key !== "form");
   }
 
-  function updateLineItem(id: string, patch: Partial<InstantInvoiceDraft["lineItems"][0]>) {
-    setDraft((prev) => {
-      const index = prev.lineItems.findIndex((item) => item.id === id);
-      if (index >= 0) {
-        clearFieldError(`lineItems.${index}.description`);
-        clearFieldError(`lineItems.${index}.unitPrice`);
-        clearFieldError(`lineItems.${index}.qty`);
-        clearFieldError("lineItems");
-      }
-      return {
-        ...prev,
-        lineItems: prev.lineItems.map((item) => (item.id === id ? { ...item, ...patch } : item)),
-      };
-    });
+  function checkVat(key: "sellerVat" | "clientVat") {
+    const validation = validateInstantInvoiceDraft(printed);
+    const code = validation.ok ? undefined : validation.errors[key];
+    // An empty field is not wrong yet; Download asks for it.
+    if (!code || !draft[key].trim()) return;
+    setFieldErrors((prev) => ({ ...prev, ...mapValidationErrors(lang, { [key]: code }) }));
+  }
+
+  function updateLineItem(id: string, patch: Partial<InstantLineItem>) {
+    const index = draft.lineItems.findIndex((item) => item.id === id);
+    setDraft((prev) => ({
+      ...prev,
+      lineItems: prev.lineItems.map((item) => (item.id === id ? { ...item, ...patch } : item)),
+    }));
+    setResult(null);
+    clearErrors((key) => key === "lineItems" || Object.keys(patch).some((k) => key === `lineItems.${index}.${k}`));
   }
 
   function addLineItem() {
     setDraft((prev) => ({
       ...prev,
-      lineItems: [...prev.lineItems, { id: newLineId(), description: "", qty: "1", unitPrice: "" }],
+      lineItems: [...prev.lineItems, { id: crypto.randomUUID(), description: "", qty: "1", unitPrice: "" }],
     }));
   }
 
   function removeLineItem(id: string) {
-    setDraft((prev) => ({
-      ...prev,
-      lineItems:
-        prev.lineItems.length > 1 ? prev.lineItems.filter((item) => item.id !== id) : prev.lineItems,
-    }));
+    setDraft((prev) => ({ ...prev, lineItems: prev.lineItems.filter((item) => item.id !== id) }));
+    setResult(null);
+    // Later lines move up, so their errors would point at the wrong row.
+    clearErrors((key) => key.startsWith("lineItems"));
   }
 
   function analyticsTool(): InvoiceToolName {
-    if (variant === "workspace") return "workspace";
-    return typeof window !== "undefined" && window.location.pathname === "/" ? "home_instant" : "fatora";
+    return window.location.pathname === "/" ? "home_instant" : "fatora";
+  }
+
+  /** The invoice has left the page: keep its number and the business for next time. */
+  function finish(kind: "downloaded" | "shared") {
+    setResult(kind);
+    setDraft((prev) => ({ ...prev, invoiceNumber: padInvoiceNumber(seqNumber) }));
+    const { sellerName, sellerVat, sellerAddress } = printed;
+    setRemembered(
+      rememberBusiness({
+        sellerName: sellerName.trim(),
+        sellerVat: normalizeSaudiVatNumber(sellerVat),
+        sellerAddress: sellerAddress.trim(),
+        lastNumber: seqNumber,
+      }),
+    );
   }
 
   async function handleDownloadPdf() {
@@ -296,12 +280,9 @@ export function InstantInvoiceTool({
     setBusy(copy.downloadPdf);
     try {
       const exportDate = new Date();
-      const seqNumber = getNextExportSeqNumber();
       setIssueDate(exportDate);
-      setPreviewSeq(seqNumber);
-      const invoice = draftToPdfInvoice(draft, totals, seqNumber, exportDate);
-      await downloadInvoicePdf(invoice, lang);
-      setDownloaded(true);
+      await downloadInvoicePdf(draftToPdfInvoice(printed, totals, seqNumber, exportDate), lang);
+      finish("downloaded");
       track("invoice_pdf_download", {
         tool: analyticsTool(),
         invoice_type: isStandard ? "full" : "simplified",
@@ -321,8 +302,8 @@ export function InstantInvoiceTool({
     if (!applyValidation()) return;
     const exportDate = new Date();
     setIssueDate(exportDate);
-    const invoice = draftToPdfInvoice(draft, totals, previewSeq, exportDate);
-    openWhatsAppShare(invoice, lang);
+    openWhatsAppShare(draftToPdfInvoice(printed, totals, seqNumber, exportDate), lang);
+    finish("shared");
     track("whatsapp_share", { tool: analyticsTool() });
   }
 
@@ -341,485 +322,227 @@ export function InstantInvoiceTool({
 
   function handleResultCta() {
     track("cta_click", {
-      cta: session?.user ? "save_after_download" : "sign_up_after_download",
+      cta: `${session?.user ? "save" : "sign_up"}_after_${result === "shared" ? "share" : "download"}`,
       cta_location: "invoice_result",
     });
     void handleSave();
   }
 
+  function startNextInvoice() {
+    const { sellerName, sellerVat, sellerAddress } = draft;
+    setNextNumber(seqNumber + 1);
+    setDraft({ ...createEmptyDraft(invoiceType), sellerName, sellerVat, sellerAddress });
+    setIssueDate(new Date());
+    setFieldErrors({});
+    setResult(null);
+  }
+
+  function clearBusiness() {
+    forgetBusiness();
+    setRemembered(false);
+    setNextNumber(1);
+    updateDraft({ sellerName: "", sellerVat: "", sellerAddress: "", invoiceNumber: undefined });
+  }
+
+  function goToMissing(key: InstantInvoiceCheckKey) {
+    const validation = validateInstantInvoiceDraft(printed);
+    // For the items, the exact cell: a described line may only lack its price.
+    const line = validation.ok ? undefined : Object.keys(validation.errors).find((k) => k.startsWith("lineItems."));
+    const anchor = fieldAnchor((key === "lineItems" && line) || key);
+    if (anchor) focusField(anchor);
+  }
+
   const isDownloading = busy === copy.downloadPdf;
   const isSaving = busy === copy.auth.saving;
+  const quietText = onBand ? "text-white/85" : "text-muted-foreground";
+  const quietLink = cn(
+    "rounded-sm font-semibold underline underline-offset-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+    onBand ? "text-white" : "text-primary",
+  );
 
-  const cardClass = "gap-3 bg-card py-4 shadow-none";
-  const cardTitleClass =
-    "font-[family-name:var(--font-qaftr-display)] text-base font-semibold text-foreground";
-  const exportBlocked = showExportChecks && !draftReady;
+  const actions = (
+    <>
+      {session?.user ? (
+        <Button type="button" variant="outline" disabled={!!busy} onClick={() => void handleSave()}>
+          {isSaving ? <Spinner data-icon="inline-start" /> : null}
+          {isSaving ? copy.auth.saving : copy.save}
+        </Button>
+      ) : null}
+      <Button type="button" variant="outline" disabled={!!busy} onClick={handleWhatsApp}>
+        <MessageCircle data-icon="inline-start" aria-hidden />
+        {copy.whatsapp}
+      </Button>
+      <Button
+        type="button"
+        disabled={!!busy}
+        onClick={() => void handleDownloadPdf()}
+        className={cn(onBand && "bg-white! text-primary! hover:bg-secondary!")}
+      >
+        {isDownloading ? <Spinner data-icon="inline-start" /> : <Download data-icon="inline-start" aria-hidden />}
+        {copy.downloadPdf}
+      </Button>
+    </>
+  );
 
   return (
     <>
       <section
         id="invoice-tool"
         ref={sectionRef}
-        dir={dir}
+        dir={langDir(lang)}
         lang={lang}
-        aria-label={showIntro ? undefined : copy.previewTitle}
-        className={
-          variant === "workspace"
-            ? "bg-card"
-            : cn(
-                "scroll-mt-16 pb-28 lg:pb-14",
-                showIntro ? "border-y border-border bg-muted/40 pt-14" : "pt-2",
-              )
-        }
+        aria-label={copy.sheet.label}
+        className={cn("min-w-0 scroll-mt-4", className)}
       >
-        <div className={variant === "workspace" ? "px-5 py-5" : "qaftr-wrap"}>
-          {variant === "marketing" && showIntro ? (
-            <header className="mb-8 max-w-2xl">
-              <Badge variant="outline" className="mb-3 border-primary/20 bg-accent/50 text-primary">
-                {copy.freeBadge}
-              </Badge>
-              <h2 className="font-[family-name:var(--font-qaftr-display)] text-2xl font-bold text-foreground md:text-3xl">
-                {copy.sectionTitle}
-              </h2>
-              <p className="mt-3 text-muted-foreground">{copy.sectionSubtitle}</p>
-              <p className="mt-2 text-xs text-muted-foreground">
-                {copy.privacyNote} {copy.disclaimer}
-              </p>
-            </header>
-          ) : null}
-
-          {fieldErrors.form ? (
-            <Alert variant="destructive" className="mb-6">
-              <AlertDescription>{fieldErrors.form}</AlertDescription>
-            </Alert>
-          ) : null}
-
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] lg:gap-8">
-            <div className="flex min-w-0 flex-col gap-4">
-              <InvoiceTypePicker lang={lang} value={invoiceType} onChange={changeInvoiceType} />
-
-              <Card className={cardClass}>
-                <CardHeader className="px-5 pb-0">
-                  <CardTitle className={cardTitleClass}>{copy.sellerTitle}</CardTitle>
-                </CardHeader>
-                <CardContent className="px-5">
-                  <FieldGroup className="items-start gap-4 sm:grid sm:grid-cols-2">
-                    <Field data-invalid={!!fieldErrors.sellerName}>
-                      <FieldLabel htmlFor="seller-name">{copy.sellerName}</FieldLabel>
-                      <Input
-                        id="seller-name"
-                        value={draft.sellerName}
-                        onChange={(e) => updateDraft({ sellerName: e.target.value })}
-                        placeholder={copy.sellerNamePh}
-                        autoComplete="organization"
-                        aria-invalid={!!fieldErrors.sellerName}
-                        aria-required
-                      />
-                      {fieldErrors.sellerName ? (
-                        <FieldError>{fieldErrors.sellerName}</FieldError>
-                      ) : null}
-                    </Field>
-                    <Field data-invalid={!!fieldErrors.sellerVat}>
-                      <FieldLabel htmlFor="seller-vat">{copy.sellerVat}</FieldLabel>
-                      <Input
-                        id="seller-vat"
-                        value={draft.sellerVat}
-                        onChange={(e) => updateDraft({ sellerVat: e.target.value })}
-                        placeholder={copy.sellerVatPh}
-                        dir="ltr"
-                        inputMode="numeric"
-                        maxLength={20}
-                        aria-invalid={!!fieldErrors.sellerVat}
-                        aria-required
-                      />
-                      {fieldErrors.sellerVat ? (
-                        <FieldError>{fieldErrors.sellerVat}</FieldError>
-                      ) : null}
-                    </Field>
-                    <Field data-invalid={!!fieldErrors.sellerAddress} className="sm:col-span-2">
-                      <FieldLabel htmlFor="seller-address">
-                        {copy.sellerAddress}
-                      </FieldLabel>
-                      <Input
-                        id="seller-address"
-                        value={draft.sellerAddress}
-                        onChange={(e) => updateDraft({ sellerAddress: e.target.value })}
-                        placeholder={copy.sellerAddressPh}
-                        autoComplete="street-address"
-                        aria-invalid={!!fieldErrors.sellerAddress}
-                        aria-required={isStandard}
-                      />
-                      {fieldErrors.sellerAddress ? (
-                        <FieldError>{fieldErrors.sellerAddress}</FieldError>
-                      ) : null}
-                    </Field>
-                  </FieldGroup>
-                </CardContent>
-              </Card>
-
-              <Card className={cardClass}>
-                <CardHeader className="px-5 pb-0">
-                  <CardTitle className={cardTitleClass}>{copy.clientTitle}</CardTitle>
-                </CardHeader>
-                <CardContent className="px-5">
-                  <FieldGroup className="items-start gap-4 sm:grid sm:grid-cols-2">
-                    <Field data-invalid={!!fieldErrors.clientName}>
-                      <FieldLabel htmlFor="client-name">
-                        {isStandard ? copy.clientName : copy.clientNameOptional}
-                      </FieldLabel>
-                      <Input
-                        id="client-name"
-                        value={draft.clientName}
-                        onChange={(e) => updateDraft({ clientName: e.target.value })}
-                        placeholder={copy.clientNamePh}
-                        aria-invalid={!!fieldErrors.clientName}
-                        aria-required={isStandard}
-                      />
-                      {fieldErrors.clientName ? (
-                        <FieldError>{fieldErrors.clientName}</FieldError>
-                      ) : null}
-                    </Field>
-                    {isStandard ? (
-                      <Field data-invalid={!!fieldErrors.clientAddress} className="sm:order-last sm:col-span-2">
-                        <FieldLabel htmlFor="client-address">{copy.clientAddress}</FieldLabel>
-                        <Input
-                          id="client-address"
-                          value={draft.clientAddress ?? ""}
-                          onChange={(e) => updateDraft({ clientAddress: e.target.value })}
-                          placeholder={copy.clientAddressPh}
-                          aria-invalid={!!fieldErrors.clientAddress}
-                          aria-required
-                        />
-                        {fieldErrors.clientAddress ? (
-                          <FieldError>{fieldErrors.clientAddress}</FieldError>
-                        ) : null}
-                      </Field>
-                    ) : null}
-                    <Field data-invalid={!!fieldErrors.clientVat}>
-                      <FieldLabel htmlFor="client-vat">
-                        {isStandard ? copy.clientVatRequired : copy.clientVat}
-                      </FieldLabel>
-                      <Input
-                        id="client-vat"
-                        value={draft.clientVat}
-                        onChange={(e) => updateDraft({ clientVat: e.target.value })}
-                        dir="ltr"
-                        inputMode="numeric"
-                        maxLength={20}
-                        aria-invalid={!!fieldErrors.clientVat}
-                        aria-required={isStandard}
-                      />
-                      {fieldErrors.clientVat ? (
-                        <FieldError>{fieldErrors.clientVat}</FieldError>
-                      ) : null}
-                    </Field>
-                    {suggestStandard ? (
-                      <div
-                        role="status"
-                        className="flex flex-col gap-3 rounded-md border border-border bg-accent/60 p-3 text-sm sm:order-last sm:col-span-2 sm:flex-row sm:items-center"
-                      >
-                        <Lightbulb aria-hidden className="size-4 shrink-0 text-primary" />
-                        <p className="flex-1 text-foreground">{copy.suggestStandard.body}</p>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          className="shrink-0"
-                          onClick={() => {
-                            focusBuyerAfterSwitch.current = true;
-                            changeInvoiceType("standard");
-                          }}
-                        >
-                          {copy.suggestStandard.action}
-                        </Button>
-                      </div>
-                    ) : null}
-                  </FieldGroup>
-                </CardContent>
-              </Card>
-
-              <Card id="invoice-line-items" className={cardClass}>
-                <CardHeader className="px-5 pb-0">
-                  <CardTitle className={cardTitleClass}>{copy.itemsTitle}</CardTitle>
-                </CardHeader>
-                <CardContent className="flex flex-col gap-4 px-5">
-                  {draft.lineItems.map((item, index) => {
-                    const descriptionError = fieldErrors[`lineItems.${index}.description`];
-                    const priceError = fieldErrors[`lineItems.${index}.unitPrice`];
-                    const qtyError = fieldErrors[`lineItems.${index}.qty`];
-                    return (
-                      <Card key={item.id} className="gap-3 py-4 shadow-none">
-                        <CardHeader className="flex-row items-center justify-between px-4 pb-0">
-                          <CardTitle className="text-xs font-semibold text-muted-foreground">
-                            {copy.itemN(index + 1)}
-                          </CardTitle>
-                          {draft.lineItems.length > 1 ? (
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="xs"
-                              className="text-destructive hover:text-destructive"
-                              onClick={() => removeLineItem(item.id)}
-                            >
-                              <Trash2 data-icon="inline-start" />
-                              {copy.removeItem}
-                            </Button>
-                          ) : null}
-                        </CardHeader>
-                        <CardContent className="px-4">
-                          <FieldGroup className="items-start gap-3 sm:grid sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-                            <Field data-invalid={!!descriptionError} className="gap-1.5">
-                              <FieldLabel
-                                htmlFor={`invoice-line-${index}-desc`}
-                                className="text-xs font-medium text-muted-foreground"
-                              >
-                                {copy.itemDescription}
-                              </FieldLabel>
-                              <Input
-                                id={`invoice-line-${index}-desc`}
-                                value={item.description}
-                                onChange={(e) =>
-                                  updateLineItem(item.id, { description: e.target.value })
-                                }
-                                aria-label={`${copy.itemN(index + 1)}: ${copy.itemDescription}`}
-                                aria-invalid={!!descriptionError}
-                              />
-                              {descriptionError ? <FieldError>{descriptionError}</FieldError> : null}
-                            </Field>
-                            <div className="grid grid-cols-2 items-start gap-3">
-                              <Field data-invalid={!!qtyError} className="gap-1.5">
-                                <FieldLabel
-                                  htmlFor={`invoice-line-${index}-qty`}
-                                  className="text-xs font-medium text-muted-foreground"
-                                >
-                                  {copy.itemQty}
-                                </FieldLabel>
-                                <Input
-                                  id={`invoice-line-${index}-qty`}
-                                  value={item.qty}
-                                  onChange={(e) => updateLineItem(item.id, { qty: e.target.value })}
-                                  aria-label={`${copy.itemN(index + 1)}: ${copy.itemQty}`}
-                                  dir="ltr"
-                                  inputMode="decimal"
-                                  aria-invalid={!!qtyError}
-                                />
-                                {qtyError ? <FieldError>{qtyError}</FieldError> : null}
-                              </Field>
-                              <Field data-invalid={!!priceError} className="gap-1.5">
-                                <FieldLabel
-                                  htmlFor={`invoice-line-${index}-price`}
-                                  className="text-xs font-medium text-muted-foreground"
-                                >
-                                  {copy.itemPrice}
-                                </FieldLabel>
-                                <Input
-                                  id={`invoice-line-${index}-price`}
-                                  value={item.unitPrice}
-                                  onChange={(e) =>
-                                    updateLineItem(item.id, { unitPrice: e.target.value })
-                                  }
-                                  aria-label={`${copy.itemN(index + 1)}: ${copy.itemPrice}`}
-                                  dir="ltr"
-                                  inputMode="decimal"
-                                  aria-invalid={!!priceError}
-                                />
-                                {priceError ? <FieldError>{priceError}</FieldError> : null}
-                              </Field>
-                            </div>
-                          </FieldGroup>
-                        </CardContent>
-                      </Card>
-                    );
-                  })}
-                  {fieldErrors.lineItems ? (
-                    <FieldError>{fieldErrors.lineItems}</FieldError>
-                  ) : null}
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="w-full border-dashed"
-                    onClick={addLineItem}
-                  >
-                    <Plus data-icon="inline-start" />
-                    {copy.addItem}
-                  </Button>
-                </CardContent>
-              </Card>
-
-              <Card className={cardClass}>
-                <CardHeader className="px-5 pb-0">
-                  <CardTitle className={cardTitleClass}>{copy.detailsTitle}</CardTitle>
-                </CardHeader>
-                <CardContent className="px-5">
-                  <FieldGroup className="gap-4">
-                  <Field data-invalid={!!fieldErrors.supplyDate}>
-                    <FieldLabel htmlFor="supply-date">{copy.supplyDate}</FieldLabel>
-                    <Input
-                      id="supply-date"
-                      type="date"
-                      className="w-full sm:max-w-56"
-                      value={draft.supplyDate ?? ""}
-                      onChange={(e) => updateDraft({ supplyDate: e.target.value })}
-                      aria-invalid={!!fieldErrors.supplyDate}
-                      aria-describedby="supply-date-help"
-                    />
-                    {fieldErrors.supplyDate ? <FieldError>{fieldErrors.supplyDate}</FieldError> : null}
-                    {supplyDateHint(draft.supplyDate, new Date()) ? (
-                      <p
-                        id="supply-date-help"
-                        role="status"
-                        className="text-sm text-amber-800 dark:text-amber-300"
-                      >
-                        {copy.supplyAfterIssue}
-                      </p>
-                    ) : (
-                      <FieldDescription id="supply-date-help">{copy.supplyDateHelp}</FieldDescription>
-                    )}
-                  </Field>
-
-                  <Field>
-                    <FieldLabel htmlFor="invoice-notes">{copy.notes}</FieldLabel>
-                    <Textarea
-                      id="invoice-notes"
-                      className="min-h-20 resize-y"
-                      value={draft.notes}
-                      onChange={(e) => updateDraft({ notes: e.target.value })}
-                    />
-                  </Field>
-                  </FieldGroup>
-                </CardContent>
-              </Card>
-            </div>
-
-            <div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-18 lg:self-start">
-              <Card ref={actionsRef} className="gap-4 py-5 shadow-sm">
-                <CardContent className="flex flex-col gap-4 px-5">
-                  <dl className="flex flex-col gap-1.5 text-sm">
-                    <div className="flex items-center justify-between gap-4 text-muted-foreground">
-                      <dt>{copy.subtotal}</dt>
-                      <dd className="tabular-nums">{formatMoney(totals.subtotal, lang)}</dd>
-                    </div>
-                    <div className="flex items-center justify-between gap-4 text-muted-foreground">
-                      <dt>{copy.vat}</dt>
-                      <dd className="tabular-nums">{formatMoney(totals.vatAmount, lang)}</dd>
-                    </div>
-                    <div className="mt-1 flex items-center justify-between gap-4 border-t border-border pt-2 text-base font-bold text-primary">
-                      <dt>{copy.total}</dt>
-                      <dd className="text-lg tabular-nums">{formatMoney(totals.total, lang)}</dd>
-                    </div>
-                  </dl>
-                  <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-                    <Button
-                      type="button"
-                      disabled={!!busy}
-                      onClick={() => void handleDownloadPdf()}
-                      className="w-full sm:flex-1"
-                      size="lg"
-                    >
-                      {isDownloading ? (
-                        <Spinner data-icon="inline-start" />
-                      ) : (
-                        <Download data-icon="inline-start" aria-hidden />
-                      )}
-                      {copy.downloadPdf}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={handleWhatsApp}
-                      className="w-full sm:flex-1"
-                      size="lg"
-                    >
-                      {copy.whatsapp}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      disabled={!!busy}
-                      onClick={() => void handleSave()}
-                      className="w-full text-primary sm:w-auto"
-                      size="lg"
-                    >
-                      {isSaving ? <Spinner data-icon="inline-start" /> : null}
-                      {isSaving ? copy.auth.saving : copy.save}
-                    </Button>
-                  </div>
-                  <ExportValidationChecklist
-                    draft={draft}
-                    lang={lang}
-                    visible={!draftReady || showExportChecks}
-                    emphasis={exportBlocked}
-                  />
-                </CardContent>
-              </Card>
-
-              {downloaded && variant === "marketing" ? (
-                <section
-                  aria-labelledby="invoice-result-title"
-                  aria-live="polite"
-                  className="relative rounded-2xl border border-primary/25 bg-primary p-5 text-primary-foreground shadow-md"
+        <div
+          className={cn(
+            "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pb-2.5 lg:sticky lg:top-14 lg:z-10 lg:pt-2.5",
+            onBand ? "bg-[var(--qaftr-green)]" : "bg-background",
+          )}
+        >
+          <fieldset className="flex items-center">
+            <legend className="sr-only">{copy.sheet.typeLabel}</legend>
+            <span className={cn("inline-flex rounded-md p-0.5", onBand ? "bg-white/15" : "bg-muted")}>
+              {(["standard", "simplified"] as const).map((option) => (
+                <label
+                  key={option}
+                  className={cn(
+                    "cursor-pointer rounded-[6px] px-3.5 py-1.5 text-sm font-medium transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
+                    onBand
+                      ? "text-white hover:bg-white/10 has-checked:bg-white has-checked:text-primary"
+                      : "text-foreground hover:bg-white/60 has-checked:bg-primary has-checked:text-white",
+                  )}
                 >
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    onClick={() => setDownloaded(false)}
-                    className="absolute end-2 top-2 text-primary-foreground/70 hover:bg-primary-foreground/10 hover:text-primary-foreground focus-visible:ring-secondary/60"
-                    aria-label={copy.result.dismiss}
-                  >
-                    <X aria-hidden />
-                  </Button>
-                  <h3
-                    id="invoice-result-title"
-                    className="flex items-center gap-2 pe-6 text-base font-bold"
-                  >
-                    <CircleCheck aria-hidden className="size-5 text-secondary" />
-                    {copy.result.title}
-                  </h3>
-                  <p className="mt-2 text-sm text-primary-foreground/85">
-                    {session?.user ? copy.result.signedInBody : copy.result.body}
-                  </p>
-                  <div className="mt-4 flex flex-wrap items-center gap-3">
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      className="text-primary"
-                      onClick={handleResultCta}
-                    >
-                      {session?.user ? copy.result.signedInCta : copy.result.cta}
-                    </Button>
-                    {session?.user ? null : (
-                      <span className="text-xs text-primary-foreground/80">{copy.result.noCard}</span>
-                    )}
-                  </div>
-                </section>
-              ) : null}
+                  <input
+                    type="radio"
+                    name="instant-invoice-type"
+                    value={option}
+                    checked={invoiceType === option}
+                    onChange={() => changeInvoiceType(option)}
+                    className="sr-only"
+                  />
+                  {copy.sheet.types[option]}
+                </label>
+              ))}
+            </span>
+          </fieldset>
+          <div className="hidden flex-wrap gap-2 lg:flex">{actions}</div>
+        </div>
 
-              <InvoiceHtmlPreview
-                draft={draft}
-                lang={lang}
-                issueDate={issueDate}
-                seqNumber={previewSeq}
-              />
-            </div>
-          </div>
+        {fieldErrors.form ? (
+          <Alert variant="destructive" className="mb-2.5">
+            <AlertDescription>{fieldErrors.form}</AlertDescription>
+          </Alert>
+        ) : null}
+
+        <div aria-live="polite">
+          {result ? (
+            <section
+              ref={resultRef}
+              aria-labelledby="invoice-result-title"
+              className="relative mb-2.5 flex scroll-mt-32 flex-wrap items-center gap-x-6 gap-y-3 rounded-md border border-primary/25 bg-accent px-4 py-3 text-foreground [--ring:var(--qaftr-green)]"
+            >
+              <div className="min-w-0 flex-1 basis-64 pe-8 lg:pe-0">
+                <h3 id="invoice-result-title" className="flex items-center gap-2 text-[0.9375rem] font-bold">
+                  <CircleCheck aria-hidden className="size-4.5 text-primary" />
+                  {result === "shared" ? copy.result.sharedTitle : copy.result.title}
+                </h3>
+                <p className="mt-0.5 text-sm text-muted-foreground">
+                  {result === "shared" ? `${copy.result.sharedBody} ` : null}
+                  {session?.user ? copy.result.signedInBody : copy.result.body}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 lg:pe-8">
+                <Button type="button" disabled={!!busy} onClick={handleResultCta}>
+                  {session?.user ? copy.result.signedInCta : copy.result.cta}
+                </Button>
+                <Button type="button" variant="ghost" className="text-primary" onClick={startNextInvoice}>
+                  {copy.result.newInvoice}
+                </Button>
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => setResult(null)}
+                className="absolute end-1.5 top-1.5 text-muted-foreground"
+                aria-label={copy.result.dismiss}
+              >
+                <X aria-hidden />
+              </Button>
+            </section>
+          ) : null}
+        </div>
+
+        <div
+          className={cn(
+            "rounded-md",
+            onBand ? "shadow-[0_1px_2px_rgba(6,38,28,0.2),0_24px_48px_-16px_rgba(3,24,17,0.55)]" : "border border-border",
+          )}
+        >
+          <InvoiceSheet
+            lang={lang}
+            draft={draft}
+            number={number}
+            issueDate={issueDate}
+            ready={isDraftReady(printed)}
+            errors={fieldErrors}
+            onChange={updateDraft}
+            onNumberBlur={() => {
+              if (draft.invoiceNumber === undefined) return;
+              const typed = parseInvoiceNumber(draft.invoiceNumber);
+              const invoiceNumber = typed ? padInvoiceNumber(typed) : undefined;
+              if (invoiceNumber !== draft.invoiceNumber) updateDraft({ invoiceNumber });
+            }}
+            onVatBlur={checkVat}
+            onLineChange={updateLineItem}
+            onAddLine={addLineItem}
+            onRemoveLine={removeLineItem}
+          />
+        </div>
+
+        <div className={cn("mt-2.5 flex flex-col gap-1 text-[0.8125rem]", quietText)}>
+          {missing.length ? (
+            <p data-testid="fields-left" className="flex flex-wrap gap-x-2.5 gap-y-1">
+              <span>{copy.sheet.left}</span>
+              {missing.map((key) => (
+                <button key={key} type="button" onClick={() => goToMissing(key)} className={quietLink}>
+                  {copy.sheet.leftNames[key]}
+                </button>
+              ))}
+            </p>
+          ) : null}
+          <p>
+            {remembered ? (
+              <>
+                {copy.sheet.remembered}{" "}
+                <button type="button" onClick={clearBusiness} className={quietLink}>
+                  {copy.sheet.clear}
+                </button>
+              </>
+            ) : session?.user ? null : (
+              copy.privacyNote
+            )}
+          </p>
+        </div>
+
+        <div ref={actionsRef} className="mt-3 flex flex-wrap gap-2 *:flex-1 lg:hidden">
+          {actions}
         </div>
       </section>
 
-      {variant === "marketing" ? (
-        <MobileInvoiceActionBar
-          lang={lang}
-          label={copy.actionsBarLabel}
-          totalLabel={copy.totalShort}
-          totalText={formatMoney(totals.total, lang)}
-          downloadLabel={copy.downloadPdf}
-          busy={!!busy}
-          downloading={isDownloading}
-          sectionRef={sectionRef}
-          actionsRef={actionsRef}
-          onDownload={() => void handleDownloadPdf()}
-        />
-      ) : null}
+      <MobileInvoiceActionBar
+        lang={lang}
+        label={copy.actionsBarLabel}
+        totalLabel={copy.totalShort}
+        totalText={formatMoney(computeDraftTotals(pricedDraft(draft)).total, lang)}
+        downloadLabel={copy.downloadPdf}
+        busy={!!busy}
+        downloading={isDownloading}
+        sectionRef={sectionRef}
+        actionsRef={actionsRef}
+        onDownload={() => void handleDownloadPdf()}
+      />
 
       <AuthGateDialog
         lang={lang}

@@ -176,9 +176,8 @@ describe('glossary: Saudi (ZATCA) terms', () => {
       const tc = getToolsCopy(lang)
       const labels = [
         ic.sellerVat,
-        ic.previewVatTrn,
-        ic.clientVat,
-        ic.previewChecks.sellerVat,
+        ic.clientVatRequired,
+        ic.sheet.leftNames.sellerVat,
         tc.tools['trn-checker'].title,
         tc.tools['trn-checker'].subtitle,
         tc.trnChecker.inputLabel,
