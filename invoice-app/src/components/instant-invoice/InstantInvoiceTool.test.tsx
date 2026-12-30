@@ -324,7 +324,7 @@ describe('an invoice that has been sent', () => {
     const first = await downloaded()
     type('Item 1: Unit price', '200')
     expect(screen.queryByRole('region', { name: 'Invoice downloaded' })).toBeNull()
-    expect(screen.getByText(/INV-001 has been downloaded or shared/)).toBeTruthy()
+    expect(screen.getByText(/This invoice has been downloaded or shared/)).toBeTruthy()
     clickDownload()
     const second = await downloaded(2)
     expect([second.seqNumber, second.issueDate]).toEqual([first.seqNumber, first.issueDate])

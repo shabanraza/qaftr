@@ -52,7 +52,7 @@ type InstantInvoiceCopy = {
     left: string;
     leftNames: Record<InstantInvoiceCheckKey, string>;
     /** Above an invoice that has already left the page. */
-    sent: (number: string) => string;
+    sent: string;
     remembered: string;
     clear: string;
   };
@@ -149,7 +149,7 @@ const ar: InstantInvoiceCopy = {
       clientAddress: "عنوان المشتري",
       lineItems: "بند وسعره",
     },
-    sent: (number) => `نُزّلت الفاتورة INV-${number} أو شُوركت، والتعديلات تبقى على الرقم والتاريخ نفسيهما.`,
+    sent: "نُزّلت هذه الفاتورة أو شُوركت، والتعديلات تبقى على الرقم والتاريخ نفسيهما.",
     remembered: "بيانات منشأتك محفوظة على هذا الجهاز.",
     clear: "مسح",
   },
@@ -270,7 +270,7 @@ const en: InstantInvoiceCopy = {
       clientAddress: "Buyer address",
       lineItems: "Item and price",
     },
-    sent: (number) => `INV-${number} has been downloaded or shared. Changes keep its number and date.`,
+    sent: "This invoice has been downloaded or shared. Changes keep its number and date.",
     remembered: "Your business details are remembered on this device.",
     clear: "Clear",
   },

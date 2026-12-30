@@ -482,7 +482,7 @@ export function InstantInvoiceTool({ lang = "ar", onBand = false, className }: I
         </div>
         {draft.issuedAt && !result ? (
           <p className={cn("mb-2.5 text-[0.8125rem]", quietText)}>
-            {copy.sheet.sent(number)}{" "}
+            {copy.sheet.sent}{" "}
             <button type="button" onClick={startNextInvoice} className={quietLink}>
               {copy.result.newInvoice}
             </button>

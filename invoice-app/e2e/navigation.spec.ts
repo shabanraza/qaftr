@@ -101,7 +101,7 @@ test.describe('navigation', () => {
       await expect(dialog).toBeHidden()
       await expect(page.locator('html')).toHaveAttribute('lang', 'en')
 
-      await (await openMenu(page)).getByRole('link', { name: 'UAE', exact: true }).click()
+      await (await openMenu(page)).getByRole('link', { name: 'UAE · AED' }).click()
       await expect(page).toHaveURL(/\/ae\?lang=en$/)
       await expect(page.locator('html')).toHaveAttribute('lang', 'en-AE')
     })
