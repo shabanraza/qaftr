@@ -1,7 +1,7 @@
 # Phase C: ZATCA Phase 2 e-invoicing, Saudi Arabia only (2026-11-13)
 
-Builds on `docs/PHASE2_DATA_MODEL_PROPOSAL.md` (data model, signing, queue, certificate lifecycle) and the existing
-`packages/shared/src/zatca-phase2/` code (UBL builder, hash, XAdES signature, QR, CSR, API client).
+Data model: `invoice-app/src/db/schema.ts`. Signing: `packages/shared/src/zatca-phase2/` (UBL builder, hash, XAdES
+signature, QR, CSR, API client).
 
 ## 1. Decision summary
 
@@ -21,7 +21,7 @@ The `/ae` section stays as free tools that need no official certification: the P
 - **Optional.** There is a voluntary **Solution Providers Directory** for providers that pass ZATCA's qualification. It is "not considered as an
   approval by ZATCA" and is "non-legally binding". Listing is optional, but it helps marketing; apply after the first production customers.
   Source: <https://zatca.gov.sa/en/E-Invoicing/SolutionProviders/Pages/SolutionProvidersDirectory.aspx>
-- Taxpayer flow: OTP from Fatoora → CSR → compliance CSID → compliance checks → production CSID (see the proposal, §7).
+- Taxpayer flow: OTP from Fatoora → CSR → compliance CSID → compliance checks → production CSID.
 
 ## 3. Build order
 

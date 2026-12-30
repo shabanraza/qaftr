@@ -2,7 +2,7 @@ import type { MarketingLang } from './lang'
 import type { SeoLandingPage, SeoLandingSlug } from './seo-landing-pages'
 
 /**
- * The three long-form landing pages (docs/MARKET_SEO_AUDIT_2026-11-08.md S6).
+ * The three long-form landing pages.
  * Each has its own search intent:
  *  - invoicing-software: commercial ("what do I get, what does it cost")
  *  - e-invoicing: informational ("what is changing and what do I do")

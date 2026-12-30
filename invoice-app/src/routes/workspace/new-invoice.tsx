@@ -86,9 +86,8 @@ function WorkspaceNewInvoicePage() {
   return (
     <WorkspaceShell lang={lang} title={title} parent={{ to: '/workspace/invoices', label: lang === 'ar' ? 'الفواتير' : 'Invoices' }}>
       {loading ? (
-        <div className="grid gap-5 p-5 lg:grid-cols-2">
+        <div className="grid gap-5 p-5">
           <Skeleton className="h-96 w-full" />
-          <Skeleton className="aspect-[1/1.414] w-full" />
         </div>
       ) : (
         <WorkspaceInvoiceEditor

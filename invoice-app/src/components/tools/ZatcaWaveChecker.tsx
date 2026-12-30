@@ -7,7 +7,6 @@ import {
   CalendarClockIcon,
   CalendarPlusIcon,
   DownloadIcon,
-  MessageCircleIcon,
 } from 'lucide-react'
 import { ZATCA_REVENUE_YEARS, getZatcaWaveStatus } from '@zatca/shared'
 import type { ZatcaRevenueYear, ZatcaWaveStatus } from '@zatca/shared'
@@ -21,6 +20,7 @@ import { buildWaveReminder } from '#/lib/sa/wave-reminder'
 import { downloadBlob } from '#/lib/invoice/pdf-render'
 import { AuthGateDialog } from '#/components/instant-invoice/AuthGateDialog'
 import { useSignedIn } from '#/lib/session-state'
+import { WhatsAppIcon } from '#/components/ui/whatsapp-icon'
 import { Button } from '#/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
 import { FieldError } from '#/components/ui/field'
@@ -384,7 +384,7 @@ export function ZatcaWaveChecker({ lang, today }: ZatcaWaveCheckerProps) {
                         className="no-underline"
                         onClick={() => trackReminder('wave_reminder_whatsapp')}
                       >
-                        <MessageCircleIcon className="size-4 shrink-0" aria-hidden />
+                        <WhatsAppIcon className="size-5 shrink-0" />
                         {copy.reminder.whatsapp}
                       </a>
                     </Button>

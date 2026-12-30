@@ -21,6 +21,7 @@ import { downloadText } from '#/lib/workspace/download-text'
 import { awaitsClearance } from '#/lib/zatca/status-copy'
 import { savedInvoiceToPdf } from '#/lib/workspace/saved-invoice-pdf'
 import { Alert, AlertDescription } from '#/components/ui/alert'
+import { WhatsAppIcon } from '#/components/ui/whatsapp-icon'
 import { Button } from '#/components/ui/button'
 import { cn } from '#/lib/utils'
 import { renderInvoiceStatus } from '#/lib/workspace/invoice-status'
@@ -246,10 +247,10 @@ function WorkspaceInvoiceDetailPage() {
               disabled={held}
               onClick={() => handleWhatsAppShare()}
             >
-              {/* Short on phones, so the actions fit on one row. */}
-              <span>
-                <span className="max-sm:hidden">{copy.shareVia} </span>
-                {copy.whatsapp}
+              <WhatsAppIcon className="size-5" />
+              {/* Only the icon on phones, so the actions fit on one row. */}
+              <span className="max-sm:hidden">
+                {copy.shareVia} {copy.whatsapp}
               </span>
             </Button>
             <Button

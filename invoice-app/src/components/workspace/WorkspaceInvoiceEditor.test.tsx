@@ -31,7 +31,9 @@ const b2b: EditorClient = {
 function setup(overrides: Partial<React.ComponentProps<typeof WorkspaceInvoiceEditor>> = {}) {
   const onSave = vi.fn(async () => undefined)
   render(
-    <WorkspaceInvoiceEditor lang="en" business={business} clients={[b2b]} nextSeq={4} zatcaConnected={false} onSave={onSave} onSaveCustomer={vi.fn(async () => 'c1')} {...overrides} />,
+    <main>
+      <WorkspaceInvoiceEditor lang="en" business={business} clients={[b2b]} nextSeq={4} zatcaConnected={false} onSave={onSave} onSaveCustomer={vi.fn(async () => 'c1')} {...overrides} />
+    </main>,
   )
   return { onSave }
 }
@@ -143,12 +145,36 @@ describe('WorkspaceInvoiceEditor', () => {
     expect(screen.getAllByRole('button', { name: 'Save invoice' })).toHaveLength(1)
   })
 
-  it('opens the preview beside the form only when asked', () => {
+  it('shows only the invoice in Preview, then the form again as it was', () => {
     setup()
-    const toggle = screen.getByRole('button', { name: 'Show preview' })
-    expect(toggle.getAttribute('aria-expanded')).toBe('false')
-    fireEvent.click(toggle)
-    expect(screen.getByRole('button', { name: 'Hide preview' }).getAttribute('aria-expanded')).toBe('true')
+    fireEvent.change(screen.getByLabelText('Due date'), { target: { value: '2027-02-01' } })
+    const formHidden = () => screen.getByLabelText('Due date').closest('[hidden]') !== null
+    const pageHidden = () => screen.getByTestId('preview').closest('[hidden]') !== null
+    expect([formHidden(), pageHidden()]).toEqual([false, true])
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
+    expect([formHidden(), pageHidden()]).toEqual([true, false])
+    expect(screen.getByRole('button', { name: 'Download PDF' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Back to editing' }))
+    expect([formHidden(), pageHidden()]).toEqual([false, true])
+    expect((screen.getByLabelText('Due date') as HTMLInputElement).value).toBe('2027-02-01')
+  })
+
+  it('opens Preview at the top and returns to the same place in the form', () => {
+    setup()
+    const scroller = screen.getByRole('main')
+    scroller.scrollTop = 480
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
+    expect(scroller.scrollTop).toBe(0)
+    fireEvent.click(screen.getByRole('button', { name: 'Back to editing' }))
+    expect(scroller.scrollTop).toBe(480)
+  })
+
+  it('returns to the form when saving from Preview finds a problem', async () => {
+    setup()
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save invoice' }))
+    await screen.findByRole('alert')
+    expect(screen.getByLabelText('Due date').closest('[hidden]')).toBeNull()
   })
 
   it('keeps the due date in view', () => {

@@ -7,16 +7,23 @@ export type Stat = {
   icon?: React.ComponentType<{ className?: string }>
 }
 
-/** One flat row of figures: 2 columns on phones, one row on wide screens. */
-export function StatStrip({ stats }: { stats: Stat[] }) {
+/**
+ * One row of figures: 2 columns on phones, one row on wide screens. Flat by
+ * default; `soft` gives each figure a tinted card, for the dashboard.
+ */
+export function StatStrip({ stats, soft = false }: { stats: Stat[]; soft?: boolean }) {
   const three = stats.length === 3
   return (
-    <section data-testid="stat-strip" className="overflow-hidden border-b border-border">
-      <div className={cn('-me-px -mb-px grid grid-cols-2', three ? 'sm:grid-cols-3' : 'xl:grid-cols-4')}>
+    <section data-testid="stat-strip" className={soft ? undefined : 'overflow-hidden border-b border-border'}>
+      <div className={cn('grid grid-cols-2', soft ? 'gap-3 lg:gap-4' : '-me-px -mb-px', three ? 'sm:grid-cols-3' : 'xl:grid-cols-4')}>
         {stats.map(({ label, value, hint, icon: Icon }) => (
           <div
             key={label}
-            className={cn('flex min-w-0 items-start justify-between gap-4 border-e border-b border-border p-4 sm:p-5', three && 'max-sm:last:col-span-2')}
+            className={cn(
+              'flex min-w-0 items-start justify-between gap-4 p-4 sm:p-5',
+              soft ? 'rounded-md bg-background' : 'border-e border-b border-border',
+              three && 'max-sm:last:col-span-2',
+            )}
           >
             <div className="min-w-0">
               <p className="text-sm font-medium text-muted-foreground">{label}</p>
@@ -24,7 +31,7 @@ export function StatStrip({ stats }: { stats: Stat[] }) {
               {hint ? <p className="mt-1 text-xs text-muted-foreground">{hint}</p> : null}
             </div>
             {Icon ? (
-              <span className="hidden size-9 shrink-0 items-center justify-center rounded-md bg-background text-primary ring-1 ring-border sm:flex">
+              <span className="hidden shrink-0 text-muted-foreground sm:block">
                 <Icon className="size-4" />
               </span>
             ) : null}

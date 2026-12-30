@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { CircleCheck, Download, MessageCircle, X } from "lucide-react";
+import { CircleCheck, Download, X } from "lucide-react";
 import {
   computeDraftTotals,
   createEmptyDraft,
@@ -51,6 +51,7 @@ import type { MarketingLang } from "#/lib/marketing/lang";
 import { langDir } from "#/lib/marketing/lang";
 import { Alert, AlertDescription } from "#/components/ui/alert";
 import { cn } from "#/lib/utils";
+import { WhatsAppIcon } from "#/components/ui/whatsapp-icon";
 import { Button } from "#/components/ui/button";
 import { Spinner } from "#/components/ui/spinner";
 import { AuthGateDialog } from "./AuthGateDialog";
@@ -376,7 +377,7 @@ export function InstantInvoiceTool({ lang = "ar", onBand = false, className }: I
         </Button>
       ) : null}
       <Button type="button" variant="outline" disabled={!!busy} onClick={handleWhatsApp}>
-        <MessageCircle data-icon="inline-start" aria-hidden />
+        <WhatsAppIcon className="size-5" />
         {copy.whatsapp}
       </Button>
       <Button

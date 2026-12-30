@@ -12,7 +12,7 @@ import type { MarketingLang } from '#/lib/marketing/lang'
 /**
  * UI copy for the free Saudi document generators. Saudi Arabic copy uses
  * Arabic-Indic digits; document numbers and amounts typed by the user don't.
- * Glossary: docs/COMPETITOR_UX_SPEC_2026-11-09.md §2.1 (البائع / المشتري,
+ * Glossary: CLAUDE.md, "Product rules" (البائع / المشتري,
  * الرقم الضريبي, إشعار دائن / Credit Note).
  */
 export const DOCUMENT_KINDS = ['receipt-voucher', 'quotation', 'credit-note', 'non-tax-invoice', 'salary-certificate'] as const
