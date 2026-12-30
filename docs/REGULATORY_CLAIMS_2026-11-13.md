@@ -48,12 +48,15 @@ state the Arabic version prevails; the FTA consolidated regulation is an unoffic
 | 39 | Non-Saudis: occupational hazards only, 2% paid by the employer, nothing deducted from the salary | `/tools/gosi-calculator` | 1421H law, Arts. 4 and 18; 1445H law, Art. 29 | ✅ Verified 2026-12-07 |
 | 40 | No minimum contributory wage is applied; GCC nationals, in-kind housing (two months' basic wage, regs Art. 17) and the end of SANED contributions at age sixty (Unemployment Insurance Law, Art. 3(2)) are not handled | `/tools/gosi-calculator` | — | ⚠️ Known limits of the calculator. No official GOSI calculator was found to compare sample cases |
 | 41 | The employer pays the wage and settles entitlements within one week of the end of the contract, or within two weeks if the worker ended it | `/tools/end-of-service-calculator` | Saudi Labor Law, HRSD PDF, Art. 88 | ✅ Verified 2026-12-07 |
+| 42 | "Do not give this invoice to the customer before ZATCA clears it" (tax invoices and their notes, businesses connected to ZATCA) | Invoice page, invoice editor, `/invoices/$id`, mobile app | ZATCA *E-invoicing Detailed Technical Guideline* v2, §4.3.2: sellers submit standard documents for clearance "prior to providing the documents to the Buyer"; *Detailed Guidelines for E-Invoicing* v2, §6.4: clearance is "a prerequisite for sharing them with the buyers" | ✅ Verified 2026-12-30 |
+| 43 | A simplified invoice is reported within 24 hours; one that is late must still be reported | Invoice page | *Detailed Technical Guideline* v2, §4.3.1, and *Detailed Guidelines for E-Invoicing* v2, §6.4 (24 hours). ZATCA's API answers a late one with warning BR-KSA-98, not a refusal | ✅ 24 hours verified 2026-12-30. ⚠️ No text says what to do when late; the warning implies it is still accepted |
 
 ## Sources
 
 - ZATCA — [Guideline for Tax Invoicing and Records under VAT Provisions (v3, May 2026)](https://zatca.gov.sa/en/HelpCenter/guidelines/Documents/Guideline-for-Tax-Invoicing-and-Records-under-VAT-Provisions.pdf)
 - ZATCA — [Taxation violation fines](https://zatca.gov.sa/en/RulesRegulations/VAT/Pages/Penalties.aspx)
 - ZATCA — [Detailed Guidelines for E-Invoicing (v2, May 2023)](https://zatca.gov.sa/en/E-Invoicing/Introduction/Guidelines/Documents/E-Invoicing_Detailed__Guideline.pdf)
+- ZATCA — [E-invoicing Detailed Technical Guideline (v2)](https://zatca.gov.sa/en/E-Invoicing/Introduction/Guidelines/Documents/E-invoicing-Detailed-Technical-Guideline.pdf)
 - ZATCA — [Electronic Invoice XML Implementation Standard v1.2 (2023-05-19)](https://zatca.gov.sa/ar/E-Invoicing/SystemsDevelopers/Documents/20230519_ZATCA_Electronic_Invoice_XML_Implementation_Standard_%20vF.pdf)
 - ZATCA — [Compliance and Enablement Toolbox SDK](https://zatca.gov.sa/en/E-Invoicing/SystemsDevelopers/ComplianceEnablementToolbox/Pages/DownloadSDK.aspx)
 - FTA — [Executive Regulation of Federal Decree-Law No. 8 of 2017, consolidated 18-09-2025](https://tax.gov.ae/Datafolder/Files/Legislation/Executive-Regulation-of-Federal-Decree-Law-No-08-of-2017-Publish-18-09-2025.pdf)
