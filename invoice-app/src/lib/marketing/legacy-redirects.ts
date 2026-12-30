@@ -3,7 +3,7 @@ import { resolveLang } from './lang'
 import type { MarketingSearch } from './lang'
 
 /**
- * Landing pages merged into the tax invoice tool (docs/MARKET_SEO_AUDIT_2026-11-08.md S5):
+ * Landing pages merged into the tax invoice tool:
  * they all targeted "invoice generator" and sent visitors to the same tool.
  * Their URLs stay alive as permanent redirects so links and rankings carry over.
  */
