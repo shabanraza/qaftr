@@ -48,6 +48,7 @@ import {
   validateSheet,
 } from "#/lib/instant-invoice/validation";
 import type { MarketingLang } from "#/lib/marketing/lang";
+import { clearsFirst } from "#/lib/zatca/invoice-view";
 import { langDir } from "#/lib/marketing/lang";
 import { Alert, AlertDescription } from "#/components/ui/alert";
 import { cn } from "#/lib/utils";
@@ -111,6 +112,9 @@ export function InstantInvoiceTool({ lang = "ar", onBand = false, className }: I
   const accountNext = useQuery(
     trpc.instantInvoice.nextNumber.queryOptions(undefined, { enabled: Boolean(session?.user) }),
   ).data;
+  // Connected to ZATCA proper: a business customer gets the invoice after ZATCA clears it.
+  const zatca = useQuery(trpc.zatca.status.queryOptions(undefined, { enabled: Boolean(session?.user) })).data;
+  const held = isStandard && Boolean(session?.user) && clearsFirst(zatca);
   const freeNumber = Math.max(nextNumber, accountNext ?? 1);
   const number = draft.invoiceNumber ?? padInvoiceNumber(freeNumber);
   const seqNumber = parseInvoiceNumber(number) ?? freeNumber;
@@ -376,13 +380,13 @@ export function InstantInvoiceTool({ lang = "ar", onBand = false, className }: I
           {isSaving ? copy.auth.saving : copy.save}
         </Button>
       ) : null}
-      <Button type="button" variant="outline" disabled={!!busy} onClick={handleWhatsApp}>
+      <Button type="button" variant="outline" disabled={!!busy || held} onClick={handleWhatsApp}>
         <WhatsAppIcon className="size-5" />
         {copy.whatsapp}
       </Button>
       <Button
         type="button"
-        disabled={!!busy}
+        disabled={!!busy || held}
         onClick={() => void handleDownloadPdf()}
         className={cn(onBand && "bg-white! text-primary! hover:bg-secondary!")}
       >
@@ -524,6 +528,7 @@ export function InstantInvoiceTool({ lang = "ar", onBand = false, className }: I
         </div>
 
         <div className={cn("mt-2.5 flex flex-col gap-1 text-[0.8125rem]", quietText)}>
+          {held ? <p>{copy.clearFirst}</p> : null}
           {missing.length ? (
             <p data-testid="fields-left" className="flex flex-wrap gap-x-2.5 gap-y-1">
               <span>{copy.sheet.left}</span>
@@ -559,7 +564,7 @@ export function InstantInvoiceTool({ lang = "ar", onBand = false, className }: I
         totalLabel={copy.totalShort}
         totalText={formatMoney(computeDraftTotals(pricedDraft(draft)).total, lang)}
         downloadLabel={copy.downloadPdf}
-        busy={!!busy}
+        busy={!!busy || held}
         downloading={isDownloading}
         sectionRef={sectionRef}
         actionsRef={actionsRef}

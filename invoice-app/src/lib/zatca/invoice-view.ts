@@ -61,6 +61,10 @@ export function viewInvoice<T extends Row>(row: T, units: ViewUnit[], env: Onboa
   return { ...view, zatcaTest: env !== 'production', zatcaStatus: 'not_required' as const, zatcaLastError: null, icv: null, zatcaSubtype: null, clearedXmlMissing: false }
 }
 
+/** For a page where the invoice is not saved yet (the `zatca.status` answer): the same rule, before there is a row. */
+export const clearsFirst = (status: { env: OnboardingEnv | null; unit: object | null } | undefined) =>
+  status?.env === 'production' && status.unit !== null
+
 /** True while a tax invoice of a connected business may not be given to the customer. */
 export function heldForClearance(
   invoice: Pick<Row, 'zatcaStatus' | 'status' | 'createdAt'>,

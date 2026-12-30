@@ -8,6 +8,7 @@ import { buildClientPayload } from '#/lib/workspace/client-form'
 import type { ClientForm } from '#/lib/workspace/client-form'
 import { nextDocumentSeq } from '#/lib/workspace/invoice-editor'
 import { allowanceLeft } from '#/lib/zatca/allowance'
+import { clearsFirst } from '#/lib/zatca/invoice-view'
 import { WorkspaceShell } from '#/components/workspace/WorkspaceShell'
 import { marketingSearchSchema, resolveLang } from '#/lib/marketing/lang'
 import { buildMarketingHead } from '#/lib/marketing/seo'
@@ -96,7 +97,7 @@ function WorkspaceNewInvoicePage() {
           clients={clientsQuery.data ?? []}
           nextSeq={nextSeq}
           zatcaConnected={Boolean(zatcaStatus?.unit?.autoSend && !zatcaStatus.gate && !zatcaStatus.problem && allowanceLeft(zatcaStatus.allowance))}
-          clearanceFirst={Boolean(zatcaStatus?.unit && zatcaStatus.env === 'production')}
+          clearanceFirst={clearsFirst(zatcaStatus)}
           onSave={handleSave}
           onSaveCustomer={handleSaveCustomer}
         />

@@ -69,6 +69,8 @@ type InstantInvoiceCopy = {
   downloadPdf: string;
   whatsapp: string;
   save: string;
+  /** Why a business connected to ZATCA cannot hand the invoice out yet. */
+  clearFirst: string;
   heroCta: string;
   errors: Record<string, string>;
   auth: {
@@ -166,6 +168,7 @@ const ar: InstantInvoiceCopy = {
   downloadPdf: "تنزيل PDF",
   whatsapp: "واتساب",
   save: "حفظ الفاتورة",
+  clearFirst: "يمكنك تنزيل الفاتورة بعد حفظها واعتماد الهيئة لها.",
   heroCta: "أصدر فاتورتك الأولى مجاناً",
   errors: {
     SELLER_NAME_REQUIRED: "أدخل الاسم التجاري",
@@ -287,6 +290,7 @@ const en: InstantInvoiceCopy = {
   downloadPdf: "Download PDF",
   whatsapp: "WhatsApp",
   save: "Save invoice",
+  clearFirst: "You can download this invoice once it is saved and ZATCA has cleared it.",
   heroCta: "Create your first invoice free",
   errors: {
     SELLER_NAME_REQUIRED: "Enter your trade name",
