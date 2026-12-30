@@ -36,9 +36,9 @@ describe('viewInvoice', () => {
 })
 
 describe('heldForClearance', () => {
-  const since = connectedSince(units, 'production')
-  const held = (zatcaStatus: string, over: object = {}, type: 'standard' | 'simplified' = 'standard', from: Date | null = since) =>
-    heldForClearance({ zatcaStatus, status: 'unpaid', createdAt: day(21), ...over } as Parameters<typeof heldForClearance>[0], type, from)
+  const live = [unit('live', 'production', { createdAt: day(20) })]
+  const held = (zatcaStatus: string, over: object = {}, type: 'standard' | 'simplified' = 'standard', from: ViewUnit[] = live, env: Parameters<typeof heldForClearance>[3] = 'production') =>
+    heldForClearance({ zatcaStatus, status: 'unpaid', createdAt: day(21), ...over } as Parameters<typeof heldForClearance>[0], type, from, env)
 
   it('holds every tax invoice of a connected business that ZATCA has not cleared', () => {
     for (const s of ['not_required', 'draft', 'queued', 'signed', 'pending_clearance', 'rejected']) {
@@ -52,7 +52,16 @@ describe('heldForClearance', () => {
     expect(held('not_required', { createdAt: day(19), status: 'draft' })).toBe(true)
   })
   it('does nothing for a business that is not connected', () => {
-    expect(held('not_required', {}, 'standard', null)).toBe(false)
+    expect(held('not_required', {}, 'standard', [])).toBe(false)
     expect(connectedSince([unit('old', 'production', { status: 'revoked' })], 'production')).toBeNull()
+  })
+  it('never holds a real invoice for a test connection, nor when the feature is off', () => {
+    for (const s of ['not_required', 'draft', 'queued', 'signed', 'pending_clearance', 'rejected']) {
+      expect(held(s, {}, 'standard', [unit('t', 'sandbox')], 'sandbox'), s).toBe(false)
+      expect(held(s, {}, 'standard', [unit('t', 'simulation')], 'simulation'), s).toBe(false)
+      expect(held(s, {}, 'standard', live, null), s).toBe(false)
+      expect(held(s, {}, 'standard', live, 'sandbox'), s).toBe(false)
+    }
+    expect(held('not_required', {}, 'standard', [unit('t', 'sandbox')])).toBe(false)
   })
 })

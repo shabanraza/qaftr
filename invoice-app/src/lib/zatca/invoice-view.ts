@@ -3,8 +3,9 @@
  * screen and the mobile app rely on:
  *  - only a document sent to ZATCA proper changes what the customer sees; one
  *    sent to a test environment is a test, signed with example data;
- *  - a tax invoice for a business goes to the customer only after ZATCA clears
- *    it (detailed guideline §6.4, technical guideline v2 §4.3.2).
+ *  - a tax invoice of a business connected to ZATCA proper goes to the customer
+ *    only after ZATCA clears it (detailed guideline §6.4, technical guideline v2
+ *    §4.3.2). A test connection never holds a real invoice.
  */
 import type { SaudiInvoiceType } from '@zatca/shared'
 import type { invoices } from '#/db/schema'
@@ -56,9 +57,11 @@ export function viewInvoice<T extends Row>(row: T, units: ViewUnit[], env: Onboa
 export function heldForClearance(
   invoice: Pick<Row, 'zatcaStatus' | 'status' | 'createdAt'>,
   type: SaudiInvoiceType,
-  since: Date | null,
+  units: ViewUnit[],
+  env: OnboardingEnv | null,
 ): boolean {
-  if (type !== 'standard' || ACCEPTED.has(invoice.zatcaStatus)) return false
+  if (env !== 'production' || type !== 'standard' || ACCEPTED.has(invoice.zatcaStatus)) return false
+  const since = connectedSince(units, env)
   if (!since) return ['signed', 'pending_clearance', 'rejected'].includes(invoice.zatcaStatus)
   // Issued before the business connected: the customer has had it since.
   return !(invoice.zatcaStatus === 'not_required' && invoice.status !== 'draft' && invoice.createdAt < since)

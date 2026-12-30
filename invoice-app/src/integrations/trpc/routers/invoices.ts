@@ -10,7 +10,7 @@ import { throwNotFound } from "../errors";
 import { FREE_INVOICE_LIMIT, startOfCurrentMonth } from "#/lib/billing/free-plan";
 import { isNote, isUnsent } from "#/lib/zatca/document-kind";
 import { resolveZatcaEnv } from "#/lib/zatca/egs-records";
-import { connectedSince, heldForClearance, viewInvoice } from "#/lib/zatca/invoice-view";
+import { heldForClearance, viewInvoice } from "#/lib/zatca/invoice-view";
 import { initialZatcaStatus } from "#/lib/zatca/queue";
 import { savedInvoiceType } from "#/lib/workspace/document-display";
 import { withEffectiveStatus } from "#/lib/workspace/invoice-status";
@@ -119,7 +119,7 @@ export const invoicesRouter = createTRPCRouter({
         business: businessRows[0] ? { ...businessRows[0], ...invoice.zatcaParties?.seller } : null,
         client,
         /** Not for the customer yet: every download and share button checks this. */
-        zatcaHold: heldForClearance(invoice, savedInvoiceType({ zatcaSubtype: invoice.zatcaSubtype, client }), connectedSince(units, env)),
+        zatcaHold: heldForClearance(invoice, savedInvoiceType({ zatcaSubtype: invoice.zatcaSubtype, client }), units, env),
         /** For credit/debit notes: the invoice they correct. */
         original: originalRows[0] ?? null,
       };

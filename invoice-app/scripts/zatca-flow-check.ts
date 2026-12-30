@@ -101,7 +101,7 @@ const VAT = '300000000000003'
 const address = { street: 'King Fahd Road', buildingNumber: '1234', additionalNumber: null, district: 'Al Olaya', city: 'Riyadh', postalCode: '12211' }
 
 /** One connected business with a customer that has a VAT number. */
-async function shop(o: { pro?: boolean; autoSend?: boolean; certNotAfter?: Date; env?: 'sandbox' | 'simulation' } = {}) {
+async function shop(o: { pro?: boolean; autoSend?: boolean; certNotAfter?: Date; env?: 'sandbox' | 'simulation' | 'production' } = {}) {
   const id = `check-${crypto.randomUUID()}`
   await db.insert(s.user).values({ id, name: 'ZATCA check', email: `delivered+${id}@resend.dev` } as typeof s.user.$inferInsert)
   await db.insert(s.businesses).values({ id, ownerId: id, nameAr: 'مؤسسة قافتر', vatNumber: VAT, crNumber: '1010010000', ...address })
@@ -166,6 +166,7 @@ const part = async (n: string, title: string, run: () => Promise<void>) => {
   console.log(`\n${n}. ${title}`)
   answer = 'accept'
   storeFails = () => false
+  process.env.ZATCA_ENV = 'simulation'
   try {
     await run()
   } catch (e) {
@@ -219,13 +220,24 @@ try {
   })
 
   await part('3', 'a business invoice is held until ZATCA clears it', async () => {
+    const test = await shop()
+    const tested = await test.create({ b2b: true })
+    check('connected to a test environment: not held', (await test.invoices.get({ id: tested })).zatcaHold === false)
+    answer = 'refuse'
+    await test.send(tested)
+    check('nor when the test was refused', (await test.invoices.get({ id: tested })).zatcaHold === false)
+    answer = 'accept'
+    // Still the made-up ZATCA: no request leaves this machine.
+    process.env.ZATCA_ENV = 'production'
+    check('gone live since, not connected there: not held', (await test.invoices.get({ id: tested })).zatcaHold === false)
+    const live = (o: { autoSend?: boolean } = {}) => shop({ ...o, env: 'production' })
     const hold = async (a: Awaited<ReturnType<typeof shop>>, id: string) => (await a.invoices.get({ id })).zatcaHold
-    const a = await shop({ autoSend: false })
+    const a = await live({ autoSend: false })
     const id = await a.create({ b2b: true })
     check('automatic sending off: held', (await hold(a, id)) === true)
     check('a simplified invoice is not held', (await hold(a, await a.create())) === false)
     check('a draft is held', (await hold(a, await a.create({ b2b: true, status: 'draft' }))) === true)
-    const b = await shop()
+    const b = await live()
     await db.update(s.clients).set({ city: null }).where(eq(s.clients.id, b.id))
     const bad = await b.create({ b2b: true })
     check('not sent because of missing customer details', (await code(b.send(bad))) === 'BUYER_NOT_READY')
@@ -235,6 +247,9 @@ try {
     const before = await a.create({ b2b: true })
     await set(before, { createdAt: new Date(Date.now() - 10 * DAY), zatcaStatus: 'not_required' })
     check('an invoice given out before the business connected is not held', (await hold(a, before)) === false)
+    const open = await a.create({ b2b: true })
+    delete process.env.ZATCA_ENV
+    check('feature switched off: nothing is held', (await hold(a, open)) === false)
   })
 
   await part('4', 'credit notes never exceed the invoice', async () => {

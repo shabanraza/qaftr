@@ -96,7 +96,7 @@ function WorkspaceNewInvoicePage() {
           clients={clientsQuery.data ?? []}
           nextSeq={nextSeq}
           zatcaConnected={Boolean(zatcaStatus?.unit?.autoSend && !zatcaStatus.gate && !zatcaStatus.problem && allowanceLeft(zatcaStatus.allowance))}
-          clearanceFirst={Boolean(zatcaStatus?.unit && !zatcaStatus.gate)}
+          clearanceFirst={Boolean(zatcaStatus?.unit && zatcaStatus.env === 'production')}
           onSave={handleSave}
           onSaveCustomer={handleSaveCustomer}
         />
