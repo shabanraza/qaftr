@@ -1,12 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { Link } from '@tanstack/react-router'
 import {
   AlertTriangleIcon,
-  ArrowUpRightIcon,
   CheckCircle2Icon,
   FileUpIcon,
   InfoIcon,
-  ShieldCheckIcon,
   XCircleIcon,
 } from 'lucide-react'
 import type { ZatcaXmlInspection, ZatcaXmlReport } from '@zatca/shared/zatca-phase2'
@@ -17,10 +14,10 @@ import { getXmlValidatorCopy } from '#/lib/sa/xml-validator-copy'
 import { toArabicIndic } from '#/lib/sa/format'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '#/components/ui/card'
 import { Field, FieldDescription, FieldLabel } from '#/components/ui/field'
 import { Spinner } from '#/components/ui/spinner'
 import { Textarea } from '#/components/ui/textarea'
+import { ToolColumns, ToolMore, ToolPanel } from '#/components/tools/ToolKit'
 import { cn } from '#/lib/utils'
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024
@@ -68,7 +65,6 @@ export function ZatcaXmlValidator({ lang }: { lang: MarketingLang }) {
   const fileRef = useRef<HTMLInputElement>(null)
   const [value, setValue] = useState('')
   const [fileError, setFileError] = useState<FileError | null>(null)
-  const search = lang === 'en' ? { lang: 'en' as const } : {}
   const { result, pending } = useInspection(value)
 
   const report = result?.ok ? result.report : null
@@ -98,103 +94,88 @@ export function ZatcaXmlValidator({ lang }: { lang: MarketingLang }) {
   }
 
   return (
-    <section className="mx-auto max-w-6xl px-5 pb-16 md:px-8">
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
-        <Card className="min-w-0 overflow-hidden border-border/80 py-0 shadow-sm">
-          <CardHeader className="gap-2 border-b border-border/60 bg-muted/20 px-5 py-5">
-            <CardTitle className="font-[family-name:var(--font-qaftr-display)] text-xl">
-              <h2>{copy.inputLabel}</h2>
-            </CardTitle>
-            <CardDescription>{copy.privacyNote}</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-5 px-5 py-6">
-            <div className="flex flex-wrap gap-2">
-              <input
-                ref={fileRef}
-                type="file"
-                accept=".xml,text/xml,application/xml"
-                className="sr-only"
-                aria-label={copy.upload}
-                onChange={(e) => void onFile(e.target.files?.[0])}
-              />
-              <Button type="button" variant="default" onClick={() => fileRef.current?.click()}>
-                <FileUpIcon data-icon="inline-start" aria-hidden />
-                {copy.upload}
+    <section className="qaftr-wrap pb-6">
+      <ToolColumns stretch={!result}>
+        <ToolPanel title={copy.inputLabel} hideTitle>
+          <div className="relative flex flex-wrap gap-2">
+            <input
+              ref={fileRef}
+              type="file"
+              accept=".xml,text/xml,application/xml"
+              className="sr-only"
+              aria-label={copy.upload}
+              onChange={(e) => void onFile(e.target.files?.[0])}
+            />
+            <Button type="button" variant="default" onClick={() => fileRef.current?.click()}>
+              <FileUpIcon data-icon="inline-start" aria-hidden />
+              {copy.upload}
+            </Button>
+            <Button type="button" variant="outline" onClick={() => void loadSample().then(setXml)}>
+              {copy.sample}
+            </Button>
+            {value ? (
+              <Button type="button" variant="ghost" onClick={() => setXml('')}>
+                {copy.clear}
               </Button>
-              <Button type="button" variant="outline" onClick={() => void loadSample().then(setXml)}>
-                {copy.sample}
-              </Button>
-              {value ? (
-                <Button type="button" variant="ghost" onClick={() => setXml('')}>
-                  {copy.clear}
-                </Button>
-              ) : null}
-            </div>
-            <p className="-mt-2 text-xs text-muted-foreground">{copy.uploadHint}</p>
-            <Field>
-              <FieldLabel htmlFor={inputId}>{copy.inputLabel}</FieldLabel>
-              <Textarea
-                id={inputId}
-                dir="ltr"
-                rows={12}
-                autoComplete="off"
-                spellCheck={false}
-                className="max-h-[28rem] font-mono text-xs break-all"
-                placeholder='<?xml version="1.0" encoding="UTF-8"?>'
-                value={value}
-                onChange={(e) => setXml(e.target.value)}
-              />
-              <FieldDescription>{copy.inputHint}</FieldDescription>
-            </Field>
-            {fileError ? (
-              <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
-                {copy.errors[fileError]}
-              </p>
             ) : null}
-          </CardContent>
-        </Card>
-
-        <div className="flex min-w-0 flex-col gap-6">
-          <Card className="min-w-0 border-border/80 py-0 shadow-sm" aria-live="polite">
-            <CardHeader className="px-5 pt-5">
-              <CardTitle className="font-[family-name:var(--font-qaftr-display)] text-xl">
-                <h2>{copy.resultTitle}</h2>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-5 px-5 pb-5">
-              {pending ? (
-                <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Spinner aria-hidden />
-                  {copy.checking}
-                </p>
-              ) : !result ? (
-                <p className="text-sm text-muted-foreground">{copy.emptyResult}</p>
-              ) : !result.ok ? (
-                <p role="alert" className="flex gap-2 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
-                  <XCircleIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
-                  {copy.errors[result.error]}
-                </p>
-              ) : (
-                <Report report={result.report} lang={lang} />
-              )}
-            </CardContent>
-          </Card>
-
-          <div className="flex gap-3 rounded-xl border border-border/80 bg-muted/20 p-4 text-sm text-muted-foreground">
-            <ShieldCheckIcon className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
-            <p>{copy.officialNote}</p>
           </div>
+          <Field>
+            <FieldLabel htmlFor={inputId}>{copy.inputLabel}</FieldLabel>
+            <Textarea
+              id={inputId}
+              dir="ltr"
+              rows={12}
+              autoComplete="off"
+              spellCheck={false}
+              className="h-64 field-sizing-fixed font-mono text-xs break-all"
+              placeholder='<?xml version="1.0" encoding="UTF-8"?>'
+              value={value}
+              onChange={(e) => setXml(e.target.value)}
+            />
+            <FieldDescription>{copy.inputHint}</FieldDescription>
+          </Field>
+          <p className="text-xs text-muted-foreground">
+            {copy.uploadHint} {copy.privacyNote}
+          </p>
+          {fileError ? (
+            <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+              {copy.errors[fileError]}
+            </p>
+          ) : null}
+        </ToolPanel>
 
-          <div className="rounded-xl border border-dashed border-[var(--qaftr-gold)]/60 p-4 text-sm">
-            <p className="font-semibold text-foreground">{copy.ctaTitle}</p>
-            <p className="mt-1 text-muted-foreground">{copy.ctaBody}</p>
-            <Link to="/tools/fatora" search={search} className="mt-2 inline-flex items-center gap-1 font-medium">
-              {copy.ctaLink}
-              <ArrowUpRightIcon className="size-4 rtl:-scale-x-100" aria-hidden />
-            </Link>
-          </div>
-        </div>
-      </div>
+        <ToolPanel
+          title={copy.resultTitle}
+          result
+          live={
+            pending ? (
+              <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Spinner aria-hidden />
+                {copy.checking}
+              </p>
+            ) : !result ? (
+              <p className="text-sm text-muted-foreground">{copy.emptyResult}</p>
+            ) : result.ok ? (
+              <ReportStatus report={result.report} lang={lang} />
+            ) : null
+          }
+        >
+          {pending || !result ? null : !result.ok ? (
+            <p role="alert" className="flex gap-2 rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+              <XCircleIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
+              {copy.errors[result.error]}
+            </p>
+          ) : (
+            <Report report={result.report} lang={lang} />
+          )}
+        </ToolPanel>
+      </ToolColumns>
+      <ToolMore
+        lang={lang}
+        note={copy.officialNote}
+        linksTitle={copy.ctaTitle}
+        links={[{ to: '/tools/fatora', label: copy.ctaLink }]}
+      />
     </section>
   )
 }
@@ -203,7 +184,7 @@ function StatusIcon({ severity, className }: { severity: Severity; className?: s
   const cls = cn('mt-0.5 size-4 shrink-0', className)
   if (severity === 'ok') return <CheckCircle2Icon className={cn(cls, 'text-primary')} aria-hidden />
   if (severity === 'error') return <XCircleIcon className={cn(cls, 'text-destructive')} aria-hidden />
-  if (severity === 'warning') return <AlertTriangleIcon className={cn(cls, 'text-[var(--qaftr-gold)]')} aria-hidden />
+  if (severity === 'warning') return <AlertTriangleIcon className={cn(cls, 'text-[var(--qaftr-gold-ink)]')} aria-hidden />
   return <InfoIcon className={cn(cls, 'text-muted-foreground')} aria-hidden />
 }
 
@@ -219,7 +200,7 @@ function Section({
   children: React.ReactNode
 }) {
   return (
-    <section data-testid={testId} className="border-t border-border/60 pt-4">
+    <section data-testid={testId} className="border-t border-border pt-3">
       <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
         <StatusIcon severity={severity} className="mt-0" />
         {title}
@@ -243,9 +224,33 @@ function Item({ severity, children, detail }: { severity: Severity; children: Re
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-0.5 border-b border-border/60 py-2 last:border-0 sm:flex-row sm:justify-between sm:gap-4">
+    <div className="flex flex-col gap-0.5 border-b border-border py-1.5 last:border-0 sm:flex-row sm:justify-between sm:gap-4">
       <dt className="text-sm text-muted-foreground">{label}</dt>
       <dd className="min-w-0 break-all text-sm font-medium text-foreground sm:text-end">{children}</dd>
+    </div>
+  )
+}
+
+function ReportStatus({ report, lang }: { report: ZatcaXmlReport; lang: MarketingLang }) {
+  const copy = getXmlValidatorCopy(lang)
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <span
+        data-testid="xml-status"
+        className={cn(
+          'inline-flex items-center gap-1.5 text-sm font-semibold',
+          report.errorCount ? 'text-destructive' : 'text-primary',
+        )}
+      >
+        {report.errorCount ? <XCircleIcon className="size-4" aria-hidden /> : <CheckCircle2Icon className="size-4" aria-hidden />}
+        {report.errorCount ? copy.statusIssues(report.errorCount) : copy.statusOk}
+      </span>
+      {report.warningCount ? (
+        <span className="text-sm text-[var(--qaftr-gold-ink)]">· {copy.statusWarnings(report.warningCount)}</span>
+      ) : null}
+      <Badge variant="outline" data-testid="xml-type">
+        {copy.types[report.summary.subtype]} · {copy.kinds[report.summary.kind]}
+      </Badge>
     </div>
   )
 }
@@ -273,24 +278,6 @@ function Report({ report, lang }: { report: ZatcaXmlReport; lang: MarketingLang 
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2">
-        <span
-          data-testid="xml-status"
-          className={cn(
-            'inline-flex items-center gap-1.5 text-sm font-semibold',
-            report.errorCount ? 'text-destructive' : 'text-primary',
-          )}
-        >
-          {report.errorCount ? <XCircleIcon className="size-4" aria-hidden /> : <CheckCircle2Icon className="size-4" aria-hidden />}
-          {report.errorCount ? copy.statusIssues(report.errorCount) : copy.statusOk}
-        </span>
-        {report.warningCount ? (
-          <span className="text-sm text-[var(--qaftr-gold)]">· {copy.statusWarnings(report.warningCount)}</span>
-        ) : null}
-        <Badge variant="outline" data-testid="xml-type">
-          {copy.types[subtypeKey]} · {copy.kinds[summary.kind]}
-        </Badge>
-      </div>
 
       <dl>
         <Row label={copy.summary.number}>

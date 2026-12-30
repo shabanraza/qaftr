@@ -1,5 +1,4 @@
 import { useDeferredValue, useMemo } from 'react'
-import { InfoIcon } from 'lucide-react'
 import { CREDIT_NOTE_REASONS, computeSaudiDocumentTotals, validateCreditNote } from '@zatca/shared'
 import { track } from '#/lib/analytics/track'
 import type { MarketingLang } from '#/lib/marketing/lang'
@@ -9,14 +8,13 @@ import { buildCreditNoteHtml } from '#/lib/documents/document-html'
 import { createEmptyCreditNoteDraft } from '#/lib/documents/draft'
 import type { CreditNoteDraft } from '#/lib/documents/draft'
 import { Section, TextField } from '#/components/invoice-kit/FormKit'
+import { FieldRow } from '#/components/tools/ToolKit'
 import { Field, FieldLabel } from '#/components/ui/field'
 import { NativeSelect, NativeSelectOption } from '#/components/ui/native-select'
 import {
   DocumentShell,
   LinesEditor,
-  OutputLangPicker,
   PartyFields,
-  TotalsList,
   defaultOutputLang,
   formatSar,
   safeFilePart,
@@ -57,46 +55,37 @@ export function CreditNoteTool({ lang }: { lang: MarketingLang }) {
         }),
     })
 
-  const linked = (
-    <p className="flex gap-2 rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground">
-      <InfoIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
-      <span>
-        {copy.linkedNote} {copy.deadlineNote}
-      </span>
-    </p>
-  )
-
   const form = (
     <>
-      <OutputLangPicker lang={lang} name="cn-output" value={draft.outputLang} onChange={(outputLang) => update({ outputLang })} />
-      <Section legend={copy.formTitle}>
-        <div className="grid gap-4 sm:grid-cols-2">
+      <Section legend={copy.formTitle} hideLegend>
+        <FieldRow cols={2} pairs>
           <TextField id="cn-number" label={copy.number} value={draft.number} onChange={(number) => update({ number })} ltr />
           <TextField id="cn-date" label={copy.date} type="date" value={draft.date} onChange={(date) => update({ date })} ltr />
-        </div>
+        </FieldRow>
       </Section>
       <Section legend={copy.originalTitle}>
-        {linked}
-        <div className="grid gap-4 sm:grid-cols-2">
+        <FieldRow cols={2} pairs>
           <TextField id="cn-orig-number" label={copy.originalNumber} value={draft.originalInvoiceNumber} onChange={(originalInvoiceNumber) => update({ originalInvoiceNumber })} ltr />
           <TextField id="cn-orig-date" label={copy.originalDate} type="date" value={draft.originalInvoiceDate} onChange={(originalInvoiceDate) => update({ originalInvoiceDate })} ltr />
-        </div>
-        <Field className="min-w-0 gap-1.5">
-          <FieldLabel htmlFor="cn-reason">{copy.reason}</FieldLabel>
-          <NativeSelect
-            id="cn-reason"
-            value={draft.reason}
-            onChange={(e) => update({ reason: e.target.value as CreditNoteDraft['reason'] })}
-          >
-            <NativeSelectOption value="">{copy.reasonPlaceholder}</NativeSelectOption>
-            {CREDIT_NOTE_REASONS.map((r) => (
-              <NativeSelectOption key={r} value={r}>
-                {copy.reasons[r]}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-        </Field>
-        <TextField id="cn-reason-detail" label={copy.reasonDetail} hint={copy.reasonDetailHint} value={draft.reasonDetail} onChange={(reasonDetail) => update({ reasonDetail })} />
+        </FieldRow>
+        <FieldRow cols={2}>
+          <Field className="min-w-0">
+            <FieldLabel htmlFor="cn-reason">{copy.reason}</FieldLabel>
+            <NativeSelect
+              id="cn-reason"
+              value={draft.reason}
+              onChange={(e) => update({ reason: e.target.value as CreditNoteDraft['reason'] })}
+            >
+              <NativeSelectOption value="">{copy.reasonPlaceholder}</NativeSelectOption>
+              {CREDIT_NOTE_REASONS.map((r) => (
+                <NativeSelectOption key={r} value={r}>
+                  {copy.reasons[r]}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </Field>
+          <TextField id="cn-reason-detail" label={copy.reasonDetail} hint={copy.reasonDetailHint} value={draft.reasonDetail} onChange={(reasonDetail) => update({ reasonDetail })} />
+        </FieldRow>
       </Section>
       <PartyFields
         idPrefix="cn-seller"
@@ -119,7 +108,9 @@ export function CreditNoteTool({ lang }: { lang: MarketingLang }) {
         onChange={(patch) => update({ buyer: { ...draft.buyer, ...patch } })}
       />
       <LinesEditor idPrefix="cn" copy={copy} lines={draft.lines} onChange={(lines) => update({ lines })} />
-      <TextField id="cn-notes" label={copy.notes} value={draft.notes} onChange={(notes) => update({ notes })} multiline />
+      <div className="px-4 py-3">
+        <TextField id="cn-notes" label={copy.notes} value={draft.notes} onChange={(notes) => update({ notes })} multiline />
+      </div>
     </>
   )
 
@@ -137,8 +128,10 @@ export function CreditNoteTool({ lang }: { lang: MarketingLang }) {
       }
       alertRef={dl.alertRef}
       form={form}
-      summary={<TotalsList lang={lang} totals={totals} />}
-      notice={<p>{copy.linkedNote}</p>}
+      outputLang={draft.outputLang}
+      onOutputLangChange={(outputLang) => update({ outputLang })}
+      totals={totals}
+      notice={<p>{copy.linkedNote} {copy.deadlineNote}</p>}
       previewHtml={previewHtml}
       totalLabel={all.common.total}
       totalText={formatSar(totals.total, lang)}

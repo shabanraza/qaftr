@@ -13,14 +13,11 @@ type Faq = { question: string; answer: string }[];
 type CalculatorCopy = {
   seo: Seo;
   /** Badge above the form. */
-  chip: string;
   cardTitle: string;
-  cardNote: string;
   resultsTitle: string;
   emptyHint: string;
   tooLargeHint: string;
   /** Call to action into Qaftr under the result. */
-  ctaBody: string;
   cta: string;
   relatedTitle: string;
   related: { to: string; label: string }[];
@@ -119,9 +116,7 @@ const ar: EmployerToolsCopy = {
       description:
         "احسب مكافأة نهاية الخدمة وفق نظام العمل السعودي: أدخل آخر أجر ومدة الخدمة وسبب انتهاء العلاقة، واعرف المبلغ مع خطوات الحساب. مجاناً ودون تسجيل.",
     },
-    chip: "نظام العمل · المادة ٨٤",
     cardTitle: "حاسبة مكافأة نهاية الخدمة",
-    cardNote: "نصف شهر عن كل سنة من السنوات الخمس الأولى، وشهر عن كل سنة بعدها.",
     wageLabel: "آخر أجر شهري (ر.س)",
     amountPlaceholder: "مثال: 8000",
     wageHint: "الأجر الفعلي الأخير: الأساسي مع البدلات المستحقة بموجب العقد.",
@@ -168,7 +163,6 @@ const ar: EmployerToolsCopy = {
       },
     },
     methodNote: "تُحسب أجزاء السنة بنسبتها: الشهر جزء من اثني عشر جزءاً من السنة، واليوم جزء من ثلاثين جزءاً من الشهر.",
-    ctaBody: "تدير منشأة؟ أصدر فواتيرك الضريبية مع رمز QR وملف PDF من قافتر.",
     cta: "أصدر فاتورة ضريبية مجاناً",
     relatedTitle: "أدوات ذات صلة",
     related: [
@@ -217,9 +211,7 @@ const ar: EmployerToolsCopy = {
       description:
         "احسب خصم التأمينات الاجتماعية من راتب الموظف وحصة صاحب العمل والراتب الصافي: أدخل الأساسي وبدل السكن والجنسية، مع بيان النسب. مجاناً ودون تسجيل.",
     },
-    chip: "التأمينات الاجتماعية",
     cardTitle: "حاسبة التأمينات والراتب الصافي",
-    cardNote: "أجر الاشتراك هو الراتب الأساسي مع بدل السكن، بحد أعلى ٤٥٬٠٠٠ ريال شهرياً.",
     basicLabel: "الراتب الأساسي (ر.س)",
     housingLabel: "بدل السكن (ر.س)",
     otherLabel: "بدلات أخرى (ر.س)",
@@ -248,7 +240,6 @@ const ar: EmployerToolsCopy = {
     totalContribution: "إجمالي الاشتراك الشهري",
     gross: "إجمالي الراتب",
     net: "الراتب الصافي",
-    ctaBody: "تدير منشأة؟ أصدر فواتيرك الضريبية مع رمز QR وملف PDF من قافتر.",
     cta: "أصدر فاتورة ضريبية مجاناً",
     relatedTitle: "أدوات ذات صلة",
     related: [
@@ -300,9 +291,7 @@ const en: EmployerToolsCopy = {
       description:
         "Calculate the end-of-service award under the Saudi Labor Law: enter the last wage, service period and reason for leaving, and see the amount with the steps.",
     },
-    chip: "Labor Law · Article 84",
     cardTitle: "End-of-service calculator",
-    cardNote: "Half a month's wage per year for the first five years, then one month's wage per year.",
     wageLabel: "Last monthly wage (SAR)",
     amountPlaceholder: "e.g. 8000",
     wageHint: "The last actual wage: basic plus the allowances due under the contract.",
@@ -351,7 +340,6 @@ const en: EmployerToolsCopy = {
       },
     },
     methodNote: "Part years are pro-rated: a month counts as one twelfth of a year and a day as one thirtieth of a month.",
-    ctaBody: "Running a business? Issue your tax invoices with a QR code and PDF in Qaftr.",
     cta: "Create a free tax invoice",
     relatedTitle: "Related tools",
     related: [
@@ -400,9 +388,7 @@ const en: EmployerToolsCopy = {
       description:
         "Calculate the GOSI deduction, the employer contribution and the net salary: enter basic salary, housing allowance and nationality, with the rates shown.",
     },
-    chip: "Social insurance (GOSI)",
     cardTitle: "GOSI and net salary calculator",
-    cardNote: "The contributory wage is basic salary plus housing allowance, capped at SAR 45,000 a month.",
     basicLabel: "Basic salary (SAR)",
     housingLabel: "Housing allowance (SAR)",
     otherLabel: "Other allowances (SAR)",
@@ -433,7 +419,6 @@ const en: EmployerToolsCopy = {
     totalContribution: "Total monthly contribution",
     gross: "Gross salary",
     net: "Net salary",
-    ctaBody: "Running a business? Issue your tax invoices with a QR code and PDF in Qaftr.",
     cta: "Create a free tax invoice",
     relatedTitle: "Related tools",
     related: [

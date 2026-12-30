@@ -53,7 +53,6 @@ const aeCopyAr = {
     title: 'التحقق من صيغة رقم التسجيل الضريبي (TRN) في الإمارات',
     subtitle:
       'يتكوّن رقم التسجيل الضريبي الإماراتي من 15 رقماً ويبدأ بـ 100. الصق الرقم بأي شكل، بمسافات أو شرطات أو بالأرقام العربية، وسننسّقه ونفحص صيغته.',
-    badge: 'الإمارات · رقم التسجيل الضريبي',
     inputLabel: 'رقم التسجيل الضريبي (TRN)',
     inputPlaceholder: '100XXXXXXXXXXXX',
     inputHint: 'تُقبل المسافات والشرطات والأرقام العربية (١٢٣).',
@@ -72,9 +71,6 @@ const aeCopyAr = {
     formatOnlyBody:
       'تتحقق هذه الأداة من صيغة الرقم فقط، ولا تستطيع معرفة ما إذا كان مسجّلاً أو سارياً. للتأكد من حالة التسجيل استخدم خدمة التحقق من رقم التسجيل الضريبي على الموقع الرسمي للهيئة الاتحادية للضرائب.',
     ftaLink: 'موقع الهيئة الاتحادية للضرائب (FTA)',
-    nextTitle: 'الخطوة التالية',
-    nextBody:
-      'احسب ضريبة 5٪ على فاتورتك، أو اعرف موعد إلزام شركتك بالفوترة الإلكترونية.',
     nextVat: 'حاسبة ضريبة 5٪',
     nextReadiness: 'اختبار الجاهزية',
     faqTitle: 'أسئلة شائعة عن رقم التسجيل الضريبي في الإمارات',
@@ -178,6 +174,7 @@ const aeCopyAr = {
     submit: 'اعرض موعد الإلزام',
     reset: 'ابدأ من جديد',
     resultTitle: 'نتيجتك',
+    resultEmpty: 'أجب عن الأسئلة لعرض نتيجتك.',
     phases: {
       'large-business': 'المرحلة الأولى — شركات إيراداتها 50 مليون درهم فأكثر',
       'other-business': 'المرحلة الثانية — باقي الشركات',
@@ -359,7 +356,6 @@ const aeCopyEn: AeCopy = {
     title: 'UAE TRN format checker',
     subtitle:
       'A UAE Tax Registration Number has 15 digits and starts with 100. Paste it in any shape — spaces, dashes or Arabic digits — and we tidy it up and check the format.',
-    badge: 'UAE · TRN',
     inputLabel: 'Tax Registration Number (TRN)',
     inputPlaceholder: '100XXXXXXXXXXXX',
     inputHint: 'Spaces, dashes and Arabic digits (١٢٣) are fine.',
@@ -378,9 +374,6 @@ const aeCopyEn: AeCopy = {
     formatOnlyBody:
       'This tool checks the shape of the number only. It cannot tell whether a TRN is registered or active. To confirm registration status, use the TRN verification service on the FTA’s official website.',
     ftaLink: 'Federal Tax Authority (FTA) website',
-    nextTitle: 'Next step',
-    nextBody:
-      'Work out 5% VAT for your invoice, or find your mandatory e-invoicing date.',
     nextVat: '5% VAT calculator',
     nextReadiness: 'Readiness checker',
     faqTitle: 'UAE TRN — frequently asked questions',
@@ -485,6 +478,7 @@ const aeCopyEn: AeCopy = {
     submit: 'Show my deadline',
     reset: 'Start over',
     resultTitle: 'Your result',
+    resultEmpty: 'Answer the questions to see your result.',
     phases: {
       'large-business': 'Phase 1 — businesses with revenue of AED 50M or more',
       'other-business': 'Phase 2 — all other businesses',

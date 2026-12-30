@@ -49,7 +49,6 @@ export type QrCopy = {
   formatOnlyNote: string
   privacyNote: string
   ctaTitle: string
-  ctaBody: string
   ctaLink: string
   faqTitle: string
   faq: { question: string; answer: string }[]
@@ -125,7 +124,6 @@ const ar: QrCopy = {
     'تفحص هذه الأداة صيغة الرمز وحقوله فقط، ولا تؤكد أن الفاتورة مسجلة لدى هيئة الزكاة والضريبة والجمارك. للتحقق الرسمي امسح الرمز بتطبيق الهيئة للضريبة (VAT app).',
   privacyNote: 'تتم القراءة داخل متصفحك، ولا تُرسل الصورة أو النص إلى خوادمنا.',
   ctaTitle: 'تحتاج فاتورة برمز QR صحيح؟',
-  ctaBody: 'أنشئ فاتورة ضريبية مبسطة أو قياسية برمز QR متوافق مع المرحلة الأولى مجاناً.',
   ctaLink: 'أنشئ فاتورة ضريبية',
   faqTitle: 'أسئلة شائعة عن رمز QR في الفاتورة',
   faq: [
@@ -226,7 +224,6 @@ const en: QrCopy = {
     "This tool checks the code's format and fields only. It does not confirm that the invoice is registered with ZATCA. For official verification, scan the code with ZATCA's VAT app.",
   privacyNote: 'Decoding happens in your browser. The image and text are not sent to our servers.',
   ctaTitle: 'Need an invoice with a correct QR code?',
-  ctaBody: 'Create a simplified or standard tax invoice with a Phase 1 compliant QR code for free.',
   ctaLink: 'Create a tax invoice',
   faqTitle: 'E-invoice QR code FAQ',
   faq: [

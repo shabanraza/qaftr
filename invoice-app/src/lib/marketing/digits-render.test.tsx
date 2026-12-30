@@ -7,8 +7,7 @@ import { getToolsCopy } from '#/lib/tools/copy'
 // dynamic import inside a test counts against the test timeout.
 import { InstantInvoiceTool } from '#/components/instant-invoice/InstantInvoiceTool'
 import { VatCalculatorTool } from '#/components/tools/VatCalculatorTool'
-import { ToolsHubGrid } from '#/components/tools/ToolsHubGrid'
-import { AeCrossLinkCard } from '#/components/ae/AeCrossLinkCard'
+import { ToolsHub } from '#/components/tools/ToolsHub'
 
 /**
  * Saudi Arabic UI uses Arabic-Indic digits, including strings that are built
@@ -87,8 +86,7 @@ describe('Saudi Arabic digits in built strings', () => {
   it('/tools hub cards and UAE cross-link', async () => {
     const { container } = renderWithRouter(
       <>
-        <ToolsHubGrid lang="ar" />
-        <AeCrossLinkCard lang="ar" />
+        <ToolsHub lang="ar" />
       </>,
     )
     await screen.findAllByRole('link')
