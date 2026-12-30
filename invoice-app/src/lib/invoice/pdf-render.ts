@@ -77,6 +77,19 @@ async function renderHtmlInHiddenIframe(html: string): Promise<{
   return { iframe, doc };
 }
 
+/** Loaded on the first download, so it can be missing: no connection, or a deploy replaced the files. */
+async function loadPdfLibraries() {
+  try {
+    const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
+      import("html2canvas"),
+      import("jspdf"),
+    ]);
+    return { html2canvas, jsPDF };
+  } catch {
+    throw new Error("PDF_LOAD_FAILED");
+  }
+}
+
 export async function htmlToPdfBlob(
   html: string,
   options?: {
@@ -85,14 +98,10 @@ export async function htmlToPdfBlob(
     splitRows?: boolean;
   },
 ): Promise<Blob> {
+  const { html2canvas, jsPDF } = await loadPdfLibraries();
   const { iframe, doc } = await renderHtmlInHiddenIframe(html);
 
   try {
-    const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
-      import("html2canvas"),
-      import("jspdf"),
-    ]);
-
     const body = doc.body;
     const width = Math.max(body.scrollWidth, body.offsetWidth, 794);
     const height = Math.max(body.scrollHeight, body.offsetHeight, 1);
