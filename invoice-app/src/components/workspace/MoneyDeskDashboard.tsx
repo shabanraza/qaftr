@@ -1,22 +1,19 @@
 import { Link } from '@tanstack/react-router'
 import { documentNumber } from '#/lib/zatca/document-kind'
 import { track } from '#/lib/analytics/track'
-import {
-  ArrowUpRight,
-  Clock3,
-  Users,
-  Wallet,
-} from 'lucide-react'
+import { Users } from 'lucide-react'
 import type { MarketingLang } from '#/lib/marketing/lang'
 import { formatMoney } from '#/lib/instant-invoice/copy'
 import { formatDocDate, formatQty, isAwaitingPayment, whatsappMessage, whatsappUrl } from '#/lib/workspace/document-display'
-import { documentBadge, isIssued, monthSalesTotal } from '#/lib/workspace/money-totals'
+import { documentBadge } from '#/lib/workspace/money-totals'
 import { WhatsAppIcon } from '#/components/ui/whatsapp-icon'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { NewMenu, WorkspaceShell } from '#/components/workspace/WorkspaceShell'
 import { cn } from '#/lib/utils'
+import { invoiceStats } from '#/lib/workspace/list-stats'
 import { StatStrip } from './StatStrip'
+import { ListTable, WorkspacePage } from './WorkspaceList'
 import type { Stat } from './StatStrip'
 import { useMutation } from '@tanstack/react-query'
 import { useTRPC } from '#/integrations/trpc/react'
@@ -67,27 +64,14 @@ export function MoneyDeskDashboard({ lang, invoices, clientCount }: MoneyDeskDas
     track('whatsapp_share', { tool: 'workspace' })
   }
 
-  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)
-
-  const monthInvoices = invoices.filter((invoice) => isIssued(invoice) && invoice.issueDate >= monthStart)
   const unpaidInvoices = invoices.filter((invoice) => invoice.status === 'unpaid')
   const overdueInvoices = invoices.filter((invoice) => invoice.status === 'overdue')
-  const paidInvoices = invoices.filter((invoice) => invoice.status === 'paid')
   const followUps = [...overdueInvoices, ...unpaidInvoices]
     .filter((invoice) => isAwaitingPayment(invoice) && (!invoice.dueDate || invoice.dueDate <= addDays(now, 3)))
     .slice(0, 6)
   const recentInvoices = [...invoices]
     .sort((a, b) => b.issueDate.getTime() - a.issueDate.getTime())
     .slice(0, 5)
-
-  // Credit notes reduce the month's sales; drafts are not sales yet.
-  const monthTotal = monthSalesTotal(invoices, now)
-  const unpaidTotal = sumAmounts(
-    invoices
-      .filter((invoice) => invoice.status === 'unpaid' || invoice.status === 'overdue')
-      .map((invoice) => invoice.total),
-  )
-  const paidTotal = sumAmounts(paidInvoices.map((invoice) => invoice.total))
 
   const copy = isArabic
     ? {
@@ -104,13 +88,7 @@ export function MoneyDeskDashboard({ lang, invoices, clientCount }: MoneyDeskDas
         unnamed: 'بيع مباشر',
         notSet: 'غير محدد',
         metrics: {
-          monthTotal: 'إجمالي هذا الشهر',
-          unpaid: 'بانتظار التحصيل',
-          paid: 'تم تحصيله',
           clients: 'العملاء',
-          monthHint: `${formatQty(monthInvoices.length, lang)} فاتورة`,
-          unpaidHint: `${formatQty(unpaidInvoices.length + overdueInvoices.length, lang)} غير مدفوعة`,
-          paidHint: `${formatQty(paidInvoices.length, lang)} مدفوعة`,
           clientsHint: 'محفوظون',
         },
       }
@@ -128,36 +106,16 @@ export function MoneyDeskDashboard({ lang, invoices, clientCount }: MoneyDeskDas
         unnamed: 'Walk-in sale',
         notSet: 'Not set',
         metrics: {
-          monthTotal: 'This month',
-          unpaid: 'Awaiting collection',
-          paid: 'Collected',
           clients: 'Customers',
-          monthHint: `${formatQty(monthInvoices.length, lang)} ${monthInvoices.length === 1 ? 'invoice' : 'invoices'}`,
-          unpaidHint: `${formatQty(unpaidInvoices.length + overdueInvoices.length, lang)} unpaid`,
-          paidHint: `${formatQty(paidInvoices.length, lang)} paid`,
           clientsHint: 'saved',
         },
       }
 
+  const { month, unpaid, paid } = invoiceStats(invoices, lang, now)
   const metrics: Stat[] = [
-    {
-      label: copy.metrics.monthTotal,
-      value: formatMoney(monthTotal, lang),
-      hint: copy.metrics.monthHint,
-      icon: Wallet,
-    },
-    {
-      label: copy.metrics.unpaid,
-      value: formatMoney(unpaidTotal, lang),
-      hint: copy.metrics.unpaidHint,
-      icon: Clock3,
-    },
-    {
-      label: copy.metrics.paid,
-      value: formatMoney(paidTotal, lang),
-      hint: copy.metrics.paidHint,
-      icon: ArrowUpRight,
-    },
+    month,
+    unpaid,
+    paid,
     {
       label: copy.metrics.clients,
       value: formatQty(clientCount, lang),
@@ -173,8 +131,8 @@ export function MoneyDeskDashboard({ lang, invoices, clientCount }: MoneyDeskDas
       title={copy.overview}
       actions={<NewMenu lang={lang} />}
     >
-        <div className="flex flex-col gap-4 p-4 sm:p-6 lg:px-8">
-          <StatStrip soft stats={metrics} />
+        <WorkspacePage>
+          <StatStrip stats={metrics} />
 
           <section className="min-w-0">
             <SectionHeader title={copy.followUps} />
@@ -207,7 +165,7 @@ export function MoneyDeskDashboard({ lang, invoices, clientCount }: MoneyDeskDas
               </>
             )}
           </section>
-        </div>
+        </WorkspacePage>
     </WorkspaceShell>
   )
 }
@@ -226,25 +184,22 @@ type TableProps = {
 function InvoiceTable({ actionHeading, ...row }: TableProps) {
   const { copy } = row
   return (
-    <div className="relative overflow-x-auto">
-      <table className="w-full text-sm">
-        <thead className="border-y border-border text-xs font-medium text-muted-foreground">
-          <tr>
+    <ListTable
+      head={
+        <>
             <th className="py-3 pe-5 text-start">{copy.invoice}</th>
             <th className="hidden px-5 py-3 text-start sm:table-cell">{copy.client}</th>
             <th className="hidden px-5 py-3 text-start sm:table-cell">{row.dateField === 'issueDate' ? copy.date : copy.due}</th>
             <th className="px-3 py-3 text-end sm:px-5">{copy.amount}</th>
             <th className="hidden px-5 py-3 text-start sm:table-cell">{copy.status}</th>
             <th className="py-3 ps-3 text-end sm:ps-5">{actionHeading}</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border border-b border-border">
+        </>
+      }
+    >
           {row.invoices.map((invoice) => (
             <InvoiceRow key={invoice.id} invoice={invoice} {...row} />
           ))}
-        </tbody>
-      </table>
-    </div>
+    </ListTable>
   )
 }
 
@@ -313,8 +268,4 @@ function addDays(date: Date, days: number) {
   const next = new Date(date)
   next.setDate(next.getDate() + days)
   return next
-}
-
-function sumAmounts(values: string[]): string {
-  return values.reduce((total, value) => total + Number(value || 0), 0).toFixed(2)
 }

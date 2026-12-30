@@ -8,14 +8,15 @@ import { useTRPC } from '#/integrations/trpc/react'
 import { ClientB2bBadge } from '#/components/workspace/ClientB2bDetails'
 import { CLIENT_FORM_COPY } from '#/components/workspace/ClientFormFields'
 import { CustomerDialog } from '#/components/workspace/CustomerDialog'
-import { ClickableRow, ListToolbar, noMatches } from '#/components/workspace/WorkspaceList'
+import { StatStrip } from '#/components/workspace/StatStrip'
+import { ClickableRow, ListLoading, ListTable, ListToolbar, WorkspacePage, noMatches } from '#/components/workspace/WorkspaceList'
 import { WorkspaceShell } from '#/components/workspace/WorkspaceShell'
 import { WorkspaceEmpty, WorkspaceError } from '#/components/workspace/WorkspaceState'
 import { Button } from '#/components/ui/button'
-import { Skeleton } from '#/components/ui/skeleton'
 import { buildClientPayload } from '#/lib/workspace/client-form'
 import type { ClientForm } from '#/lib/workspace/client-form'
 import { countLabel } from '#/lib/workspace/count-label'
+import { customerStats } from '#/lib/workspace/list-stats'
 import { matchesSearch } from '#/lib/workspace/list-search'
 import { marketingSearchSchema, resolveLang } from '#/lib/marketing/lang'
 import { buildMarketingHead } from '#/lib/marketing/seo'
@@ -106,11 +107,7 @@ function WorkspaceClientsPage() {
       }
     >
       {isLoading ? (
-        <div className="p-5">
-          <Skeleton className="h-12 w-full rounded-md" />
-          <Skeleton className="mt-2 h-12 w-full rounded-md" />
-          <Skeleton className="mt-2 h-12 w-full rounded-md" />
-        </div>
+        <ListLoading cards={3} />
       ) : isError && !clients ? (
         <WorkspaceError lang={lang} onRetry={() => void refetch()} />
       ) : !clients?.length ? (
@@ -120,15 +117,15 @@ function WorkspaceClientsPage() {
           </Button>
         </WorkspaceEmpty>
       ) : (
-        <>
+        <WorkspacePage>
+        <StatStrip stats={customerStats(clients, lang)} />
         <ListToolbar lang={lang} search={query} onSearch={setQuery} />
         {!shown.length ? (
           <WorkspaceEmpty text={noMatches(lang)} />
         ) : (
-        <div className="relative overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="border-b border-border text-xs font-medium text-muted-foreground">
-              <tr>
+        <ListTable
+          head={
+            <>
                 <th className="px-5 py-3 text-start">{copy.name}</th>
                 <th className="hidden px-5 py-3 text-start md:table-cell">{copy.vat}</th>
                 <th className="hidden px-5 py-3 text-start md:table-cell">{copy.email}</th>
@@ -137,20 +134,20 @@ function WorkspaceClientsPage() {
                 <th className="px-5 py-3">
                   <span className="sr-only">{copy.edit}</span>
                 </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+            </>
+          }
+        >
               {shown.map((client) => (
                 <ClickableRow key={client.id} onOpen={() => setDialog({ client, missing: false })}>
-                  <td className="px-5 py-3 font-medium text-foreground"><bdi>{client.name}</bdi></td>
-                  <td className="hidden px-5 py-3 text-muted-foreground md:table-cell">
+                  <td className="px-5 py-4 font-medium text-foreground"><bdi>{client.name}</bdi></td>
+                  <td className="hidden px-5 py-4 text-muted-foreground md:table-cell">
                     <span dir="ltr">{client.vatNumber || '—'}</span>
                   </td>
-                  <td className="hidden px-5 py-3 text-muted-foreground md:table-cell">{client.email || '—'}</td>
-                  <td className="hidden px-5 py-3 text-muted-foreground md:table-cell">
+                  <td className="hidden px-5 py-4 text-muted-foreground md:table-cell">{client.email || '—'}</td>
+                  <td className="hidden px-5 py-4 text-muted-foreground md:table-cell">
                     <span dir="ltr">{client.phone || '—'}</span>
                   </td>
-                  <td className="px-5 py-3">
+                  <td className="px-5 py-4">
                     <ClientB2bBadge lang={lang} client={client} onFix={() => setDialog({ client, missing: true })} />
                   </td>
                   <td className="px-5 py-3 text-end">
@@ -167,11 +164,9 @@ function WorkspaceClientsPage() {
                   </td>
                 </ClickableRow>
               ))}
-            </tbody>
-          </table>
-        </div>
+        </ListTable>
         )}
-        </>
+        </WorkspacePage>
       )}
       {dialog ? (
         <CustomerDialog

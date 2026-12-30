@@ -47,7 +47,6 @@ export function SampleDashboard({ lang, className }: { lang: MarketingLang; clas
         </ul>
         <div className="min-w-0 flex-1 p-3 sm:p-4 [&_[data-testid=stat-strip]_p:nth-child(2)]:!text-base sm:[&_[data-testid=stat-strip]_p:nth-child(2)]:!text-lg">
           <StatStrip
-            soft
             stats={[
               { label: w.month, value: formatMoney(sum('all'), lang), hint: w.invoices(formatQty(INVOICES.length, lang)) },
               { label: w.awaiting, value: formatMoney(sum('open'), lang), hint: w.unpaid(formatQty(3, lang)) },
