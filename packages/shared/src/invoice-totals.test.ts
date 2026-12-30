@@ -55,3 +55,23 @@ describe("totalsMatch", () => {
     ).toBe(false);
   });
 });
+
+describe("half a halala", () => {
+  // 10,182.30 × 15% = 1,527.345, so VAT is 1,527.35. Binary floats said 1,527.34,
+  // and ZATCA's own arithmetic then disagreed with the saved invoice.
+  const items = [
+    { description: "a", qty: "4.955", unitPrice: "639.77" },
+    { description: "b", qty: "10", unitPrice: "189.23" },
+    { description: "c", qty: "7", unitPrice: "731.42" },
+  ];
+
+  it("rounds up, as ZATCA does", () => {
+    expect(computeInvoiceTotals(items)).toMatchObject({ subtotal: "10182.30", vatAmount: "1527.35", total: "11709.65" });
+  });
+
+  it("still accepts totals from an installed app that rounded down", () => {
+    const computed = computeInvoiceTotals(items);
+    expect(totalsMatch(computed, { subtotal: "10182.30", vatAmount: "1527.34", total: "11709.64" })).toBe(true);
+    expect(totalsMatch(computed, { subtotal: "10182.30", vatAmount: "1527.30", total: "11709.60" })).toBe(false);
+  });
+});
