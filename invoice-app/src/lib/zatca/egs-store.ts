@@ -10,7 +10,6 @@ import { keyRingFromProcessEnv, openCredentialSecrets } from './credential-crypt
 import type { ChainClaim, IssueOutcome, SigningCredential } from './issue'
 import { startOfCurrentMonth } from '#/lib/billing/free-plan'
 import type { OnboardingEnv } from './onboarding'
-import { riyadhInstant } from './riyadh-time'
 
 export async function readChain(egsUnitId: string) {
   const [row] = await db
@@ -24,19 +23,45 @@ export async function readChain(egsUnitId: string) {
 
 /**
  * Invoices of this account that hold a place in this month's free allowance (see
- * allowance.ts). signed_at is set once per document, so a retry never moves or adds one.
+ * allowance.ts). A place belongs to the month the invoice was first signed in: a
+ * retry keeps signed_at, and a refused document sent again leaves its own behind in
+ * zatca_replaced_documents.
  */
 const heldPlaces = (ownerId: string, env: OnboardingEnv, exceptInvoiceId: string | null) => sql`
   SELECT count(*)::int FROM invoices i JOIN egs_units u ON u.id = i.egs_unit_id
    WHERE i.owner_id = ${ownerId} AND u.env = ${env}
      AND coalesce(i.zatca_kind, 'invoice') = 'invoice'
      AND i.zatca_status NOT IN ('not_required', 'draft', 'queued', 'rejected')
-     AND i.signed_at >= ${startOfCurrentMonth().toISOString()}::timestamp
+     AND coalesce(
+           (SELECT min(r.signed_at) FROM zatca_replaced_documents r JOIN egs_units ru ON ru.id = r.egs_unit_id
+             WHERE r.invoice_id = i.id AND ru.env = ${env}),
+           i.signed_at) >= ${startOfCurrentMonth().toISOString()}::timestamp
      AND i.id IS DISTINCT FROM ${exceptInvoiceId}::text`
 
 export async function zatcaUsage(ownerId: string, env: OnboardingEnv, exceptInvoiceId: string | null = null): Promise<number> {
   const res = await db.execute(sql`SELECT (${heldPlaces(ownerId, env, exceptInvoiceId)}) AS n`)
   return Number((res.rows[0] as { n: number }).n)
+}
+
+/** Credit already given on an invoice by other notes that are signed and not refused. */
+const creditGiven = (originalId: string, exceptNoteId: string) => sql`
+  SELECT coalesce(sum(n.total), 0) FROM invoices n
+   WHERE n.billing_reference_invoice_id = ${originalId} AND n.zatca_kind = 'credit-note' AND n.id <> ${exceptNoteId}
+     AND n.zatca_status NOT IN ('not_required', 'draft', 'queued', 'rejected')`
+
+export interface CreditCap {
+  originalId: string
+  /** Total of the invoice being credited, and of this note. */
+  originalTotal: string
+  noteTotal: string
+}
+
+const creditFits = (c: CreditCap, noteId: string) =>
+  sql`(${creditGiven(c.originalId, noteId)}) + ${c.noteTotal}::numeric <= ${c.originalTotal}::numeric`
+
+export async function withinCredit(c: CreditCap, noteId: string): Promise<boolean> {
+  const res = await db.execute(sql`SELECT (${creditFits(c, noteId)}) AS fits`)
+  return (res.rows[0] as { fits: boolean }).fits
 }
 
 export interface ClaimContext {
@@ -47,35 +72,47 @@ export interface ClaimContext {
   env: OnboardingEnv
   /** UUID of the refused (or test-environment) document this one replaces. */
   replacesUuid: string | null
+  /** Its ZATCA status when it was read: if that has changed since, it is not signed. */
+  fromStatus: string
+  /** For a credit note: together with the others it may not exceed the invoice. */
+  credit: CreditCap | null
   /** Free allowance for the month to enforce; null = none. */
   limit: number | null
 }
 
 /**
- * One statement, so it is atomic: advance the EGS chain from prevIcv only if
- * the invoice may still be signed and the account has a place left, archive the
- * document being replaced, then stamp the invoice. Concurrent callers serialize
- * on the egs_units row; the loser sees last_icv moved and gets 0 rows, so two
- * invoices cannot take the last free place either.
+ * One statement, so it is atomic: lock the invoice, advance the EGS chain from
+ * prevIcv only if it may still be signed and the account has a place left,
+ * archive the document being replaced, then stamp the invoice. The lock makes a
+ * delete or a change to draft wait, or makes us see it: a counter value is never
+ * used up without its document. Concurrent callers serialize on the egs_units
+ * row; the loser sees last_icv moved and gets 0 rows, so two invoices cannot take
+ * the last free place, nor two notes the last of the credit.
+ *
+ * issue_date stays the user's (it decides the VAT month); the e-invoice's own
+ * date and time are issue_date_ksa and issue_time_ksa.
  */
 export async function claimChain(x: ClaimContext, c: ChainClaim): Promise<boolean> {
   const iso = (d: Date | null) => (d ? d.toISOString() : null)
   const res = await db.execute(sql`
-    WITH chain AS (
+    WITH doc AS MATERIALIZED (
+      SELECT i.id FROM invoices i LEFT JOIN egs_units u ON u.id = i.egs_unit_id
+       WHERE i.id = ${x.invoiceId}
+         AND i.zatca_uuid IS NOT DISTINCT FROM ${x.replacesUuid}::uuid
+         AND i.zatca_status = ${x.fromStatus}::zatca_status
+         AND ((i.icv IS NULL AND i.zatca_status IN ('not_required', 'draft', 'queued'))
+           OR i.zatca_status = 'rejected'
+           OR u.env <> ${x.env}::zatca_env)
+         FOR UPDATE OF i
+    ), chain AS (
       UPDATE egs_units
          SET last_icv = ${c.icv}, last_pih = ${c.invoiceHash}, updated_at = now()
        WHERE id = ${x.egsUnitId}
          AND status = 'active'
          AND active_credential_id = ${x.credentialId}
          AND last_icv = ${c.prevIcv}
-         AND EXISTS (
-           SELECT 1 FROM invoices i LEFT JOIN egs_units u ON u.id = i.egs_unit_id
-            WHERE i.id = ${x.invoiceId}
-              AND i.zatca_uuid IS NOT DISTINCT FROM ${x.replacesUuid}::uuid
-              AND ((i.icv IS NULL AND i.zatca_status IN ('not_required', 'draft', 'queued'))
-                OR i.zatca_status = 'rejected'
-                OR u.env <> ${x.env}::zatca_env)
-         )
+         AND EXISTS (SELECT 1 FROM doc)
+         AND ${x.credit ? creditFits(x.credit, x.invoiceId) : sql`true`}
          AND (${x.limit}::int IS NULL OR (${heldPlaces(x.ownerId, x.env, x.invoiceId)}) < ${x.limit}::int)
       RETURNING id
     ), replaced AS (
@@ -97,7 +134,7 @@ export async function claimChain(x: ClaimContext, c: ChainClaim): Promise<boolea
            qr_payload = ${c.qrPayload},
            signed_xml_key = ${c.signedXmlKey},
            cleared_xml_key = NULL,
-           issue_date = ${riyadhInstant(c.issueDateKsa, c.issueTimeKsa)}::timestamp,
+           cleared_xml_pending = NULL,
            issue_date_ksa = ${c.issueDateKsa},
            issue_time_ksa = ${c.issueTimeKsa},
            supply_date = ${c.supplyDate},
@@ -134,7 +171,8 @@ export async function saveOutcome(egsUnitId: string, invoiceId: string, zatcaUui
         zatcaStatus: o.status,
         zatcaLastError: o.lastError ?? null,
         ...(o.reportedAt ? { reportedAt: o.reportedAt } : {}),
-        ...(o.clearedXmlKey ? { clearedXmlKey: o.clearedXmlKey } : {}),
+        ...(o.clearedXmlKey ? { clearedXmlKey: o.clearedXmlKey, clearedXmlPending: null } : {}),
+        ...(o.clearedXmlPending ? { clearedXmlPending: o.clearedXmlPending } : {}),
         ...(o.qrPayload ? { qrPayload: o.qrPayload } : {}),
         updatedAt: new Date(),
       })
@@ -162,12 +200,12 @@ export async function saveOutcome(egsUnitId: string, invoiceId: string, zatcaUui
   ])
 }
 
-/** A queued invoice that cannot be sent as it is goes back to "not sent", with the reason. */
+/** A queued invoice that cannot be sent as it is waits for the user, with the reason. */
 export async function unqueue(invoiceId: string, code: string): Promise<void> {
   await db
     .update(invoices)
-    .set({ zatcaStatus: 'not_required', zatcaLastError: { codes: [code], messages: [], retryable: false, httpStatus: 0 }, updatedAt: new Date() })
-    .where(and(eq(invoices.id, invoiceId), eq(invoices.zatcaStatus, 'queued')))
+    .set({ zatcaStatus: 'draft', zatcaLastError: { codes: [code], messages: [], retryable: false, httpStatus: 0 }, updatedAt: new Date() })
+    .where(and(eq(invoices.id, invoiceId), eq(invoices.zatcaStatus, 'queued'), isNull(invoices.icv)))
 }
 
 export async function submissionCount(invoiceId: string): Promise<number> {

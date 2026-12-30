@@ -5,8 +5,8 @@ import { FREE_INVOICE_LIMIT } from '#/lib/billing/free-plan'
  * limit). The same number, and the same calendar month, as saved invoices.
  *
  * What counts: one per invoice ZATCA has accepted or that is signed and
- * waiting, in the month it was signed. Sending it again, in that month or a
- * later one, does not count again.
+ * waiting, in the month it was first signed. Sending it again, in that month or
+ * a later one, does not count again, also when ZATCA refused it at first.
  * What does not: a refused invoice (it gives its place back until it is
  * accepted), and credit or debit notes. A refused invoice can always be
  * corrected and sent again, and an invoice already sent can always be corrected

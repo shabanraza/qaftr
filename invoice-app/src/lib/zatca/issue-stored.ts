@@ -10,7 +10,7 @@ import { db } from '#/db'
 import { businesses, clients, egsUnits, entitlements, invoices, lineItems } from '#/db/schema'
 import { limitFor } from './allowance'
 import { documentNumber, isUnsent } from './document-kind'
-import { claimChain, loadSigningCredential, readChain, saveOutcome, submissionCount, unqueue, zatcaUsage } from './egs-store'
+import { claimChain, loadSigningCredential, readChain, saveOutcome, submissionCount, unqueue, withinCredit, zatcaUsage } from './egs-store'
 import { toZatcaDocument } from './invoice-mapping'
 import { IssueError, issueInvoice } from './issue'
 import type { ZatcaIssueStatus } from './issue'
@@ -78,6 +78,8 @@ async function issue(ownerId: string, invoice: InvoiceRow, env: OnboardingEnv): 
   const problem = unitProblem(unit, business.vatNumber, now)
   if (problem) throw refuse(problem)
 
+  const credit =
+    kind === 'credit-note' && original ? { originalId: original.id, originalTotal: original.total, noteTotal: invoice.total } : null
   const limit = limitFor({ entitlement, kind, zatcaStatus: refused ? 'rejected' : 'draft' })
   const credential = await loadSigningCredential(unit.id, unit.activeCredentialId)
   const store = await r2XmlStore()
@@ -118,6 +120,7 @@ async function issue(ownerId: string, invoice: InvoiceRow, env: OnboardingEnv): 
       deps: {
         readChain: async () => {
           if (limit !== null && (await zatcaUsage(ownerId, env, invoice.id)) >= limit) throw new IssueError('ZATCA_FREE_LIMIT')
+          if (credit && !(await withinCredit(credit, invoice.id))) throw new IssueError('CREDIT_EXCEEDS_INVOICE')
           return readChain(unit.id)
         },
         claim: (c) => {
@@ -130,6 +133,8 @@ async function issue(ownerId: string, invoice: InvoiceRow, env: OnboardingEnv): 
               ownerId,
               env,
               replacesUuid: invoice.zatcaUuid,
+              fromStatus: invoice.zatcaStatus,
+              credit,
               limit,
             },
             c,

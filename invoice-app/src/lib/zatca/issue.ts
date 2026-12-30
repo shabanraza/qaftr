@@ -51,6 +51,8 @@ export interface IssueOutcome {
   warnings: SubmissionResult['warnings']
   errors: SubmissionResult['errors']
   clearedXmlKey?: string
+  /** ZATCA's stamped copy itself, when the XML store could not take it. */
+  clearedXmlPending?: string
   /** For cleared invoices: the QR from ZATCA's stamped copy. */
   qrPayload?: string
   reportedAt?: Date
@@ -76,7 +78,7 @@ export interface SigningCredential extends ZatcaCredentials {
   notAfter?: Date
 }
 
-export type IssueErrorCode = InvoiceMappingErrorCode | 'CHAIN_BUSY' | 'INVOICE_INVALID' | 'SIGNATURE_CHECK_FAILED' | 'ZATCA_FREE_LIMIT'
+export type IssueErrorCode = InvoiceMappingErrorCode | 'CHAIN_BUSY' | 'INVOICE_INVALID' | 'SIGNATURE_CHECK_FAILED' | 'ZATCA_FREE_LIMIT' | 'CREDIT_EXCEEDS_INVOICE'
 
 export class IssueError extends Error {
   readonly code: IssueErrorCode
@@ -196,6 +198,8 @@ export async function issueInvoice(p: {
   return { status, claim }
 }
 
+export const clearedKey = (signedXmlKey: string) => signedXmlKey.replace(/\.xml$/, '-cleared.xml')
+
 /** Clear or report an already-signed invoice (also used by retries). */
 export async function submitClaimed(p: {
   deps: Pick<IssueDeps, 'client' | 'putXml' | 'saveOutcome'>
@@ -244,8 +248,15 @@ export async function submitClaimed(p: {
   }
   if (result.ok && endpoint === 'reporting') outcome.reportedAt = outcome.respondedAt
   if (result.ok && result.clearedInvoiceXml) {
-    outcome.clearedXmlKey = p.claim.signedXmlKey.replace(/\.xml$/, '-cleared.xml')
-    await p.deps.putXml(outcome.clearedXmlKey, result.clearedInvoiceXml)
+    const key = clearedKey(p.claim.signedXmlKey)
+    try {
+      await p.deps.putXml(key, result.clearedInvoiceXml)
+      outcome.clearedXmlKey = key
+    } catch (e) {
+      // ZATCA has cleared it, and gives the stamped copy only now: keep both facts.
+      console.error('[zatca] cleared XML not stored yet', { key, error: (e as Error).message })
+      outcome.clearedXmlPending = result.clearedInvoiceXml
+    }
     outcome.qrPayload = qrFromXml(result.clearedInvoiceXml)
   }
   if (!result.ok) {

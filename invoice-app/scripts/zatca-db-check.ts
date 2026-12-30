@@ -34,7 +34,7 @@ const claimOf = (prevIcv: number, pih: string, kind: ChainClaim['kind'] = 'invoi
   signedAt: new Date(), reportDueAt: new Date(), parties: { seller: { ...party, nameAr: 'x', nameEn: null, crNumber: null }, buyer: null },
 })
 const attempt = async (n: number, c: ChainClaim, limit: number | null, replacesUuid: string | null = null, credentialId = 'cred') =>
-  claimChain({ egsUnitId: id, credentialId, invoiceId: `${id}-${n}`, ownerId: id, env: 'sandbox', replacesUuid, limit }, c)
+  claimChain({ egsUnitId: id, credentialId, invoiceId: `${id}-${n}`, ownerId: id, env: 'sandbox', replacesUuid, fromStatus: replacesUuid ? 'rejected' : 'not_required', credit: null, limit }, c)
 const next = async (n: number, limit: number | null, replaces: string | null = null, kind: ChainClaim['kind'] = 'invoice') => {
   const u = await chain()
   const c = claimOf(u.lastIcv, u.lastPih, kind)

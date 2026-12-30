@@ -64,6 +64,13 @@
       "when": 1798608499112,
       "tag": "0008_zatca_live",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798612319897,
+      "tag": "0009_zatca_cleared_xml_pending",
+      "breakpoints": true
     }
   ]
 }

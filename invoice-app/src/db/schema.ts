@@ -307,6 +307,8 @@ export const invoices = pgTable(
     qrPayload: text("qr_payload"),
     signedXmlKey: text("signed_xml_key"), // R2 object key
     clearedXmlKey: text("cleared_xml_key"), // R2 object key
+    /** ZATCA's stamped copy when R2 could not take it; the hourly job moves it there. */
+    clearedXmlPending: text("cleared_xml_pending"),
     issueDateKsa: date("issue_date_ksa"), // frozen at signing (Asia/Riyadh)
     issueTimeKsa: text("issue_time_ksa"),
     supplyDate: date("supply_date"),

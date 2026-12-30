@@ -110,6 +110,18 @@ describe('issueInvoice', () => {
     expect(o.qrPayload).toBeTruthy()
   })
 
+  it('keeps a clearance, its QR and the stamped copy when the XML store fails after it', async () => {
+    const { deps, state } = fakeDeps()
+    const put = deps.putXml
+    deps.putXml = async (k, x) => {
+      if (k.endsWith('-cleared.xml')) throw new Error('storage is down')
+      return put(k, x)
+    }
+    expect((await run(deps, b2b)).status).toBe('cleared')
+    expect(state.outcomes[0]).toMatchObject({ status: 'cleared', qrPayload: expect.any(String), clearedXmlPending: expect.stringContaining('<!--stamped-->') })
+    expect(state.outcomes[0]!.clearedXmlKey).toBeUndefined()
+  })
+
   it('re-reads the chain and re-signs when another invoice took the position first', async () => {
     const { deps, state } = fakeDeps({ loseRaces: 1 })
     await run(deps)
