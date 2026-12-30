@@ -120,7 +120,7 @@ const en = {
     {
       question: 'Does Qaftr support ZATCA Phase 2?',
       answer:
-        "Phase 2 support in Qaftr is in private beta. Qaftr already signs invoices, sends them to ZATCA for clearance or reporting and prints the Phase 2 QR code; we are testing it on ZATCA's test environment before opening it to everyone. If you are in Wave 25, email support@qaftr.com to join the early-access list; until it opens, Qaftr issues Phase 1 invoices.",
+        "Phase 2 support in Qaftr is in private beta. Qaftr signs invoices, sends them to ZATCA's test environment for clearance or reporting and prints the Phase 2 QR code. It does not send real invoices to ZATCA yet; we will open it to everyone after testing. If you are in Wave 25, email support@qaftr.com to join the early-access list; until it opens, Qaftr issues Phase 1 invoices.",
     },
     {
       question: 'Can I issue both standard (B2B) and simplified (B2C) tax invoices?',
@@ -194,7 +194,7 @@ const ar: typeof en = {
     {
       question: 'هل يدعم قافتر المرحلة الثانية من زاتكا؟',
       answer:
-        'دعم المرحلة الثانية في قافتر في مرحلة تجريبية خاصة. يوقّع قافتر الفواتير ويرسلها إلى زاتكا للاعتماد أو الإبلاغ ويطبع رمز QR للمرحلة الثانية، ونختبره حالياً على بيئة الاختبار لدى زاتكا قبل إتاحته للجميع. إذا كانت منشأتك ضمن الموجة ٢٥ فراسلنا على support@qaftr.com للانضمام إلى قائمة الوصول المبكر، وحتى الإتاحة يُصدر قافتر فواتير وفق المرحلة الأولى.',
+        'دعم المرحلة الثانية في قافتر في مرحلة تجريبية خاصة. يوقّع قافتر الفواتير ويرسلها إلى بيئة الاختبار لدى زاتكا للاعتماد أو الإبلاغ ويطبع رمز QR للمرحلة الثانية. ولا يرسل فواتير حقيقية إلى زاتكا بعد، وسنتيحه للجميع بعد اكتمال الاختبار. إذا كانت منشأتك ضمن الموجة ٢٥ فراسلنا على support@qaftr.com للانضمام إلى قائمة الوصول المبكر، وحتى الإتاحة يُصدر قافتر فواتير وفق المرحلة الأولى.',
     },
     {
       question: 'هل يمكن إصدار الفاتورة الضريبية (للشركات) والمبسطة (للأفراد)؟',

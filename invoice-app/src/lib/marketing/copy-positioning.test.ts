@@ -307,6 +307,8 @@ describe('Phase 2 status: private beta with an early-access list', () => {
         expect(a).toContain('support@qaftr.com')
         expect(a).not.toMatch(/group of businesses|عدد محدود من المنشآت/)
         expect(a).not.toMatch(/^(Not yet|ليس بعد)/)
+        // Real invoices have never been sent: name the test environment.
+        expect(a).not.toMatch(/sends them to ZATCA (for|and)|ويرسلها إلى زاتكا/)
       }
     })
 

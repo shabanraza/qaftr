@@ -75,7 +75,7 @@ export const expandedLandingPages: Record<Extract<SeoLandingSlug, Slug>, Record<
         {
           question: 'Does Qaftr support ZATCA Phase 2?',
           answer:
-            "Phase 2 support is in private beta. Qaftr already signs invoices, sends them to ZATCA for clearance or reporting and prints the Phase 2 QR code; we are testing it on ZATCA's test environment before opening it to everyone. If you are in Wave 25, email support@qaftr.com to join the early-access list; until it opens, Qaftr issues Phase 1 invoices. Confirm your plan with your accountant.",
+            "Phase 2 support is in private beta. Qaftr signs invoices, sends them to ZATCA's test environment for clearance or reporting and prints the Phase 2 QR code. It does not send real invoices to ZATCA yet; we will open it to everyone after testing. If you are in Wave 25, email support@qaftr.com to join the early-access list; until it opens, Qaftr issues Phase 1 invoices. Confirm your plan with your accountant.",
         },
         {
           question: 'Can I use Qaftr on my phone?',
@@ -158,7 +158,7 @@ export const expandedLandingPages: Record<Extract<SeoLandingSlug, Slug>, Record<
         {
           question: 'هل يدعم قافتر المرحلة الثانية من زاتكا؟',
           answer:
-            'دعم المرحلة الثانية في مرحلة تجريبية خاصة. يوقّع قافتر الفواتير ويرسلها إلى زاتكا للاعتماد أو الإبلاغ ويطبع رمز QR للمرحلة الثانية، ونختبره حالياً على بيئة الاختبار لدى زاتكا قبل إتاحته للجميع. إذا كانت منشأتك ضمن الموجة ٢٥ فراسلنا على support@qaftr.com للانضمام إلى قائمة الوصول المبكر، وحتى الإتاحة يُصدر قافتر فواتير وفق المرحلة الأولى. وراجع خطتك مع محاسبك.',
+            'دعم المرحلة الثانية في مرحلة تجريبية خاصة. يوقّع قافتر الفواتير ويرسلها إلى بيئة الاختبار لدى زاتكا للاعتماد أو الإبلاغ ويطبع رمز QR للمرحلة الثانية. ولا يرسل فواتير حقيقية إلى زاتكا بعد، وسنتيحه للجميع بعد اكتمال الاختبار. إذا كانت منشأتك ضمن الموجة ٢٥ فراسلنا على support@qaftr.com للانضمام إلى قائمة الوصول المبكر، وحتى الإتاحة يُصدر قافتر فواتير وفق المرحلة الأولى. وراجع خطتك مع محاسبك.',
         },
         {
           question: 'هل يعمل قافتر على الجوال؟',
@@ -248,7 +248,7 @@ export const expandedLandingPages: Record<Extract<SeoLandingSlug, Slug>, Record<
         {
           question: 'Does Qaftr cover ZATCA Phase 2 (Integration)?',
           answer:
-            "Phase 2 support is in private beta. Qaftr already signs invoices, sends them to ZATCA for clearance or reporting and prints the Phase 2 QR code; we are testing it on ZATCA's test environment before opening it to everyone. As announced by ZATCA, Wave 25 covers VAT-registered taxpayers whose VAT-subject revenue exceeded SAR 187,500 in the reference years ZATCA specifies (our checker asks about 2022 to 2025), with integration due by 1 February 2027; your ZATCA notification is what counts. If you are in Wave 25, email support@qaftr.com to join the early-access list; until it opens, Qaftr issues Phase 1 invoices. Confirm your plan with your accountant.",
+            "Phase 2 support is in private beta. Qaftr signs invoices, sends them to ZATCA's test environment for clearance or reporting and prints the Phase 2 QR code. It does not send real invoices to ZATCA yet; we will open it to everyone after testing. As announced by ZATCA, Wave 25 covers VAT-registered taxpayers whose VAT-subject revenue exceeded SAR 187,500 in the reference years ZATCA specifies (our checker asks about 2022 to 2025), with integration due by 1 February 2027; your ZATCA notification is what counts. If you are in Wave 25, email support@qaftr.com to join the early-access list; until it opens, Qaftr issues Phase 1 invoices. Confirm your plan with your accountant.",
         },
         {
           question: 'What is the difference between clearance and reporting?',
@@ -335,7 +335,7 @@ export const expandedLandingPages: Record<Extract<SeoLandingSlug, Slug>, Record<
         {
           question: 'هل يغطي قافتر المرحلة الثانية (مرحلة الربط والتكامل)؟',
           answer:
-            'دعم المرحلة الثانية في مرحلة تجريبية خاصة. يوقّع قافتر الفواتير ويرسلها إلى زاتكا للاعتماد أو الإبلاغ ويطبع رمز QR للمرحلة الثانية، ونختبره حالياً على بيئة الاختبار لدى زاتكا قبل إتاحته للجميع. والموجة ٢٥ تشمل بحسب إعلان زاتكا المسجلين الذين تجاوزت إيراداتهم الخاضعة للضريبة ١٨٧٬٥٠٠ ريال في السنوات المرجعية التي تحددها زاتكا (تسأل أداتنا عن ٢٠٢٢ إلى ٢٠٢٥)، وموعد ربطها ١ فبراير ٢٠٢٧، والمعتمد هو إشعارك من زاتكا. إذا كانت منشأتك ضمن الموجة ٢٥ فراسلنا على support@qaftr.com للانضمام إلى قائمة الوصول المبكر، وحتى الإتاحة يُصدر قافتر فواتير وفق المرحلة الأولى. وراجع خطتك مع محاسبك.',
+            'دعم المرحلة الثانية في مرحلة تجريبية خاصة. يوقّع قافتر الفواتير ويرسلها إلى بيئة الاختبار لدى زاتكا للاعتماد أو الإبلاغ ويطبع رمز QR للمرحلة الثانية. ولا يرسل فواتير حقيقية إلى زاتكا بعد، وسنتيحه للجميع بعد اكتمال الاختبار. والموجة ٢٥ تشمل بحسب إعلان زاتكا المسجلين الذين تجاوزت إيراداتهم الخاضعة للضريبة ١٨٧٬٥٠٠ ريال في السنوات المرجعية التي تحددها زاتكا (تسأل أداتنا عن ٢٠٢٢ إلى ٢٠٢٥)، وموعد ربطها ١ فبراير ٢٠٢٧، والمعتمد هو إشعارك من زاتكا. إذا كانت منشأتك ضمن الموجة ٢٥ فراسلنا على support@qaftr.com للانضمام إلى قائمة الوصول المبكر، وحتى الإتاحة يُصدر قافتر فواتير وفق المرحلة الأولى. وراجع خطتك مع محاسبك.',
         },
         {
           question: 'ما الفرق بين الاعتماد والإبلاغ؟',
@@ -628,7 +628,7 @@ export const expandedLandingPages: Record<Extract<SeoLandingSlug, Slug>, Record<
         {
           question: 'Does Qaftr cover ZATCA Phase 2 (Integration)?',
           answer:
-            "Phase 2 support is in private beta. Qaftr already signs invoices, sends them to ZATCA for clearance or reporting and prints the Phase 2 QR code; we are testing it on ZATCA's test environment before opening it to everyone. As announced by ZATCA, Wave 25 covers VAT-registered taxpayers whose VAT-subject revenue exceeded SAR 187,500 in the reference years ZATCA specifies (our checker asks about 2022 to 2025), with integration due by 1 February 2027; your ZATCA notification is what counts. If you are in Wave 25, email support@qaftr.com to join the early-access list; until it opens, Qaftr issues Phase 1 invoices. Confirm your plan with your accountant.",
+            "Phase 2 support is in private beta. Qaftr signs invoices, sends them to ZATCA's test environment for clearance or reporting and prints the Phase 2 QR code. It does not send real invoices to ZATCA yet; we will open it to everyone after testing. As announced by ZATCA, Wave 25 covers VAT-registered taxpayers whose VAT-subject revenue exceeded SAR 187,500 in the reference years ZATCA specifies (our checker asks about 2022 to 2025), with integration due by 1 February 2027; your ZATCA notification is what counts. If you are in Wave 25, email support@qaftr.com to join the early-access list; until it opens, Qaftr issues Phase 1 invoices. Confirm your plan with your accountant.",
         },
         {
           question: 'Can I export the invoice as PDF?',
@@ -720,7 +720,7 @@ export const expandedLandingPages: Record<Extract<SeoLandingSlug, Slug>, Record<
         {
           question: 'هل يغطي قافتر المرحلة الثانية (مرحلة الربط والتكامل)؟',
           answer:
-            'دعم المرحلة الثانية في مرحلة تجريبية خاصة. يوقّع قافتر الفواتير ويرسلها إلى زاتكا للاعتماد أو الإبلاغ ويطبع رمز QR للمرحلة الثانية، ونختبره حالياً على بيئة الاختبار لدى زاتكا قبل إتاحته للجميع. والموجة ٢٥ تشمل بحسب إعلان زاتكا المسجلين الذين تجاوزت إيراداتهم الخاضعة للضريبة ١٨٧٬٥٠٠ ريال في السنوات المرجعية التي تحددها زاتكا (تسأل أداتنا عن ٢٠٢٢ إلى ٢٠٢٥)، وموعد ربطها ١ فبراير ٢٠٢٧، والمعتمد هو إشعارك من زاتكا. إذا كانت منشأتك ضمن الموجة ٢٥ فراسلنا على support@qaftr.com للانضمام إلى قائمة الوصول المبكر، وحتى الإتاحة يُصدر قافتر فواتير وفق المرحلة الأولى. وراجع خطتك مع محاسبك.',
+            'دعم المرحلة الثانية في مرحلة تجريبية خاصة. يوقّع قافتر الفواتير ويرسلها إلى بيئة الاختبار لدى زاتكا للاعتماد أو الإبلاغ ويطبع رمز QR للمرحلة الثانية. ولا يرسل فواتير حقيقية إلى زاتكا بعد، وسنتيحه للجميع بعد اكتمال الاختبار. والموجة ٢٥ تشمل بحسب إعلان زاتكا المسجلين الذين تجاوزت إيراداتهم الخاضعة للضريبة ١٨٧٬٥٠٠ ريال في السنوات المرجعية التي تحددها زاتكا (تسأل أداتنا عن ٢٠٢٢ إلى ٢٠٢٥)، وموعد ربطها ١ فبراير ٢٠٢٧، والمعتمد هو إشعارك من زاتكا. إذا كانت منشأتك ضمن الموجة ٢٥ فراسلنا على support@qaftr.com للانضمام إلى قائمة الوصول المبكر، وحتى الإتاحة يُصدر قافتر فواتير وفق المرحلة الأولى. وراجع خطتك مع محاسبك.',
         },
         {
           question: 'هل يمكن تصدير الفاتورة بصيغة PDF؟',
