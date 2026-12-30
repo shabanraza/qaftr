@@ -135,6 +135,15 @@ describe('sweepPending', () => {
     expect(r.attempted).toBe(150)
   })
 
+  it('starts nothing once the time is up, and leaves the rest for the next run', async () => {
+    let sent = 0
+    const run = (until: number) =>
+      sweepPending({ candidates: [cand(), cand({ invoiceId: 'inv-2' })], now, until, submit: async () => ((sent += 1), 'reported') })
+    expect((await run(Date.now() - 1)).attempted).toBe(0)
+    expect(sent).toBe(0)
+    expect((await run(Date.now() + 60_000)).attempted).toBe(2)
+  })
+
   it('stops at the per-run limit', async () => {
     let n = 0
     const r = await sweepPending({
