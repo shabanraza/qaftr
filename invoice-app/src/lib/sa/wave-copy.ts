@@ -60,7 +60,7 @@ const ar = {
   nextSteps: [
     'اختر حل فوترة إلكترونية للمرحلة الثانية متوافقاً مع متطلبات زاتكا (UBL 2.1 XML، الختم التشفيري، QR).',
     'سجّل وحدات الحل (EGS) في بوابة فاتورة واحصل على شهادة الختم التشفيري (CSID).',
-    'اختبر الربط في بيئة المحاكاة: فواتير مبسطة تُبلَّغ خلال ٢٤ ساعة، وفواتير قياسية تُعتمد (Clearance) قبل إرسالها للعميل.',
+    'اختبر الربط مع مزوّد الحل في بيئة المحاكاة لدى زاتكا: فواتير مبسطة تُبلَّغ خلال ٢٤ ساعة، وفواتير قياسية تُعتمد (Clearance) قبل إرسالها للعميل.',
     'درّب فريقك وانتقل للتشغيل الفعلي قبل الموعد.',
   ],
   reminder: {
@@ -176,7 +176,7 @@ const en: WaveCopy = {
   nextSteps: [
     'Choose a Phase 2 e-invoicing solution that meets ZATCA requirements (UBL 2.1 XML, cryptographic stamp, QR).',
     'Onboard your solution units (EGS) on the FATOORA portal and obtain the cryptographic stamp identifier (CSID).',
-    'Test the integration in the simulation environment: simplified invoices reported within 24 hours, standard invoices cleared before they go to the buyer.',
+    'Test the integration with your solution provider in ZATCA’s simulation environment: simplified invoices reported within 24 hours, standard invoices cleared before they go to the buyer.',
     'Train your team and go live before your deadline.',
   ],
   reminder: {

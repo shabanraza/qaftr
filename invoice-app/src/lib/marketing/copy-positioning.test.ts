@@ -299,6 +299,12 @@ describe('Phase 2 status: private beta with an early-access list', () => {
   }
 
   for (const lang of LANGS) {
+    it(`gives simulation testing as advice about the chosen provider, not as something Qaftr offers [${lang}]`, () => {
+      const lines = (JSON.stringify([getWaveCopy(lang), getWaveGuide(lang)]).match(/"[^"]*"/g) ?? []).filter((l) => /simulation|بيئة المحاكاة/.test(l))
+      expect(lines.length).toBeGreaterThanOrEqual(2)
+      for (const l of lines) expect(l).toMatch(lang === 'en' ? /your solution provider/ : /مزوّد الحل/)
+    })
+
     it(`answers "does Qaftr support Phase 2" with the private beta and how to join [${lang}]`, () => {
       const answers = phase2Answers(lang)
       expect(answers.length).toBeGreaterThanOrEqual(5)
