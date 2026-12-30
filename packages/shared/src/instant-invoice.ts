@@ -36,6 +36,8 @@ export interface InstantInvoiceDraft {
   dueDate?: string;
   /** The number after "INV-" as typed. Missing: the next free number. */
   invoiceNumber?: string;
+  /** When it was first downloaded or shared (ISO): its number and date are then fixed. */
+  issuedAt?: string;
 }
 
 export type InstantInvoiceFieldErrors = Partial<

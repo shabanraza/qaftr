@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { flushSync } from "react-dom";
 import { useNavigate } from "@tanstack/react-router";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { CircleCheck, Download, MessageCircle, X } from "lucide-react";
 import {
   computeDraftTotals,
@@ -9,7 +8,6 @@ import {
   draftInvoiceType,
   getInstantInvoiceChecklist,
   normalizeSaudiVatNumber,
-  validateInstantInvoiceDraft,
 } from "@zatca/shared";
 import type {
   InstantInvoiceCheckKey,
@@ -47,6 +45,7 @@ import {
   pricedDraft,
   printedDraft,
   scrollToFirstValidationError,
+  validateSheet,
 } from "#/lib/instant-invoice/validation";
 import type { MarketingLang } from "#/lib/marketing/lang";
 import { langDir } from "#/lib/marketing/lang";
@@ -104,10 +103,16 @@ export function InstantInvoiceTool({ lang = "ar", onBand = false, className }: I
   const totals = useMemo(() => computeDraftTotals(printed), [printed]);
   const missing = useMemo(() => {
     const open = new Set(getInstantInvoiceChecklist(printed).filter((c) => !c.ok).map((c) => c.key));
+    if (Object.keys(validateSheet(printed)).some((key) => key.startsWith("lineItems"))) open.add("lineItems");
     return SHEET_ORDER.filter((key) => open.has(key));
   }, [printed]);
-  const number = draft.invoiceNumber ?? padInvoiceNumber(nextNumber);
-  const seqNumber = parseInvoiceNumber(number) ?? nextNumber;
+  // The account may be further along than this browser.
+  const accountNext = useQuery(
+    trpc.instantInvoice.nextNumber.queryOptions(undefined, { enabled: Boolean(session?.user) }),
+  ).data;
+  const freeNumber = Math.max(nextNumber, accountNext ?? 1);
+  const number = draft.invoiceNumber ?? padInvoiceNumber(freeNumber);
+  const seqNumber = parseInvoiceNumber(number) ?? freeNumber;
 
   // Restore in a layout effect: its update commits synchronously, before the
   // browser can deliver input. From a passive effect after hydration the
@@ -136,14 +141,13 @@ export function InstantInvoiceTool({ lang = "ar", onBand = false, className }: I
   const saveMutation = useMutation(trpc.instantInvoice.save.mutationOptions());
 
   const applyValidation = useCallback(() => {
-    const validation = validateInstantInvoiceDraft(printed);
-    if (validation.ok) {
+    const errors = validateSheet(printed);
+    if (Object.keys(errors).length === 0) {
       setFieldErrors({});
       return true;
     }
-    // Committed first, so the focused field is announced with its error.
-    flushSync(() => setFieldErrors(mapValidationErrors(lang, validation.errors)));
-    scrollToFirstValidationError(validation.errors);
+    setFieldErrors(mapValidationErrors(lang, errors));
+    scrollToFirstValidationError(errors);
     return false;
   }, [printed, lang]);
 
@@ -172,7 +176,7 @@ export function InstantInvoiceTool({ lang = "ar", onBand = false, className }: I
         subtotal: totals.subtotal,
         vatAmount: totals.vatAmount,
         total: totals.total,
-        issueDate: new Date().toISOString(),
+        issueDate: printed.issuedAt ?? new Date().toISOString(),
         supplyDate: printed.supplyDate || undefined,
         dueDate: printed.dueDate || undefined,
         seqNumber,
@@ -182,7 +186,12 @@ export function InstantInvoiceTool({ lang = "ar", onBand = false, className }: I
       void navigate({
         to: "/invoices/$id",
         params: { id: saved.id },
-        search: { ...(lang === "en" ? { lang: "en" as const } : {}), saved: 1 },
+        search: {
+          ...(lang === "en" ? { lang: "en" as const } : {}),
+          saved: 1,
+          // The PDF already handed over has another number: the page says so.
+          ...(printed.issuedAt && saved.seqNumber !== seqNumber ? { pdf: seqNumber } : {}),
+        },
       });
       return true;
     } catch (err) {
@@ -198,10 +207,11 @@ export function InstantInvoiceTool({ lang = "ar", onBand = false, className }: I
   }, [applyValidation, copy.auth.saving, copy.cashCustomer, copy.errors, printed, lang, navigate, saveMutation, seqNumber, totals]);
 
   useEffect(() => {
-    if (!session?.user) return;
+    // Not before the draft is restored: the empty one would use up the queued save.
+    if (!hasHydrated || !session?.user) return;
     if (!consumePendingSave()) return;
     void persistInvoice();
-  }, [session?.user, persistInvoice]);
+  }, [hasHydrated, session?.user, persistInvoice]);
 
   function clearErrors(match: (key: string) => boolean) {
     setFieldErrors((prev) => {
@@ -224,12 +234,10 @@ export function InstantInvoiceTool({ lang = "ar", onBand = false, className }: I
     clearErrors((key) => key !== "form");
   }
 
-  function checkVat(key: "sellerVat" | "clientVat") {
-    const validation = validateInstantInvoiceDraft(printed);
-    const code = validation.ok ? undefined : validation.errors[key];
-    // An empty field is not wrong yet; Download asks for it.
-    if (!code || !draft[key].trim()) return;
-    setFieldErrors((prev) => ({ ...prev, ...mapValidationErrors(lang, { [key]: code }) }));
+  /** On leaving a field: what was typed is wrong. Empty fields wait for Download. */
+  function checkTyped(match: (key: string) => boolean) {
+    const errors = Object.fromEntries(Object.entries(validateSheet(printed)).filter(([key]) => match(key)));
+    if (Object.keys(errors).length) setFieldErrors((prev) => ({ ...prev, ...mapValidationErrors(lang, errors) }));
   }
 
   function updateLineItem(id: string, patch: Partial<InstantLineItem>) {
@@ -261,9 +269,9 @@ export function InstantInvoiceTool({ lang = "ar", onBand = false, className }: I
   }
 
   /** The invoice has left the page: keep its number and the business for next time. */
-  function finish(kind: "downloaded" | "shared") {
+  function finish(kind: "downloaded" | "shared", issuedAt: Date) {
     setResult(kind);
-    setDraft((prev) => ({ ...prev, invoiceNumber: padInvoiceNumber(seqNumber) }));
+    setDraft((prev) => ({ ...prev, invoiceNumber: padInvoiceNumber(seqNumber), issuedAt: issuedAt.toISOString() }));
     const { sellerName, sellerVat, sellerAddress } = printed;
     setRemembered(
       rememberBusiness({
@@ -279,10 +287,10 @@ export function InstantInvoiceTool({ lang = "ar", onBand = false, className }: I
     if (!applyValidation()) return;
     setBusy(copy.downloadPdf);
     try {
-      const exportDate = new Date();
+      const exportDate = draft.issuedAt ? new Date(draft.issuedAt) : new Date();
       setIssueDate(exportDate);
       await downloadInvoicePdf(draftToPdfInvoice(printed, totals, seqNumber, exportDate), lang);
-      finish("downloaded");
+      finish("downloaded", exportDate);
       track("invoice_pdf_download", {
         tool: analyticsTool(),
         invoice_type: isStandard ? "full" : "simplified",
@@ -300,10 +308,10 @@ export function InstantInvoiceTool({ lang = "ar", onBand = false, className }: I
 
   function handleWhatsApp() {
     if (!applyValidation()) return;
-    const exportDate = new Date();
+    const exportDate = draft.issuedAt ? new Date(draft.issuedAt) : new Date();
     setIssueDate(exportDate);
     openWhatsAppShare(draftToPdfInvoice(printed, totals, seqNumber, exportDate), lang);
-    finish("shared");
+    finish("shared", exportDate);
     track("whatsapp_share", { tool: analyticsTool() });
   }
 
@@ -341,13 +349,12 @@ export function InstantInvoiceTool({ lang = "ar", onBand = false, className }: I
     forgetBusiness();
     setRemembered(false);
     setNextNumber(1);
-    updateDraft({ sellerName: "", sellerVat: "", sellerAddress: "", invoiceNumber: undefined });
+    updateDraft({ sellerName: "", sellerVat: "", sellerAddress: "", invoiceNumber: undefined, issuedAt: undefined });
   }
 
   function goToMissing(key: InstantInvoiceCheckKey) {
-    const validation = validateInstantInvoiceDraft(printed);
     // For the items, the exact cell: a described line may only lack its price.
-    const line = validation.ok ? undefined : Object.keys(validation.errors).find((k) => k.startsWith("lineItems."));
+    const line = Object.keys(validateSheet(printed)).find((k) => k.startsWith("lineItems."));
     const anchor = fieldAnchor((key === "lineItems" && line) || key);
     if (anchor) focusField(anchor);
   }
@@ -473,6 +480,14 @@ export function InstantInvoiceTool({ lang = "ar", onBand = false, className }: I
             </section>
           ) : null}
         </div>
+        {draft.issuedAt && !result ? (
+          <p className={cn("mb-2.5 text-[0.8125rem]", quietText)}>
+            {copy.sheet.sent(number)}{" "}
+            <button type="button" onClick={startNextInvoice} className={quietLink}>
+              {copy.result.newInvoice}
+            </button>
+          </p>
+        ) : null}
 
         <div
           className={cn(
@@ -484,7 +499,7 @@ export function InstantInvoiceTool({ lang = "ar", onBand = false, className }: I
             lang={lang}
             draft={draft}
             number={number}
-            issueDate={issueDate}
+            issueDate={draft.issuedAt ? new Date(draft.issuedAt) : issueDate}
             ready={isDraftReady(printed)}
             errors={fieldErrors}
             onChange={updateDraft}
@@ -494,7 +509,13 @@ export function InstantInvoiceTool({ lang = "ar", onBand = false, className }: I
               const invoiceNumber = typed ? padInvoiceNumber(typed) : undefined;
               if (invoiceNumber !== draft.invoiceNumber) updateDraft({ invoiceNumber });
             }}
-            onVatBlur={checkVat}
+            onVatBlur={(key) => {
+              if (draft[key].trim()) checkTyped((k) => k === key);
+            }}
+            onLineBlur={() => {
+              const errors = validateSheet(printed);
+              checkTyped((k) => errors[k as keyof typeof errors] === "LINE_AMOUNT_INVALID");
+            }}
             onLineChange={updateLineItem}
             onAddLine={addLineItem}
             onRemoveLine={removeLineItem}

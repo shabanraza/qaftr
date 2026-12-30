@@ -588,7 +588,7 @@ export const expandedLandingPages: Record<Extract<SeoLandingSlug, Slug>, Record<
         },
         {
           heading: 'Issue one in four steps',
-          body: 'Choose the simplified invoice type, enter your business name, VAT number and address, add each item with its quantity and unit price, then download the PDF. Qaftr adds 15% VAT, totals the invoice and prints the QR code on the page.',
+          body: 'Choose Consumer above the invoice, enter your business name, VAT number and address, add each item with its quantity and unit price, then download the PDF. Qaftr adds 15% VAT, totals the invoice and prints the QR code on the page.',
         },
         {
           heading: 'Check the QR code you issued',
@@ -680,7 +680,7 @@ export const expandedLandingPages: Record<Extract<SeoLandingSlug, Slug>, Record<
         },
         {
           heading: 'أصدر فاتورة في أربع خطوات',
-          body: 'اختر نوع الفاتورة المبسطة، وأدخل اسم منشأتك ورقمها الضريبي وعنوانها، وأضف كل بند بكميته وسعر وحدته، ثم نزّل ملف PDF. يضيف قافتر ضريبة ١٥٪ ويحسب الإجمالي ويطبع رمز QR في الصفحة.',
+          body: 'اختر «فرد» أعلى الفاتورة، وأدخل اسم منشأتك ورقمها الضريبي وعنوانها، وأضف كل بند بكميته وسعر وحدته، ثم نزّل ملف PDF. يضيف قافتر ضريبة ١٥٪ ويحسب الإجمالي ويطبع رمز QR في الصفحة.',
         },
         {
           heading: 'افحص رمز QR الذي أصدرته',

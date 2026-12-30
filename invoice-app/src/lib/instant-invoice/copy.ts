@@ -23,20 +23,10 @@ type InstantInvoiceCopy = {
   cashCustomer: string;
   supplyDate: string;
   supplyAfterIssue: string;
-  /** Labels printed on the invoice preview and PDF. */
-  pdf: {
-    supplyDate: string;
-    /** Column headers; the PDF adds the currency, e.g. "(SAR)". */
-    lineNet: string;
-    vatRate: string;
-    vatAmount: string;
-    lineInclVat: string;
-  };
   result: {
     title: string;
     body: string;
     cta: string;
-    noCard: string;
     dismiss: string;
     newInvoice: string;
     /** After WhatsApp opens: the message has no file in it. */
@@ -61,6 +51,8 @@ type InstantInvoiceCopy = {
     /** Before the list of fields still empty. */
     left: string;
     leftNames: Record<InstantInvoiceCheckKey, string>;
+    /** Above an invoice that has already left the page. */
+    sent: (number: string) => string;
     remembered: string;
     clear: string;
   };
@@ -124,20 +116,12 @@ const ar: InstantInvoiceCopy = {
   cashCustomer: "عميل نقدي",
   supplyDate: "تاريخ التوريد (اختياري)",
   supplyAfterIssue: "تاريخ التوريد بعد تاريخ الإصدار (اليوم). تأكد من صحته.",
-  pdf: {
-    supplyDate: "تاريخ التوريد",
-    lineNet: "غير شامل الضريبة",
-    vatRate: "نسبة الضريبة",
-    vatAmount: "مبلغ الضريبة",
-    lineInclVat: "الإجمالي شامل الضريبة",
-  },
   result: {
     title: "تم تنزيل الفاتورة",
     body: "احفظ عملاءك وأصدر فواتير متتالية من مكان واحد — أنشئ حساباً مجاناً.",
     cta: "أنشئ حساباً مجاناً",
     signedInBody: "احفظها في فواتيرك لتبقى مع عملائك وتُصدر الفاتورة التالية بالتسلسل.",
     signedInCta: "احفظ في فواتيري",
-    noCard: "بدون بطاقة ائتمان",
     dismiss: "إخفاء",
     newInvoice: "فاتورة جديدة",
     sharedTitle: "رسالة واتساب جاهزة",
@@ -165,6 +149,7 @@ const ar: InstantInvoiceCopy = {
       clientAddress: "عنوان المشتري",
       lineItems: "بند وسعره",
     },
+    sent: (number) => `نُزّلت الفاتورة INV-${number} أو شُوركت، والتعديلات تبقى على الرقم والتاريخ نفسيهما.`,
     remembered: "بيانات منشأتك محفوظة على هذا الجهاز.",
     clear: "مسح",
   },
@@ -198,6 +183,7 @@ const ar: InstantInvoiceCopy = {
     LINE_ITEMS_REQUIRED: "أضف بنداً واحداً على الأقل",
     LINE_DESCRIPTION_REQUIRED: "أدخل وصف البند",
     LINE_PRICE_REQUIRED: "أدخل سعر البند",
+    LINE_AMOUNT_INVALID: "اكتب الرقم هكذا: ١٬٥٠٠٫٥٠",
     LINE_QTY_INVALID: "أدخل كمية أكبر من صفر",
     QR_GENERATION_FAILED: "تعذّر إنشاء رمز QR. تحقّق من الرقم الضريبي",
     PDF_EXPORT_FAILED: "تعذّر تصدير PDF. حاول مرة أخرى",
@@ -251,20 +237,12 @@ const en: InstantInvoiceCopy = {
   cashCustomer: "Cash customer",
   supplyDate: "Supply date (optional)",
   supplyAfterIssue: "The supply date is after the issue date (today). Check it is correct.",
-  pdf: {
-    supplyDate: "Supply date",
-    lineNet: "Excl. VAT",
-    vatRate: "VAT rate",
-    vatAmount: "VAT amount",
-    lineInclVat: "Total incl. VAT",
-  },
   result: {
     title: "Invoice downloaded",
     body: "Save your customers and issue invoices in sequence from one place — create a free account.",
     cta: "Create a free account",
     signedInBody: "Save it to your invoices to keep it with your customers and issue the next one in sequence.",
     signedInCta: "Save to my invoices",
-    noCard: "No credit card",
     dismiss: "Dismiss",
     newInvoice: "New invoice",
     sharedTitle: "WhatsApp message ready",
@@ -292,6 +270,7 @@ const en: InstantInvoiceCopy = {
       clientAddress: "Buyer address",
       lineItems: "Item and price",
     },
+    sent: (number) => `INV-${number} has been downloaded or shared. Changes keep its number and date.`,
     remembered: "Your business details are remembered on this device.",
     clear: "Clear",
   },
@@ -325,6 +304,7 @@ const en: InstantInvoiceCopy = {
     LINE_ITEMS_REQUIRED: "Add at least one line item",
     LINE_DESCRIPTION_REQUIRED: "Enter item description",
     LINE_PRICE_REQUIRED: "Enter item price",
+    LINE_AMOUNT_INVALID: "Write the number like 1,500.50",
     LINE_QTY_INVALID: "Enter a quantity greater than zero",
     QR_GENERATION_FAILED: "Could not generate QR code — check your VAT number",
     PDF_EXPORT_FAILED: "PDF export failed — please try again",

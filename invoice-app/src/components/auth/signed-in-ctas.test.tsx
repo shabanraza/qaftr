@@ -16,10 +16,11 @@ vi.mock('#/lib/auth-client', () => ({
   },
 }))
 vi.mock('#/integrations/trpc/react', () => ({
-  useTRPC: () => ({ instantInvoice: { save: { mutationOptions: () => ({}) } } }),
+  useTRPC: () => ({ instantInvoice: { save: { mutationOptions: () => ({}) }, nextNumber: { queryOptions: () => ({}) } } }),
 }))
 vi.mock('@tanstack/react-query', () => ({
   useMutation: () => ({ mutateAsync: vi.fn(async () => ({ id: 'inv_1' })), isPending: false }),
+  useQuery: () => ({ data: undefined }),
 }))
 vi.mock('#/components/instant-invoice/AuthGateDialog', () => ({
   AuthGateDialog: ({ open }: { open: boolean }) => (open ? <div role="dialog">auth</div> : null),

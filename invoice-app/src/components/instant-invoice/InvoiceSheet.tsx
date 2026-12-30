@@ -52,6 +52,7 @@ type SheetProps = {
   onChange: (patch: Partial<InstantInvoiceDraft>) => void
   onNumberBlur: () => void
   onVatBlur: (key: 'sellerVat' | 'clientVat') => void
+  onLineBlur: () => void
   onLineChange: (id: string, patch: Partial<InstantLineItem>) => void
   onAddLine: () => void
   onRemoveLine: (id: string) => void
@@ -68,6 +69,7 @@ export function InvoiceSheet({
   onChange,
   onNumberBlur,
   onVatBlur,
+  onLineBlur,
   onLineChange,
   onAddLine,
   onRemoveLine,
@@ -119,12 +121,18 @@ export function InvoiceSheet({
     focusField(`invoice-line-${draft.lineItems.length}-desc`)
   }
 
-  const label = (key: LabelKey, stack?: string) => (
+  function removeLine(id: string, index: number) {
+    flushSync(() => onRemoveLine(id))
+    focusField(`invoice-line-${Math.max(0, index - 1)}-desc`)
+  }
+
+  const vatRate = { ar: ' ١٥٪', en: ' 15%' }
+  const label = (key: LabelKey, stack?: string, rate?: typeof vatRate) => (
     <>
-      <span className={stack}>{LABELS[key][lang]}</span>{' '}
+      <span className={stack}>{`${LABELS[key][lang]}${rate?.[lang] ?? ''}`}</span>{' '}
       {/* The span keeps the page's alignment; a block <bdi> would align by its own script. */}
       <span className={cn('text-[0.92em] font-normal', stack)}>
-        <bdi lang={other}>{LABELS[key][other]}</bdi>
+        <bdi lang={other}>{`${LABELS[key][other]}${rate?.[other] ?? ''}`}</bdi>
       </span>
     </>
   )
@@ -285,7 +293,7 @@ export function InvoiceSheet({
       >
         <span className="hidden @lg:block">{label('desc', 'block')}</span>
         <span className="text-end">{label('qty', 'block')}</span>
-        <span className="text-end">{label('unitPrice', 'block')}</span>
+        <span className="text-end">{label('unitPriceNet', 'block')}</span>
         {isStandard ? <span className="hidden text-end @lg:block">{label('vatAmount', 'block')}</span> : null}
         <span className="text-end">{label('grandTotal', 'block')}</span>
       </div>
@@ -318,6 +326,7 @@ export function InvoiceSheet({
                 {...amount}
                 aria-label={`${name}: ${copy.itemQty}`}
                 className={cn(qty.className, amountClass)}
+                onBlur={onLineBlur}
                 onChange={(e) => onLineChange(item.id, { qty: amountChars(e.target.value) })}
               />
               <Input
@@ -326,6 +335,7 @@ export function InvoiceSheet({
                 aria-label={`${name}: ${copy.itemPrice}`}
                 placeholder={money('0', lang)}
                 className={cn(price.className, amountClass)}
+                onBlur={onLineBlur}
                 onChange={(e) => onLineChange(item.id, { unitPrice: amountChars(e.target.value) })}
                 onKeyDown={(e) => {
                   if (e.key !== 'Enter' || index !== draft.lineItems.length - 1) return
@@ -348,7 +358,7 @@ export function InvoiceSheet({
                   size="icon"
                   aria-label={`${copy.removeItem}: ${name}`}
                   className="col-start-4 row-start-1 size-9 text-muted-foreground md:size-8 @lg:col-start-auto @lg:row-start-auto"
-                  onClick={() => onRemoveLine(item.id)}
+                  onClick={() => removeLine(item.id, index)}
                 >
                   <Trash2 className="size-4" aria-hidden />
                 </Button>
@@ -382,7 +392,7 @@ export function InvoiceSheet({
         <dl className="w-full max-w-88">
           <TotalRow label={label('subtotal', 'block @lg:inline')} value={`${money(totals.subtotal, lang)} ${currency}`} />
           <TotalRow
-            label={label('vat', 'block @lg:inline')}
+            label={label('vat', 'block @lg:inline', vatRate)}
             value={`${money(totals.vatAmount, lang)} ${currency}`}
           />
           <TotalRow testId="sheet-total" grand label={label('grandTotal', 'block @lg:inline')} value={`${money(totals.total, lang)} ${currency}`} />

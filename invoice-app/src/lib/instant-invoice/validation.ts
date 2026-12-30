@@ -5,10 +5,28 @@ import {
   type InstantInvoiceFieldErrors,
 } from "@zatca/shared";
 import type { MarketingLang } from "#/lib/marketing/lang";
+import { isAmount } from "#/lib/workspace/number-input";
 import { fieldError } from "#/lib/instant-invoice/copy";
 
+/**
+ * The shared rules, plus amounts that would be read differently from how they
+ * were typed ("12,50" as 1250) or are below zero.
+ */
+export function validateSheet(draft: InstantInvoiceDraft): InstantInvoiceFieldErrors {
+  const validation = validateInstantInvoiceDraft(draft);
+  const { lineItems, ...errors }: InstantInvoiceFieldErrors = validation.ok ? {} : validation.errors;
+  let lineError = false;
+  draft.lineItems.forEach((item, i) => {
+    for (const key of ["qty", "unitPrice"] as const) {
+      if (item[key].trim() && !isAmount(item[key])) errors[`lineItems.${i}.${key}`] = "LINE_AMOUNT_INVALID";
+      if (errors[`lineItems.${i}.${key}`]) lineError = true;
+    }
+  });
+  return lineItems && !lineError ? { ...errors, lineItems } : errors;
+}
+
 export function isDraftReady(draft: InstantInvoiceDraft): boolean {
-  return validateInstantInvoiceDraft(draft).ok;
+  return Object.keys(validateSheet(draft)).length === 0;
 }
 
 export function mapValidationErrors(

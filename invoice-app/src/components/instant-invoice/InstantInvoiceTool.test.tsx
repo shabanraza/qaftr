@@ -3,14 +3,25 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { renderWithRouter } from '#/test/render-with-router'
 import type { InvoiceForPdf } from '#/lib/instant-invoice/invoice-pdf'
 
+const account = vi.hoisted(() => ({
+  session: null as null | { user: { id: string } },
+  nextNumber: undefined as number | undefined,
+  save: undefined as unknown as (input: never) => Promise<{ id: string; seqNumber: number }>,
+}))
+const navigate = vi.hoisted(() => vi.fn())
+vi.mock('@tanstack/react-router', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useNavigate: () => navigate,
+}))
 vi.mock('#/lib/auth-client', () => ({
-  authClient: { useSession: () => ({ data: null }), getSession: vi.fn() },
+  authClient: { useSession: () => ({ data: account.session }), getSession: vi.fn() },
 }))
 vi.mock('#/integrations/trpc/react', () => ({
-  useTRPC: () => ({ instantInvoice: { save: { mutationOptions: () => ({}) } } }),
+  useTRPC: () => ({ instantInvoice: { save: { mutationOptions: () => ({}) }, nextNumber: { queryOptions: () => ({}) } } }),
 }))
 vi.mock('@tanstack/react-query', () => ({
-  useMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useMutation: () => ({ mutateAsync: (input: unknown) => account.save(input as never), isPending: false }),
+  useQuery: () => ({ data: account.nextNumber }),
 }))
 vi.mock('#/components/instant-invoice/AuthGateDialog', () => ({
   AuthGateDialog: ({ open, onSuccess }: { open: boolean; onSuccess: () => void }) =>
@@ -49,6 +60,10 @@ beforeEach(() => {
   downloadInvoicePdf.mockReset()
   downloadInvoicePdf.mockResolvedValue(undefined)
   track.mockReset()
+  navigate.mockReset()
+  account.session = null
+  account.nextNumber = undefined
+  account.save = vi.fn(async (input: { seqNumber: number }) => ({ id: 'inv_1', seqNumber: input.seqNumber }))
 })
 afterEach(() => {
   sessionStorage.clear()
@@ -110,6 +125,8 @@ describe('typing on the invoice', () => {
     await renderEn('Company')
     type('Item 1: Unit price', '850')
     type('Item 1: Qty', '4')
+    expect(screen.getByText('Unit price excl. VAT')).toBeTruthy()
+    expect(screen.getByText('VAT 15%')).toBeTruthy()
     expect(screen.getByTestId('line-vat').textContent).toBe('510.00')
     expect(screen.getByTestId('line-total').textContent).toBe('3,910.00')
     expect(screen.getByTestId('sheet-total').textContent).toContain('3,910.00')
@@ -127,6 +144,7 @@ describe('typing on the invoice', () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('Item 2: Description')))
     fireEvent.click(screen.getByRole('button', { name: 'Remove: Item 2' }))
     expect(screen.queryByLabelText('Item 2: Description')).toBeNull()
+    expect(document.activeElement).toBe(screen.getByLabelText('Item 1: Description'))
   })
 
   it('shows the QR code only when every required field is filled', async () => {
@@ -223,6 +241,34 @@ describe('missing details', () => {
   })
 })
 
+describe('amounts that would be read wrongly', () => {
+  it.each([
+    ['Item 1: Unit price', '12,50'],
+    ['Item 1: Unit price', '-5'],
+    ['Item 1: Qty', '1,5'],
+  ])('%s %s is marked on leaving the field and blocks Download', async (label, text) => {
+    await renderEn()
+    fillSellerAndLine()
+    type(label, text)
+    fireEvent.blur(screen.getByLabelText(label))
+    expect(screen.getByText('Write the number like 1,500.50')).toBeTruthy()
+    expect(screen.queryByRole('img', { name: 'QR code' })).toBeNull()
+    expect(screen.getByTestId('fields-left').textContent).toContain('Item and price')
+    clickDownload()
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText(label)))
+    expect(downloadInvoicePdf).not.toHaveBeenCalled()
+  })
+
+  it('accepts thousands separators and Arabic digits', async () => {
+    await renderEn()
+    fillSellerAndLine()
+    type('Item 1: Unit price', '1,500.50')
+    type('Item 1: Qty', '٢')
+    clickDownload()
+    expect((await downloaded()).subtotal).toBe('3001.00')
+  })
+})
+
 describe('optional details', () => {
   it('adds a supply date, due date and note to the PDF', async () => {
     await renderEn('Company')
@@ -266,6 +312,83 @@ describe('invoice number', () => {
     type('Invoice number', '')
     fireEvent.blur(screen.getByLabelText('Invoice number'))
     expect(value('Invoice number')).toBe('001')
+  })
+})
+
+describe('an invoice that has been sent', () => {
+  it('keeps its number and date when corrected, and offers a new invoice until used', async () => {
+    const { unmount } = await renderEn()
+    fillSellerAndLine()
+    expect(screen.queryByRole('button', { name: 'New invoice' })).toBeNull()
+    clickDownload()
+    const first = await downloaded()
+    type('Item 1: Unit price', '200')
+    expect(screen.queryByRole('region', { name: 'Invoice downloaded' })).toBeNull()
+    expect(screen.getByText(/INV-001 has been downloaded or shared/)).toBeTruthy()
+    clickDownload()
+    const second = await downloaded(2)
+    expect([second.seqNumber, second.issueDate]).toEqual([first.seqNumber, first.issueDate])
+
+    // Still offered after a reload.
+    unmount()
+    renderWithRouter(<InstantInvoiceTool lang="en" />)
+    fireEvent.click(await screen.findByRole('button', { name: 'New invoice' }))
+    expect(value('Invoice number')).toBe('002')
+    expect(screen.queryByText(/has been downloaded or shared/)).toBeNull()
+    fillSellerAndLine()
+    clickDownload()
+    expect((await downloaded(3)).seqNumber).toBe(2)
+  })
+})
+
+describe('saving to the account', () => {
+  it('after signing up, saves what was on the PDF: number, date, buyer address and due date', async () => {
+    const view = await renderEn('Company')
+    fillSellerAndLine()
+    fillBuyer()
+    type('Due date (optional)', '2099-02-01')
+    type('Invoice number', '214')
+    clickDownload()
+    const pdf = await downloaded()
+    fireEvent.click(await screen.findByRole('button', { name: 'Create a free account' }))
+    // The page is loaded again, now signed in.
+    view.unmount()
+    account.session = { user: { id: 'u1' } }
+    renderWithRouter(<InstantInvoiceTool lang="en" />)
+    await waitFor(() => expect(account.save).toHaveBeenCalledTimes(1))
+    expect(account.save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        seqNumber: 214,
+        issueDate: (pdf.issueDate as Date).toISOString(),
+        clientName: 'Horizon Co.',
+        clientAddress: 'Jeddah',
+        dueDate: '2099-02-01',
+        total: '115.00',
+      }),
+    )
+    await waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ search: { lang: 'en', saved: 1 } })),
+    )
+  })
+
+  it('says so when the account had to give a different number than the PDF', async () => {
+    account.session = { user: { id: 'u1' } }
+    account.save = vi.fn(async () => ({ id: 'inv_1', seqNumber: 11 }))
+    await renderEn()
+    fillSellerAndLine()
+    clickDownload()
+    await downloaded()
+    fireEvent.click(await screen.findByRole('button', { name: 'Save to my invoices' }))
+    await waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ search: { lang: 'en', saved: 1, pdf: 1 } })),
+    )
+  })
+
+  it('starts a signed-in user at the next number of their account', async () => {
+    account.session = { user: { id: 'u1' } }
+    account.nextNumber = 12
+    await renderEn()
+    expect(value('Invoice number')).toBe('012')
   })
 })
 

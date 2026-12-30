@@ -43,6 +43,16 @@ const saveDraftInput = z.object({
 });
 
 export const instantInvoiceRouter = createTRPCRouter({
+  /** So a signed-in visitor does not download a number their account has used. */
+  nextNumber: protectedProcedure.query(async ({ ctx }) => {
+    const [business] = await db
+      .select({ id: businesses.id })
+      .from(businesses)
+      .where(eq(businesses.ownerId, ctx.userId))
+      .limit(1);
+    return business ? nextInvoiceSeq(business.id) : 1;
+  }),
+
   save: protectedProcedure.input(saveDraftInput).mutation(async ({ ctx, input }) => {
     const vat = normalizeSaudiVatNumber(input.sellerVat);
     if (!validateSaudiVatNumber(vat)) {
