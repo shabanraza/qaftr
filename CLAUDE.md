@@ -30,6 +30,8 @@ Write the test first. Run the tests for what you touched; the full browser suite
 
 ## Safety rules
 
+For any ZATCA change, read `.claude/skills/zatca-einvoice/SKILL.md` first.
+
 - A signed invoice is locked: never edit, re-sign or delete it. A retry resends the stored XML; a mistake is corrected with a credit or debit note.
 - Work against the ZATCA sandbox. Use simulation or production only when the owner asks. The sandbox accepts tampered invoices, so a pass there doesn't prove a signature is right.
 - ZATCA signing keys, certificate secrets and tokens stay on the server, encrypted. Never log them or send them to a browser or the mobile app.
