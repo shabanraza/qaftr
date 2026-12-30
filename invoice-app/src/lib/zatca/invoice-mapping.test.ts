@@ -35,8 +35,8 @@ const base: MappingInput = {
   env: 'simulation',
   invoice: { seqNumber: 7, subtotal: '150.00', vatAmount: '22.50', total: '172.50', notes: null },
   items: [
-    { description: 'Consulting hour', qty: '1.000', unitPrice: '100.00', vatCategory: 'S', vatRate: '15.00', exemptionCode: null, exemptionReason: null, discountPerUnit: null },
-    { description: 'Report', qty: '2.000', unitPrice: '25.00', vatCategory: 'S', vatRate: '15.00', exemptionCode: null, exemptionReason: null, discountPerUnit: null },
+    { description: 'Consulting hour', qty: '1.000', unitPrice: '100.00', lineTotal: '100.00', vatCategory: 'S', vatRate: '15.00', exemptionCode: null, exemptionReason: null, discountPerUnit: null },
+    { description: 'Report', qty: '2.000', unitPrice: '25.00', lineTotal: '50.00', vatCategory: 'S', vatRate: '15.00', exemptionCode: null, exemptionReason: null, discountPerUnit: null },
   ],
   business,
   client: null,
@@ -127,7 +127,19 @@ describe('toZatcaDocument', () => {
       }
     })()
     expect(err).toBeInstanceOf(InvoiceMappingError)
-    expect(err).toMatchObject({ code: 'INVOICE_TOTALS_MISMATCH' })
+    expect(err).toMatchObject({ code: 'LINE_TOTALS_MISMATCH' })
+  })
+
+  it('tells a halala of old VAT rounding from an item price that was cut to two decimals', () => {
+    const code = (invoice: object, item: object) => {
+      try {
+        toZatcaDocument({ ...base, invoice: { ...base.invoice, ...invoice }, items: [{ ...base.items[0]!, ...item }] })
+      } catch (e) {
+        return (e as InvoiceMappingError).code
+      }
+    }
+    expect(code({ subtotal: '100.10', vatAmount: '15.01', total: '115.11' }, { unitPrice: '100.10', lineTotal: '100.10' })).toBe('INVOICE_TOTALS_MISMATCH')
+    expect(code({ subtotal: '125.00', vatAmount: '18.75', total: '143.75' }, { qty: '1000.000', unitPrice: '0.13', lineTotal: '125.00' })).toBe('LINE_TOTALS_MISMATCH')
   })
 
   it('signs as the documented sandbox taxpayer in the sandbox', () => {
@@ -140,7 +152,7 @@ describe('toZatcaDocument', () => {
       invoice: { seqNumber: 8, subtotal: '200.00', vatAmount: '15.00', total: '215.00', notes: 'Thanks' },
       items: [
         base.items[0]!,
-        { description: 'Medicine', qty: '1', unitPrice: '100.00', vatCategory: 'Z', vatRate: '0', exemptionCode: 'VATEX-SA-35', exemptionReason: null, discountPerUnit: null },
+        { description: 'Medicine', qty: '1', unitPrice: '100.00', lineTotal: '100.00', vatCategory: 'Z', vatRate: '0', exemptionCode: 'VATEX-SA-35', exemptionReason: null, discountPerUnit: null },
       ],
     })
     expect(doc.input.lines[1]).toEqual({

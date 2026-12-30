@@ -16,7 +16,7 @@ const OTHER_HASH = Buffer.alloc(32, 0xab).toString('base64')
 const mapping: Omit<MappingInput, 'chain' | 'uuid' | 'now'> = {
   env: 'simulation',
   invoice: { seqNumber: 3, subtotal: '100.00', vatAmount: '15.00', total: '115.00', notes: null },
-  items: [{ description: 'Item', qty: '1', unitPrice: '100', vatCategory: 'S', vatRate: '15', exemptionCode: null, exemptionReason: null, discountPerUnit: null }],
+  items: [{ description: 'Item', qty: '1', unitPrice: '100', lineTotal: '100', vatCategory: 'S', vatRate: '15', exemptionCode: null, exemptionReason: null, discountPerUnit: null }],
   business: {
     nameAr: 'مؤسسة قافتر', nameEn: null, vatNumber: '300000000000003', crNumber: '1010010000', street: 'King Fahd Road',
     buildingNumber: '1234', additionalNumber: null, district: 'Al Olaya', city: 'Riyadh', postalCode: '12211',

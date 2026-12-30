@@ -18,7 +18,7 @@ import { DocumentView } from '#/components/workspace/DocumentView'
 import { eventsToShow } from '#/lib/workspace/invoice-events'
 import { formatDocDate, savedInvoiceType, whatsappMessage, whatsappUrl } from '#/lib/workspace/document-display'
 import { downloadText } from '#/lib/workspace/download-text'
-import { computeInvoiceTotals } from '@zatca/shared'
+import { checkSavedTotals } from '@zatca/shared'
 import { savedInvoiceToPdf } from '#/lib/workspace/saved-invoice-pdf'
 import { Alert, AlertDescription } from '#/components/ui/alert'
 import { WhatsAppIcon } from '#/components/ui/whatsapp-icon'
@@ -219,9 +219,11 @@ function WorkspaceInvoiceDetailPage() {
   const log = eventsToShow(events)
   const connected = Boolean(zatcaStatus?.unit && !zatcaStatus.gate)
   const held = invoice.zatcaHold
-  // Saved by older code that rounded VAT differently: ZATCA would refuse the totals.
-  const exact = payable && isUnsent(invoice.zatcaStatus) ? computeInvoiceTotals(invoice.lineItems) : null
-  const newTotal = exact && (exact.total !== invoice.total || exact.vatAmount !== invoice.vatAmount) ? formatMoney(exact.total, lang) : null
+  // Totals ZATCA would refuse. Only a halala of old VAT rounding can be corrected, and not once paid.
+  const totals = payable && isUnsent(invoice.zatcaStatus) ? checkSavedTotals(invoice, invoice.lineItems) : null
+  const newTotal = totals?.kind === 'vat-rounding' && !paid ? formatMoney(totals.total, lang) : null
+  const totalsProblem =
+    totals?.kind === 'line-totals' ? 'LINE_TOTALS_MISMATCH' : totals?.kind === 'vat-rounding' && paid ? 'INVOICE_TOTALS_MISMATCH' : null
 
   return (
     <WorkspaceShell
@@ -341,6 +343,7 @@ function WorkspaceInvoiceDetailPage() {
           awaitingClearance={held}
           sending={issueMutation.isPending}
           newTotal={newTotal}
+          totalsProblem={totalsProblem}
           onFixTotals={() => totalsMutation.mutateAsync({ id: invoice.id })}
           onXml={async () => {
             const { xml, fileName } = await xmlMutation.mutateAsync({ invoiceId: invoice.id })

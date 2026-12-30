@@ -49,7 +49,8 @@ const TEXT = {
     errors: {
       BUYER_NOT_READY: 'بيانات العميل لفواتير الشركات ناقصة. أكملها من صفحة العملاء.',
       SELLER_NOT_READY: 'ملف المنشأة غير مكتمل للمرحلة الثانية.',
-      INVOICE_TOTALS_MISMATCH: 'مجاميع الفاتورة لا تطابق حساب الفاتورة الإلكترونية.',
+      INVOICE_TOTALS_MISMATCH: 'يختلف إجمالي هذه الفاتورة بهللة عن حساب الهيئة، ولا يُغيَّر إجمالي فاتورة مدفوعة؛ لذلك لا يمكن إرسالها.',
+      LINE_TOTALS_MISMATCH: 'حُفظ سعر أحد البنود بمنزلتين عشريتين، فلم تعد الكمية × السعر تساوي إجمالي البند، ولا تقبل الهيئة ذلك. أصدر فاتورة جديدة بأسعار لا تزيد على منزلتين عشريتين.',
       EGS_NOT_ONBOARDED: 'اربط منشأتك بهيئة الزكاة أولًا من ملف المنشأة.',
       INVOICE_ALREADY_SIGNED: 'أُرسلت هذه الفاتورة بالفعل.',
       CHAIN_BUSY: 'تُرسَل فاتورة أخرى الآن. حاول بعد لحظات.',
@@ -89,7 +90,8 @@ const TEXT = {
     errors: {
       BUYER_NOT_READY: 'The customer’s B2B details are incomplete. Complete them on the Customers page.',
       SELLER_NOT_READY: 'The business profile is not complete for Phase 2.',
-      INVOICE_TOTALS_MISMATCH: 'The invoice totals do not match the e-invoice calculation.',
+      INVOICE_TOTALS_MISMATCH: 'The total is a halala off ZATCA’s calculation. The total of a paid invoice is not changed, so this one cannot be sent.',
+      LINE_TOTALS_MISMATCH: 'An item’s price was saved with 2 decimals, so quantity × price no longer gives the line total, and ZATCA does not accept that. Make a new invoice with prices of at most 2 decimals.',
       EGS_NOT_ONBOARDED: 'Connect your business to ZATCA first, from the business profile.',
       INVOICE_ALREADY_SIGNED: 'This invoice was already sent.',
       CHAIN_BUSY: 'Another invoice is being sent right now. Try again in a moment.',
@@ -140,6 +142,7 @@ export function ZatcaInvoicePanel({
   awaitingClearance = false,
   sending = false,
   newTotal = null,
+  totalsProblem = null,
   onFixTotals,
 }: {
   lang: MarketingLang
@@ -161,6 +164,8 @@ export function ZatcaInvoicePanel({
   sending?: boolean
   /** Set when the saved total is not the one ZATCA works out: what it would become. */
   newTotal?: string | null
+  /** Why the saved total cannot be sent, when it may not be corrected either. */
+  totalsProblem?: 'INVOICE_TOTALS_MISMATCH' | 'LINE_TOTALS_MISMATCH' | null
   onFixTotals?: () => Promise<unknown>
   /** The invoice's lines, used to prefill a partial credit note. */
   originalLines?: NoteLine[]
@@ -181,8 +186,9 @@ export function ZatcaInvoicePanel({
   const refused = invoice.zatcaStatus === 'rejected'
   const waiting = invoice.zatcaStatus === 'signed' || invoice.zatcaStatus === 'pending_clearance'
   const fixTotals = connected && unsigned && newTotal && onFixTotals
+  const stuck = connected && unsigned ? totalsProblem : null
   const action =
-    fixTotals || !connected || atLimit || (problem && !waiting)
+    fixTotals || stuck || !connected || atLimit || (problem && !waiting)
       ? null
       : unsigned
         ? { label: t.send, run: onIssue }
@@ -194,6 +200,7 @@ export function ZatcaInvoicePanel({
   // Our own codes have their own text; ZATCA's say what to correct, or ZATCA's words.
   const reasons = [
     ...(problem && connected && !invoice.zatcaStatus.startsWith('reported') && !invoice.zatcaStatus.startsWith('cleared') ? [t.errors[problem]!] : []),
+    ...(stuck ? [t.errors[stuck]!] : []),
     ...codes.filter((c) => t.errors[c] && c !== problem && !(atLimit && c === 'ZATCA_FREE_LIMIT') && !(newTotal && c === 'INVOICE_TOTALS_MISMATCH')).map((c) => t.errors[c]!),
     ...(refused ? (messages.length ? messages : codes.map((code) => ({ code, message: '' }))).map((m) => refusalText(m, lang)) : []),
   ]

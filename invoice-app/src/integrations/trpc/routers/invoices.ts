@@ -1,14 +1,14 @@
-import { and, eq, gte, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, gte, isNull, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { db } from "#/db";
 import { invoices, lineItems, businesses, clients, egsUnits, entitlements, invoiceEvents } from "#/db/schema";
-import { computeInvoiceTotals, totalsMatch } from "@zatca/shared";
+import { checkSavedTotals, computeInvoiceTotals, totalsMatch } from "@zatca/shared";
 import { createTRPCRouter, protectedProcedure } from "../init";
 import { isUniqueViolation, nextInvoiceSeq, retireInvoiceSeq } from "../invoice-seq";
 import { throwNotFound } from "../errors";
 import { FREE_INVOICE_LIMIT, startOfCurrentMonth } from "#/lib/billing/free-plan";
-import { isUnsent } from "#/lib/zatca/document-kind";
+import { isNote, isUnsent } from "#/lib/zatca/document-kind";
 import { resolveZatcaEnv } from "#/lib/zatca/egs-records";
 import { connectedSince, heldForClearance, viewInvoice } from "#/lib/zatca/invoice-view";
 import { initialZatcaStatus } from "#/lib/zatca/queue";
@@ -323,33 +323,38 @@ export const invoicesRouter = createTRPCRouter({
     }),
 
   /**
-   * Totals saved by older code can differ by a halala from the way ZATCA adds
-   * them up (VAT once, on the sum). Works them out again from the same items, on
-   * the user's request, while the invoice is unsigned.
+   * Corrects VAT that older code rounded a halala away from the way ZATCA adds it
+   * up, on the user's request. Never another amount, and never on a paid or signed
+   * invoice.
    */
   recalculate: protectedProcedure.input(z.object({ id: z.string() })).mutation(async ({ ctx, input }) => {
+    const locked = () => new TRPCError({ code: "CONFLICT", message: "INVOICE_LOCKED" });
     const [row] = await db
-      .select({ total: invoices.total })
+      .select()
       .from(invoices)
       .where(and(eq(invoices.id, input.id), eq(invoices.ownerId, ctx.userId)))
       .limit(1);
     if (!row) throwNotFound("INVOICE_NOT_FOUND");
+    if (row.status === "paid" || row.icv !== null || !isUnsent(row.zatcaStatus) || isNote(row.zatcaKind)) throw locked();
     const items = await db.select().from(lineItems).where(eq(lineItems.invoiceId, input.id)).orderBy(lineItems.sortOrder);
-    const { subtotal, vatAmount, total } = computeInvoiceTotals(items);
+    const check = checkSavedTotals(row, items);
+    if (check.kind === "line-totals") throw new TRPCError({ code: "CONFLICT", message: "LINE_TOTALS_MISMATCH" });
+    if (check.kind === "ok") return { total: row.total };
     const [saved] = await db
       .update(invoices)
-      .set({ subtotal, vatAmount, total, zatcaLastError: null, updatedAt: new Date() })
+      .set({ vatAmount: check.vatAmount, total: check.total, zatcaLastError: null, updatedAt: new Date() })
       .where(
         and(
           eq(invoices.id, input.id),
           eq(invoices.ownerId, ctx.userId),
+          // Paid or signed since it was read: leave it.
+          ne(invoices.status, "paid"),
           isNull(invoices.icv),
-          sql`coalesce(${invoices.zatcaKind}, 'invoice') = 'invoice'`,
-          inArray(invoices.zatcaStatus, ["not_required", "draft", "queued"]),
+          eq(invoices.total, row.total),
         ),
       )
       .returning({ total: invoices.total });
-    if (!saved) throw new TRPCError({ code: "CONFLICT", message: "INVOICE_LOCKED" });
+    if (!saved) throw locked();
     return saved;
   }),
 

@@ -4,7 +4,7 @@
  * freezes the issue date/time in Riyadh time, and refuses documents whose
  * e-invoice totals would differ from what the customer already sees.
  */
-import { buyerStandardReadiness, normalizePartyInput, sellerZatcaReadiness } from '@zatca/shared'
+import { buyerStandardReadiness, checkSavedTotals, normalizePartyInput, sellerZatcaReadiness } from '@zatca/shared'
 import type { PartyIssue } from '@zatca/shared'
 import { SAUDI_VAT_RE, computeZatcaTotals } from '@zatca/shared/zatca-phase2'
 import type { BuyerIdScheme, ZatcaBuyer, ZatcaInvoiceInput, ZatcaInvoiceSubtype, ZatcaLineInput, ZatcaVatCategory } from '@zatca/shared/zatca-phase2'
@@ -33,6 +33,7 @@ export interface MappingInput {
     description: string
     qty: string
     unitPrice: string
+    lineTotal: string
     vatCategory: ZatcaVatCategory
     vatRate: string
     exemptionCode: Text
@@ -81,7 +82,7 @@ export interface MappingInput {
   }
 }
 
-export type InvoiceMappingErrorCode = 'SELLER_NOT_READY' | 'BUYER_NOT_READY' | 'INVOICE_TOTALS_MISMATCH'
+export type InvoiceMappingErrorCode = 'SELLER_NOT_READY' | 'BUYER_NOT_READY' | 'INVOICE_TOTALS_MISMATCH' | 'LINE_TOTALS_MISMATCH'
 
 export class InvoiceMappingError extends Error {
   readonly code: InvoiceMappingErrorCode
@@ -188,7 +189,7 @@ export function toZatcaDocument(m: MappingInput): ZatcaDocument {
     totals.vatTotal.toFixed(2) !== money(m.invoice.vatAmount) ||
     totals.taxInclusive.toFixed(2) !== money(m.invoice.total)
   ) {
-    throw new InvoiceMappingError('INVOICE_TOTALS_MISMATCH')
+    throw new InvoiceMappingError(checkSavedTotals(m.invoice, m.items).kind === 'vat-rounding' ? 'INVOICE_TOTALS_MISMATCH' : 'LINE_TOTALS_MISMATCH')
   }
 
   const today = riyadhDateTime(m.now)

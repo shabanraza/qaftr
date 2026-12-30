@@ -124,6 +124,15 @@ describe('ZatcaInvoicePanel test results, totals and missing copies', () => {
     await waitFor(() => expect(onFixTotals).toHaveBeenCalled())
   })
 
+  it('explains a total that cannot be corrected, instead of a send that would fail', () => {
+    const { rerender } = render(<ZatcaInvoicePanel {...base} invoice={unsigned} totalsProblem="LINE_TOTALS_MISMATCH" />)
+    expect(screen.getByText(/saved with 2 decimals/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Send to ZATCA|Change the total/ })).toBeNull()
+    rerender(<ZatcaInvoicePanel {...base} invoice={{ ...unsigned, zatcaLastError: { codes: ['INVOICE_TOTALS_MISMATCH'] } }} totalsProblem="INVOICE_TOTALS_MISMATCH" />)
+    expect(screen.getAllByText(/total of a paid invoice is not changed/)).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: /Send to ZATCA|Change the total/ })).toBeNull()
+  })
+
   it('says when an invoice was left out by the free limit, also after the month has changed', () => {
     render(<ZatcaInvoicePanel {...base} invoice={{ ...unsigned, zatcaStatus: 'draft', zatcaLastError: { codes: ['ZATCA_FREE_LIMIT'] } }} allowance={{ used: 0, limit: 3 }} />)
     expect(screen.getByText(/not sent because the free plan’s monthly limit/)).toBeTruthy()
