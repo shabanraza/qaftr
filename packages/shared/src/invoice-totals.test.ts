@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { computeInvoiceTotals, totalsMatch } from "./invoice-totals";
+import { checkSavedTotals, computeInvoiceTotals, totalsMatch } from "./invoice-totals";
 
 describe("computeInvoiceTotals", () => {
   it("computes subtotal, VAT, and line totals from qty × unit price", () => {
@@ -73,5 +73,32 @@ describe("half a halala", () => {
     const computed = computeInvoiceTotals(items);
     expect(totalsMatch(computed, { subtotal: "10182.30", vatAmount: "1527.34", total: "11709.64" })).toBe(true);
     expect(totalsMatch(computed, { subtotal: "10182.30", vatAmount: "1527.30", total: "11709.60" })).toBe(false);
+  });
+});
+
+describe("checkSavedTotals", () => {
+  const line = (qty: string, unitPrice: string, lineTotal: string) => ({ qty, unitPrice, lineTotal });
+
+  it("accepts totals that add up", () => {
+    expect(checkSavedTotals({ subtotal: "100.00", vatAmount: "15.00", total: "115.00" }, [line("2.000", "50.00", "100.00")])).toEqual({ kind: "ok" });
+  });
+
+  it("corrects VAT that older code rounded down", () => {
+    expect(checkSavedTotals({ subtotal: "100.10", vatAmount: "15.01", total: "115.11" }, [line("1.000", "100.10", "100.10")])).toEqual({
+      kind: "vat-rounding",
+      vatAmount: "15.02",
+      total: "115.12",
+    });
+  });
+
+  it("never touches an amount whose price was cut to two decimals when it was saved", () => {
+    // 1000 at 0.125 = 125.00, saved with the price 0.13, which would give 130.00.
+    expect(checkSavedTotals({ subtotal: "125.00", vatAmount: "18.75", total: "143.75" }, [line("1000.000", "0.13", "125.00")])).toEqual({ kind: "line-totals" });
+  });
+
+  it("does not correct more than one halala, nor a subtotal that is not the sum of its lines", () => {
+    const lines = [line("1", "100.00", "100.00")];
+    expect(checkSavedTotals({ subtotal: "100.00", vatAmount: "14.98", total: "114.98" }, lines)).toEqual({ kind: "line-totals" });
+    expect(checkSavedTotals({ subtotal: "100.01", vatAmount: "15.00", total: "115.01" }, lines)).toEqual({ kind: "line-totals" });
   });
 });

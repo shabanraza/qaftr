@@ -3,7 +3,7 @@ import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { db } from "#/db";
 import { quotes, quoteLineItems, businesses, clients, invoices, lineItems, invoiceEvents } from "#/db/schema";
-import { computeInvoiceTotals, totalsMatch } from "@zatca/shared";
+import { checkSavedTotals, computeInvoiceTotals, totalsMatch } from "@zatca/shared";
 import { initialZatcaStatus } from "#/lib/zatca/queue";
 import { createTRPCRouter, protectedProcedure } from "../init";
 import { isUniqueViolation, nextInvoiceSeq } from "../invoice-seq";
@@ -233,9 +233,12 @@ export const quotesRouter = createTRPCRouter({
         });
       }
 
-      // Not the quote's own totals: older ones were rounded in a way ZATCA does not accept.
-      const { lineItems: computedItems, subtotal, vatAmount, total } = computeInvoiceTotals(items);
+      // The amounts the customer accepted, as they are. ZATCA refuses VAT the way older
+      // code rounded it, so for a connected business that halala is corrected.
       const zatcaStatus = await initialZatcaStatus(quote.businessId, "unpaid");
+      const check = checkSavedTotals(quote, items);
+      const { subtotal } = quote;
+      const { vatAmount, total } = zatcaStatus !== "not_required" && check.kind === "vat-rounding" ? check : quote;
       for (let attempt = 0; attempt < MAX_SEQ_RETRIES; attempt++) {
         const invoiceId = crypto.randomUUID();
         const seqNumber = await nextInvoiceSeq(quote.businessId);
@@ -262,7 +265,7 @@ export const quotesRouter = createTRPCRouter({
             .returning();
 
           await db.insert(lineItems).values(
-            computedItems.map((item) => ({
+            items.map((item) => ({
               id: crypto.randomUUID(),
               invoiceId,
               description: item.description,

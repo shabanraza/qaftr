@@ -78,3 +78,29 @@ export function totalsMatch(
     close(computed.total, submitted.total)
   );
 }
+
+export type SavedTotalsCheck =
+  | { kind: "ok" }
+  /** Older code rounded VAT down by a halala: what VAT and total should be. */
+  | { kind: "vat-rounding"; vatAmount: string; total: string }
+  /** Quantity × price does not give the saved amounts, e.g. a price cut to two decimals when saved. */
+  | { kind: "line-totals" };
+
+/**
+ * Whether saved amounts add up the way ZATCA adds them. An amount the customer has
+ * accepted is never worked out again from the saved price: only VAT may be
+ * corrected, by one halala, and only when every line and the subtotal stand.
+ */
+export function checkSavedTotals(
+  saved: { subtotal: string; vatAmount: string; total: string },
+  lines: Array<{ qty: string; unitPrice: string; lineTotal: string }>,
+): SavedTotalsCheck {
+  const cents = (s: string) => Math.round(Number(s) * 100);
+  const right = computeInvoiceTotals(lines.map((l) => ({ ...l, description: "" })));
+  const standing =
+    cents(right.subtotal) === cents(saved.subtotal) && right.lineItems.every((l, i) => cents(l.lineTotal) === cents(lines[i]!.lineTotal));
+  const vat = Math.abs(cents(right.vatAmount) - cents(saved.vatAmount));
+  const total = Math.abs(cents(right.total) - cents(saved.total));
+  if (!standing || vat > 1 || total > 1) return { kind: "line-totals" };
+  return vat || total ? { kind: "vat-rounding", vatAmount: right.vatAmount, total: right.total } : { kind: "ok" };
+}
