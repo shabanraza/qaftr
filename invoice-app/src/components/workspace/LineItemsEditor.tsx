@@ -88,7 +88,7 @@ export function LineItemsEditor({ lang, lines, setLines, problemsOf, onEdit }: P
           aria-hidden
           className={cn(
             ITEM_GRID,
-            'border-b border-border bg-muted/50 px-2 py-1.5 text-xs font-medium text-muted-foreground',
+            'border-b border-border py-1.5 text-xs font-medium text-muted-foreground',
           )}
         >
           <span className="hidden @2xl:block">#</span>
@@ -105,7 +105,7 @@ export function LineItemsEditor({ lang, lines, setLines, problemsOf, onEdit }: P
             // Shown while typing: more digits never make it right.
             const tooFine = !priceDecimalsOk(line.unitPrice)
             return (
-              <li key={line.id} className={cn(ITEM_GRID, 'items-center px-2 py-2 @2xl:py-1')}>
+              <li key={line.id} className={cn(ITEM_GRID, 'items-center py-2 @2xl:py-1')}>
                 <span className="hidden text-xs tabular-nums text-muted-foreground @2xl:block" aria-hidden>
                   {formatQty(index + 1, lang)}
                 </span>

@@ -57,7 +57,7 @@ function FirmClientPage() {
       }
     >
       {denied ? (
-        <p role="alert" className="p-5 text-sm text-muted-foreground">
+        <p role="alert" className="px-4 py-4 text-sm sm:px-6 lg:px-8 text-muted-foreground">
           {c.noAccess}
         </p>
       ) : failed.length ? (

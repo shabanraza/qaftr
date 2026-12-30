@@ -234,7 +234,7 @@ export function ZatcaInvoicePanel({
   }
 
   return (
-    <section className="border-t border-border p-5" data-testid="zatca-invoice-panel">
+    <section className="border-t border-border pt-4" data-testid="zatca-invoice-panel">
       <h2 className="text-sm font-semibold text-foreground">{t.title}</h2>
       <p className={cn('mt-2 inline-flex items-center gap-1.5 text-sm font-medium', TONE[s.tone])}>
         <Icon className="size-4" aria-hidden />

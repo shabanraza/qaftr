@@ -1,4 +1,5 @@
 import { Skeleton } from '#/components/ui/skeleton'
+import { WorkspacePage } from '#/components/workspace/WorkspaceList'
 import { WorkspaceError } from '#/components/workspace/WorkspaceState'
 import type { MarketingLang } from '#/lib/marketing/lang'
 
@@ -33,10 +34,10 @@ export function DocumentState({
 }) {
   if (isPending) {
     return (
-      <div className="p-5">
+      <WorkspacePage>
         <Skeleton className="h-12 w-full max-w-xl rounded-md" />
-        <Skeleton className="mt-4 h-64 w-full rounded-md" />
-      </div>
+        <Skeleton className="h-64 w-full rounded-md" />
+      </WorkspacePage>
     )
   }
   if (!error || isNotFound(error)) {

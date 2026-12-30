@@ -13,7 +13,7 @@ import { STATUS_TONE } from '#/lib/workspace/status-tone'
 import { getPartyCopy } from '#/lib/zatca/party-copy'
 import { parseProfileError } from '#/lib/zatca/party-input'
 import { cn } from '#/lib/utils'
-import { PartyFields } from './PartyFields'
+import { INLINE_FIELD, PartyFields } from './PartyFields'
 import type { PartyFormKey, PartyValues } from './PartyFields'
 
 const IDENTITY: PartyFormKey[] = ['nameAr', 'nameEn', 'vatNumber', 'crNumber']
@@ -118,18 +118,18 @@ export function BusinessProfileForm({
       <div className="flex min-w-0 flex-col gap-6">
         <div className="flex flex-col">
           <FormSection label={t.identityTitle}>
-            <PartyFields idPrefix="biz" keys={IDENTITY} values={values} onChange={onChange} issues={shownIssues} copy={copy} />
+            <PartyFields inline idPrefix="biz" keys={IDENTITY} values={values} onChange={onChange} issues={shownIssues} copy={copy} />
           </FormSection>
           <FormSection label={copy.addressTitle}>
-            <PartyFields idPrefix="biz" keys={ADDRESS} values={values} onChange={onChange} issues={shownIssues} copy={copy} />
+            <PartyFields inline idPrefix="biz" keys={ADDRESS} values={values} onChange={onChange} issues={shownIssues} copy={copy} />
           </FormSection>
           <FormSection label={t.bankTitle}>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field>
+            <div className="grid gap-4 sm:gap-3">
+              <Field className={INLINE_FIELD}>
                 <FieldLabel htmlFor="biz-bankName">{t.bankName}</FieldLabel>
                 <Input id="biz-bankName" value={bank.bankName} maxLength={100} dir="auto" onChange={(e) => onBankChange('bankName', e.target.value)} />
               </Field>
-              <Field data-invalid={(showErrors && badIban) || undefined}>
+              <Field className={INLINE_FIELD} data-invalid={(showErrors && badIban) || undefined}>
                 <FieldLabel htmlFor="biz-iban">{t.iban}</FieldLabel>
                 <Input
                   id="biz-iban"

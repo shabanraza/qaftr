@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { useTRPC } from '#/integrations/trpc/react'
 import { WorkspaceShell } from '#/components/workspace/WorkspaceShell'
 import { BillingPlanCard } from '#/components/workspace/BillingPlanCard'
+import { WorkspacePage } from '#/components/workspace/WorkspaceList'
 import { WorkspaceError } from '#/components/workspace/WorkspaceState'
 import { getBillingCopy } from '#/lib/billing/copy'
 import { marketingSearchSchema, resolveLang } from '#/lib/marketing/lang'
@@ -89,7 +90,7 @@ function WorkspaceBillingPage() {
       {isError && usage === undefined ? (
         <WorkspaceError lang={lang} onRetry={() => void refetch()} />
       ) : (
-      <div className="p-5">
+      <WorkspacePage>
         <BillingPlanCard
           lang={lang}
           usage={usage}
@@ -104,7 +105,7 @@ function WorkspaceBillingPage() {
           }}
           onManage={() => portal.mutate()}
         />
-      </div>
+      </WorkspacePage>
       )}
     </WorkspaceShell>
   )

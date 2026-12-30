@@ -15,6 +15,7 @@ import { digitChars } from '#/lib/workspace/number-input'
 import { CustomerDialog } from './CustomerDialog'
 import { DocumentTotals } from './DocumentTotals'
 import { LineItemsEditor } from './LineItemsEditor'
+import { WorkspaceBar, WorkspacePage } from './WorkspaceList'
 
 const MANUAL = 'manual'
 
@@ -159,7 +160,8 @@ export function WorkspaceQuoteForm({ lang, business, clients, onCreateClient, on
   return (
     <>
       <form noValidate onSubmit={(e) => void handleSave(e)} className="flex flex-1 flex-col">
-        <div className="flex-1 p-5 lg:py-4">
+        <div className="flex-1">
+          <WorkspacePage>
           <div className="@container flex w-full flex-col gap-4">
             <div className="text-sm">
               {business ? (
@@ -246,9 +248,10 @@ export function WorkspaceQuoteForm({ lang, business, clients, onCreateClient, on
               </div>
             </details>
           </div>
+          </WorkspacePage>
         </div>
 
-        <div className="sticky bottom-0 z-10 border-t border-border bg-card p-3 lg:px-5">
+        <WorkspaceBar>
           <div className="flex w-full flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:gap-x-4">
             <DocumentTotals lang={lang} subtotal={totals.subtotal} vatAmount={totals.vatAmount} total={totals.total} />
             {error ? (
@@ -260,7 +263,7 @@ export function WorkspaceQuoteForm({ lang, business, clients, onCreateClient, on
               {busy ? copy.saving : copy.save}
             </Button>
           </div>
-        </div>
+        </WorkspaceBar>
       </form>
       {/* Outside the form: the pop-up has its own, and its submit must not reach this one. */}
       {addingCustomer ? (

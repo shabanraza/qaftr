@@ -9,6 +9,7 @@ import type { MarketingLang } from '#/lib/marketing/lang'
 import { formatSaDate } from '#/lib/sa/format'
 import { formatQty } from '#/lib/workspace/document-display'
 import { STATUS_TONE } from '#/lib/workspace/status-tone'
+import { WorkspacePage } from './WorkspaceList'
 import { WorkspaceEmpty } from './WorkspaceState'
 
 export type FirmClient = {
@@ -37,10 +38,12 @@ export function FirmClientsList({ lang, isLoading, clients, onLeave }: Props) {
 
   if (isLoading) {
     return (
-      <div aria-busy="true" className="max-w-4xl divide-y divide-border p-5">
-        <Skeleton className="mb-5 h-20" />
-        <Skeleton className="my-5 h-20" />
-      </div>
+      <WorkspacePage>
+        <div aria-busy="true" className="w-full max-w-4xl divide-y divide-border">
+          <Skeleton className="mb-4 h-20" />
+          <Skeleton className="my-4 h-20" />
+        </div>
+      </WorkspacePage>
     )
   }
 
@@ -55,11 +58,12 @@ export function FirmClientsList({ lang, isLoading, clients, onLeave }: Props) {
   }
 
   return (
-    <ul dir={langDir(lang)} lang={lang} className="max-w-4xl divide-y divide-border p-5">
+    <WorkspacePage>
+    <ul dir={langDir(lang)} lang={lang} className="w-full max-w-4xl divide-y divide-border">
       {clients.map((client) => {
         const name = (lang === 'ar' ? client.nameAr : client.nameEn || client.nameAr) || client.nameAr
         return (
-          <li key={client.membershipId} className="flex flex-col gap-3 py-5 text-sm first:pt-0 last:pb-0">
+          <li key={client.membershipId} className="flex flex-col gap-3 py-4 text-sm first:pt-0 last:pb-0">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="min-w-0 text-base font-semibold">
                 <Link
@@ -107,5 +111,6 @@ export function FirmClientsList({ lang, isLoading, clients, onLeave }: Props) {
         )
       })}
     </ul>
+    </WorkspacePage>
   )
 }

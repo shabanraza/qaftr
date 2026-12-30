@@ -299,7 +299,7 @@ function WorkspaceInvoiceDetailPage() {
         }
       >
       {downloadError || statusMutation.isError ? (
-        <Alert variant="destructive" className="m-5 w-auto">
+        <Alert variant="destructive">
           <AlertDescription>{downloadError ?? copy.statusFailed}</AlertDescription>
         </Alert>
       ) : null}
@@ -373,7 +373,7 @@ function WorkspaceInvoiceDetailPage() {
         />
 
         {log.length ? (
-          <section aria-label={copy.timeline} className="border-t border-border p-5">
+          <section aria-label={copy.timeline} className="border-t border-border pt-4">
             <ul className="relative ms-2 space-y-5 border-s border-border ps-4">
               {log.map((evt) => {
                 const eventDate = `${formatDocDate(evt.createdAt, lang)} · ${new Date(evt.createdAt).toLocaleTimeString(

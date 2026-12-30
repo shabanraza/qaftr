@@ -238,7 +238,7 @@ function WorkspaceQuoteDetailPage() {
         }
       >
       {errorMsg ? (
-        <Alert variant="destructive" className="m-5 w-auto">
+        <Alert variant="destructive">
           <AlertDescription>{errorMsg}</AlertDescription>
         </Alert>
       ) : null}
