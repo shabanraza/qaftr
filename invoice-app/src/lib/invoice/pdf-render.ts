@@ -137,7 +137,8 @@ export async function htmlToPdfBlob(
       const origin = box(body).top;
       const head = doc.querySelector("thead");
       const rows = [...doc.querySelectorAll("tbody tr")];
-      const lastRow = rows[rows.length - 1];
+      // Of the items, not of a totals table below them.
+      const lastRow = [...(head?.closest("table")?.querySelectorAll("tbody tr") ?? [])].pop();
       const plan = planPages({
         height,
         pageHeight: (printableHeight * width) / printableWidth,
