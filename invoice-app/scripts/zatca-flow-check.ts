@@ -306,12 +306,20 @@ try {
 
   await part('7', 'old rounding does not block an invoice', async () => {
     const a = await shop()
-    const q = crypto.randomUUID()
-    // 3 x 33.35 + 0.05: older code rounded VAT on 100.10 down.
-    await db.insert(s.quotes).values({ id: q, ownerId: a.id, businessId: a.id, seqNumber: 1, subtotal: '100.10', vatAmount: '15.01', total: '115.11' })
-    await db.insert(s.quoteLineItems).values({ id: q, quoteId: q, description: 'Item', qty: '1', unitPrice: '100.10', lineTotal: '100.10' })
-    const made = await a.quotes.convertToInvoice({ id: q })
-    check('a converted quote gets totals ZATCA accepts', made!.vatAmount === '15.02' && made!.total === '115.12', [made!.vatAmount, made!.total])
+    // Older code rounded VAT on 100.10 down.
+    const oldQuote = async (owner: Awaited<ReturnType<typeof shop>>) => {
+      const q = crypto.randomUUID()
+      await db.insert(s.quotes).values({ id: q, ownerId: owner.id, businessId: owner.id, seqNumber: 1, subtotal: '100.10', vatAmount: '15.01', total: '115.11' })
+      await db.insert(s.quoteLineItems).values({ id: q, quoteId: q, description: 'Item', qty: '1', unitPrice: '100.10', lineTotal: '100.10' })
+      const made = (await owner.quotes.convertToInvoice({ id: q }))!
+      return [made.vatAmount, made.total].join()
+    }
+    const tested = await oldQuote(a)
+    check('a test connection never changes a converted quote', tested === '15.01,115.11', tested)
+    process.env.ZATCA_ENV = 'production'
+    const live = await oldQuote(await shop({ env: 'production' }))
+    process.env.ZATCA_ENV = 'simulation'
+    check('for a live connection a converted quote gets totals ZATCA accepts', live === '15.02,115.12', live)
     const q2 = crypto.randomUUID()
     // 1000 at 0.125: the price is saved as 0.13, the amounts the customer accepted are not.
     await db.insert(s.quotes).values({ id: q2, ownerId: a.id, businessId: a.id, seqNumber: 2, subtotal: '125.00', vatAmount: '18.75', total: '143.75' })
