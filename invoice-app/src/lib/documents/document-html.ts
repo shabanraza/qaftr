@@ -241,7 +241,8 @@ function page(p: Printer, docTitle: Label, docNumber: string, body: string, forP
   .signatures { display: flex; justify-content: space-between; gap: 32px; margin-top: 48px; }
   .sign { flex: 1; text-align: center; }
   .sign .line { border-top: 1px solid #0D1F19; margin-top: 40px; padding-top: 6px; }
-  .foot { margin-top: 28px; font-size: 11px; color: #5B6B64; display: flex; flex-direction: column; gap: 2px; }
+  /* The PDF draws text a little low and ends at the footer's edge: leave it room. */
+  .foot { margin-top: 28px; padding-bottom: 12px; font-size: 11px; color: #5B6B64; display: flex; flex-direction: column; gap: 2px; }
 </style>
 </head>
 <body>
@@ -271,12 +272,18 @@ function party(p: Printer, label: Label, v: { name: string; address: string; vat
   </div>`
 }
 
+/** Amounts of a saved document, printed as they are instead of calculated again. */
+type SavedAmounts = Pick<ReturnType<typeof computeSaudiDocumentTotals>, 'subtotal' | 'vatAmount' | 'total'> & {
+  lineItems: { description: string; qty: string; unitPrice: string; lineTotal: string }[]
+}
+
 function itemsAndTotals(
   p: Printer,
   lines: QuotationDraft['lines'],
   grandLabel: Label,
+  saved?: SavedAmounts,
 ): { html: string; total: string } {
-  const totals = computeSaudiDocumentTotals(lines)
+  const totals = saved ?? computeSaudiDocumentTotals(lines)
   const rows = totals.lineItems
     .map(
       (l, i) => `<tr>
@@ -307,11 +314,11 @@ function itemsAndTotals(
   ${totalRow(DOC.vat, totals.vatAmount)}
   ${totalRow(grandLabel, totals.total, 'grand')}
 </table>
-${Number(totals.total) > 0 ? `<div class="box" style="margin-top:12px"><div class="muted">${p.label(DOC.totalInWords)}</div>${p.words(totals.total)}</div>` : ''}`
+${Number(totals.total) > 0 ? `<div class="box" style="margin-top:12px" data-block><div class="muted">${p.label(DOC.totalInWords)}</div>${p.words(totals.total)}</div>` : ''}`
   return { html, total: totals.total }
 }
 
-const foot = (p: Printer, note: Label) => `<div class="foot">
+const foot = (p: Printer, note: Label) => `<div class="foot" data-block>
   ${p.sentence(note)}
   <div>${p.label(DOC.createdWith)}</div>
 </div>`
@@ -348,21 +355,23 @@ ${foot(p, DOC.receiptNotInvoice)}`
   return page(p, DOC.receipt, draft.number, body, Boolean(options.forPdf))
 }
 
-export function buildQuotationHtml(draft: QuotationDraft, options: { forPdf?: boolean } = {}): string {
+export function buildQuotationHtml(draft: QuotationDraft, options: { forPdf?: boolean; saved?: SavedAmounts } = {}): string {
   const p = new Printer(draft.outputLang)
   const meta = [
     p.field(DOC.quotationNo, ltr(draft.number.trim())),
     p.field(DOC.date, p.date(draft.date)),
     draft.validUntil.trim() ? p.field(DOC.validUntil, p.date(draft.validUntil)) : '',
   ].join('')
-  const { html: items } = itemsAndTotals(p, draft.lines, DOC.total)
+  const { html: items } = itemsAndTotals(p, draft.lines, DOC.total, options.saved)
+  // A quote can be saved without a customer.
+  const showBuyer = !options.saved || Boolean(draft.buyer.name.trim())
   const body = `${head(p, DOC.quotation, meta)}
 <div class="parties">
   ${party(p, DOC.seller, draft.seller)}
-  ${party(p, DOC.buyer, draft.buyer)}
+  ${showBuyer ? party(p, DOC.buyer, draft.buyer) : ''}
 </div>
 ${items}
-${draft.terms.trim() ? `<div class="section"><div class="muted">${p.label(DOC.terms)}</div>${text(draft.terms)}</div>` : ''}
+${draft.terms.trim() ? `<div class="section" data-block><div class="muted">${p.label(DOC.terms)}</div>${text(draft.terms)}</div>` : ''}
 ${foot(p, DOC.quotationNotInvoice)}`
   return page(p, DOC.quotation, draft.number, body, Boolean(options.forPdf))
 }

@@ -232,3 +232,18 @@ test('mobile: sticky bar stays clickable above the open consent banner', async (
   ).toBe(true)
   await expect(banner.getByRole('button', { name: 'Reject' })).toBeInViewport()
 })
+
+// A deploy replaces every file whose name changed. The PDF library loads on the first
+// download, so its name must not depend on the main bundle, which changes every time.
+test('the PDF library keeps its file name between deploys', async ({ page }) => {
+  await open(page, '/?lang=en')
+  const urls = await page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name))
+  const sources = await Promise.all(
+    urls.filter((url) => /\/assets\/.*\.js$/.test(url)).map(async (url) => (await page.request.get(url)).text()),
+  )
+  const file = sources.join('\n').match(/assets\/(jspdf[\w.-]+\.js)/)?.[1]
+  expect(file).toBeTruthy()
+  const source = await (await page.request.get(`/assets/${file}`)).text()
+  expect(source).toContain('preload-helper')
+  expect(source).not.toMatch(/\.\/index-/)
+})

@@ -32,6 +32,19 @@ const config = defineConfig(({ command }) => ({
   define: { __SENTRY_RELEASE__: JSON.stringify(release) },
   // 'hidden': maps are uploaded then deleted, and bundles do not point at them.
   build: { sourcemap: upload ? ('hidden' as const) : false },
+  environments: {
+    client: {
+      build: {
+        rolldownOptions: {
+          output: {
+            // On its own, or it lands in the main bundle, which every build renames. The PDF
+            // library imports it, so its file was renamed too and an open tab lost Download.
+            codeSplitting: { groups: [{ name: 'preload-helper', test: /vite[\\/]preload-helper/ }] },
+          },
+        },
+      },
+    },
+  },
   resolve: {
     tsconfigPaths: true,
     alias: {

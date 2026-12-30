@@ -14,6 +14,9 @@ import { DocumentPage } from '#/components/workspace/DocumentActions'
 import { DocumentView } from '#/components/workspace/DocumentView'
 import { DeleteDocumentButton } from '#/components/workspace/DeleteDocumentButton'
 import { quoteStatusTone, renderQuoteStatus } from '#/lib/workspace/quote-status'
+import { downloadQuotePdf, quoteNumber } from '#/lib/workspace/saved-quote-pdf'
+import { getInstantInvoiceCopy } from '#/lib/instant-invoice/copy'
+import { track } from '#/lib/analytics/track'
 
 export const Route = createFileRoute('/workspace/quotes/$id')({
   validateSearch: marketingSearchSchema,
@@ -49,6 +52,8 @@ function WorkspaceQuoteDetailPage() {
 
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [isConverting, setIsConverting] = useState(false)
+  const [downloading, setDownloading] = useState(false)
+  const pdfCopy = getInstantInvoiceCopy(lang)
 
   const {
     data: quote,
@@ -100,6 +105,20 @@ function WorkspaceQuoteDetailPage() {
     }
   }
 
+  async function handleDownload() {
+    if (!quote) return
+    setErrorMsg(null)
+    setDownloading(true)
+    try {
+      await downloadQuotePdf(quote, lang)
+      track('document_pdf_download', { tool: 'quotation', output_lang: lang, currency: 'SAR', line_count: quote.lineItems.length })
+    } catch (err) {
+      setErrorMsg(pdfCopy.errors[err instanceof Error ? err.message : ''] ?? pdfCopy.errors.PDF_EXPORT_FAILED!)
+    } finally {
+      setDownloading(false)
+    }
+  }
+
   const copy = isArabic
     ? {
         title: 'تفاصيل عرض السعر',
@@ -148,7 +167,7 @@ function WorkspaceQuoteDetailPage() {
     )
   }
 
-  const number = `QTE-${String(quote.seqNumber).padStart(3, '0')}`
+  const number = quoteNumber(quote.seqNumber)
   const convertible = quote.status === 'accepted' || quote.status === 'pending' || quote.status === 'draft'
 
   return (
@@ -198,6 +217,10 @@ function WorkspaceQuoteDetailPage() {
                 </Button>
               </>
             ) : null}
+            <Button type="button" size="sm" variant="outline" disabled={downloading} onClick={() => void handleDownload()}>
+              {downloading ? <Spinner className="size-4" /> : null}
+              {pdfCopy.downloadPdf}
+            </Button>
             {convertible ? (
               <Button size="sm" className="qaftr-btn-primary" onClick={handleConvert} disabled={isConverting}>
                 {isConverting ? <Spinner className="size-4" /> : null}

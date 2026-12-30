@@ -17,6 +17,12 @@ vi.mock('./InvoicePagePreview', () => ({
   ),
 }))
 
+const pdf = vi.hoisted(() => ({ download: vi.fn(async () => undefined) }))
+vi.mock('#/lib/instant-invoice/invoice-pdf', async (original) => ({
+  ...(await original<typeof import('#/lib/instant-invoice/invoice-pdf')>()),
+  downloadInvoicePdf: pdf.download,
+}))
+
 const { WorkspaceInvoiceEditor } = await import('./WorkspaceInvoiceEditor')
 
 const business: EditorBusiness = {
@@ -157,6 +163,20 @@ describe('WorkspaceInvoiceEditor', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Back to editing' }))
     expect([formHidden(), pageHidden()]).toEqual([false, true])
     expect((screen.getByLabelText('Due date') as HTMLInputElement).value).toBe('2027-02-01')
+  })
+
+  it('says why when the PDF could not be made, and clears it on the next try', async () => {
+    setup()
+    fillFirstLine()
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
+    pdf.download.mockRejectedValueOnce(new Error('PDF_LOAD_FAILED'))
+    fireEvent.click(screen.getByRole('button', { name: 'Download PDF' }))
+    expect((await screen.findByRole('alert')).textContent).toMatch(/refresh the page/i)
+    fireEvent.click(screen.getByRole('button', { name: 'Download PDF' }))
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+    pdf.download.mockRejectedValueOnce(new Error('something else'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Download PDF' }))
+    expect((await screen.findByRole('alert')).textContent).toMatch(/PDF export failed/)
   })
 
   it('opens Preview at the top and returns to the same place in the form', () => {

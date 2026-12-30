@@ -219,8 +219,13 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
       return
     }
     setBusy('pdf')
+    setError(null)
+    setLimitHit(false)
     try {
       await downloadInvoicePdf(pdfInvoice, lang)
+    } catch (err) {
+      const { errors } = getInstantInvoiceCopy(lang)
+      setError(errors[err instanceof Error ? err.message : ''] ?? errors.PDF_EXPORT_FAILED!)
     } finally {
       setBusy(null)
     }
