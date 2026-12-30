@@ -27,6 +27,7 @@ import {
   CardTitle,
 } from '#/components/ui/card'
 import { Separator } from '#/components/ui/separator'
+import { zatcaBadge, zatcaStatusCopy } from '#/lib/zatca/status-copy'
 import { SavedInvoiceNotice } from '#/components/instant-invoice/SavedInvoiceNotice'
 import { z } from 'zod'
 import { Skeleton } from '#/components/ui/skeleton'
@@ -99,11 +100,14 @@ function InvoiceDetailPage() {
           simplifiedTaxInvoice: 'فاتورة ضريبية مبسطة',
           walkIn: 'بيع مباشر',
           issued: 'صدرت',
+          entered: 'التاريخ الذي أدخلته:',
           subtotal: 'الإجمالي قبل الضريبة',
           vat: 'ضريبة 15٪',
           total: 'الإجمالي',
           statusFailed: 'تعذر تحديث الحالة. حاول مرة أخرى.',
           markPaid: 'تعليم كمدفوعة',
+          clearFirst: 'لا تُسلّم هذه الفاتورة للعميل قبل أن تعتمدها الهيئة.',
+          openInWorkspace: 'افتحها في مساحة العمل',
         }
       : {
           back: '← My invoices',
@@ -112,11 +116,14 @@ function InvoiceDetailPage() {
           simplifiedTaxInvoice: 'Simplified tax invoice',
           walkIn: 'Walk-in sale',
           issued: 'Issued',
+          entered: 'Date you entered:',
           subtotal: 'Subtotal',
           vat: 'VAT 15%',
           total: 'Total',
           statusFailed: "Couldn't update the status. Try again.",
           markPaid: 'Mark as paid',
+          clearFirst: 'Do not give this invoice to the customer before ZATCA clears it.',
+          openInWorkspace: 'Open it in the workspace',
         }
 
   async function handleDownload() {
@@ -162,6 +169,24 @@ function InvoiceDetailPage() {
                 <AlertDescription>{downloadError}</AlertDescription>
               </Alert>
             ) : null}
+            {zatcaBadge(invoice, lang) || invoice.zatcaHold ? (
+              <Alert className="mt-6">
+                <AlertDescription>
+                  <p>
+                    {zatcaStatusCopy(invoice.zatcaStatus, invoice.zatcaTest)[lang]}.{' '}
+                    {invoice.zatcaHold ? `${copy.clearFirst} ` : ''}
+                    <Link
+                      to="/workspace/invoices/$id"
+                      params={{ id: invoice.id }}
+                      search={lang === 'en' ? { lang: 'en' } : {}}
+                      className="font-semibold text-primary underline underline-offset-2"
+                    >
+                      {copy.openInWorkspace}
+                    </Link>
+                  </p>
+                </AlertDescription>
+              </Alert>
+            ) : null}
           <Card className="mt-6 gap-4 py-6">
             <CardHeader className="px-6 pb-0">
               <div className="flex flex-wrap items-start justify-between gap-4">
@@ -176,7 +201,8 @@ function InvoiceDetailPage() {
                     {invoice.client?.name ?? copy.walkIn}
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    {copy.issued} {formatDocDate(invoice.issueDate, lang)}
+                    {copy.issued} {formatDocDate(invoice.documentDate, lang)}
+                    {invoice.enteredDate ? ` · ${copy.entered} ${formatDocDate(invoice.enteredDate, lang)}` : null}
                   </p>
                 </div>
                 <div className="flex flex-col items-end gap-2">
@@ -225,7 +251,7 @@ function InvoiceDetailPage() {
             </CardContent>
 
             <CardFooter className="flex flex-wrap gap-2 px-6">
-              <Button type="button" disabled={downloading} onClick={() => void handleDownload()}>
+              <Button type="button" disabled={downloading || invoice.zatcaHold} onClick={() => void handleDownload()}>
                 {downloading ? copy.loading : toolCopy.downloadPdf}
               </Button>
               {invoice.status !== 'paid' ? (

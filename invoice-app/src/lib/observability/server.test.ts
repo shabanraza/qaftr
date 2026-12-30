@@ -11,7 +11,7 @@ vi.mock('@sentry/cloudflare', () => ({
   requestDataIntegration: () => ({ name: 'RequestData' }),
 }))
 
-const { captureRouteErrors, captureTrpcError, reportRequestErrors, reportServerFnErrors, serverSentryOptions } =
+const { captureRouteErrors, captureTrpcError, reportRequestErrors, reportServerFnErrors, reportZatcaFailure, serverSentryOptions } =
   await import('./server')
 
 const DSN = 'https://abc@o1.ingest.de.sentry.io/2'
@@ -158,5 +158,42 @@ describe('reportServerFnErrors', () => {
 
   it('returns the result', async () => {
     await expect(reportServerFnErrors(async () => 'ok')).resolves.toBe('ok')
+  })
+})
+
+describe('reportZatcaFailure', () => {
+  it('groups by step and code, with the details as tags', () => {
+    reportZatcaFailure({ step: 'send', code: 'INVOICE_REFUSED', env: 'production', kind: 'standard-invoice', rules: ['BR-KSA-44', 'BR-KSA-44', 'BR-CO-15'] })
+    const [error, hint] = captureException.mock.calls[0]!
+    expect(error).toMatchObject({ name: 'ZatcaFailure', message: 'ZATCA send: INVOICE_REFUSED' })
+    expect(hint).toEqual({
+      level: 'error',
+      fingerprint: ['zatca', 'send', 'INVOICE_REFUSED'],
+      tags: { source: 'zatca', zatca_step: 'send', zatca_code: 'INVOICE_REFUSED', zatca_env: 'production', zatca_kind: 'standard-invoice', zatca_rules: 'BR-KSA-44,BR-CO-15' },
+    })
+  })
+
+  it('sends a mistake of the user as a warning', () => {
+    reportZatcaFailure({ step: 'connect', code: 'OTP_REJECTED', env: 'production', level: 'warning' })
+    expect(captureException.mock.calls[0]![1]).toMatchObject({ level: 'warning' })
+  })
+
+  it('keeps where an unexpected error happened but not its text, and tRPC does not report it again', () => {
+    const cause = new TypeError('Noor Trading 300000000000003\n at Noor')
+    reportZatcaFailure({ step: 'sign', code: 'UNEXPECTED', env: 'production', error: cause })
+    const sent = captureException.mock.calls[0]![0] as Error
+    expect(sent.message).toBe('ZATCA sign: UNEXPECTED (TypeError)')
+    expect(sent.stack).toContain('server.test.ts')
+    expect(sent.stack).not.toMatch(/Noor|300000000000003/)
+    expect(sent.cause).toBeUndefined()
+    captureTrpcError({ error: { code: 'INTERNAL_SERVER_ERROR', message: 'x', cause }, path: 'zatca.issueInvoice' })
+    expect(captureException).toHaveBeenCalledTimes(1)
+  })
+
+  it('never breaks the caller', () => {
+    captureException.mockImplementationOnce(() => {
+      throw new Error('sentry is down')
+    })
+    expect(() => reportZatcaFailure({ step: 'send', code: 'X', env: null })).not.toThrow()
   })
 })

@@ -60,7 +60,7 @@ const ar = {
   nextSteps: [
     'اختر حل فوترة إلكترونية للمرحلة الثانية متوافقاً مع متطلبات زاتكا (UBL 2.1 XML، الختم التشفيري، QR).',
     'سجّل وحدات الحل (EGS) في بوابة فاتورة واحصل على شهادة الختم التشفيري (CSID).',
-    'اختبر الربط في بيئة المحاكاة: فواتير مبسطة تُبلَّغ خلال ٢٤ ساعة، وفواتير قياسية تُعتمد (Clearance) قبل إرسالها للعميل.',
+    'اختبر الربط مع مزوّد الحل في بيئة المحاكاة لدى زاتكا: فواتير مبسطة تُبلَّغ خلال ٢٤ ساعة، وفواتير قياسية تُعتمد (Clearance) قبل إرسالها للعميل.',
     'درّب فريقك وانتقل للتشغيل الفعلي قبل الموعد.',
   ],
   reminder: {
@@ -84,7 +84,7 @@ const ar = {
   guideLink: 'اقرأ دليل الموجة ٢٥ الكامل',
   notifyTitle: 'دعم المرحلة الثانية في قافتر في مرحلة تجريبية خاصة',
   notifyBody:
-    'يُصدر قافتر اليوم فواتير وفق المرحلة الأولى (مرحلة الإصدار والحفظ) للجميع، ونختبر المرحلة الثانية مع عدد محدود من المنشآت على بيئة المحاكاة لدى زاتكا. راسلنا للانضمام إلى قائمة الوصول المبكر.',
+    'يُصدر قافتر اليوم فواتير وفق المرحلة الأولى (مرحلة الإصدار والحفظ) للجميع، ونختبر المرحلة الثانية على بيئة الاختبار لدى زاتكا. راسلنا للانضمام إلى قائمة الوصول المبكر.',
   notifyCta: 'انضم إلى قائمة الوصول المبكر للمرحلة الثانية',
   notifySubject: 'الوصول المبكر للمرحلة الثانية في قافتر',
   disclaimer:
@@ -113,7 +113,7 @@ const ar = {
     {
       question: 'هل قافتر يدعم المرحلة الثانية؟',
       answer:
-        'دعم المرحلة الثانية في مرحلة تجريبية خاصة. يُصدر قافتر اليوم فواتير وفق المرحلة الأولى للجميع، ونختبر المرحلة الثانية (التوقيع والاعتماد أو الإبلاغ لدى زاتكا ورمز QR للمرحلة الثانية) مع عدد محدود من المنشآت على بيئة المحاكاة لدى زاتكا. إذا كانت منشأتك ضمن موجة فراسلنا على support@qaftr.com للانضمام إلى قائمة الوصول المبكر، وتأكد من وجود حل مربوط بمنصة فاتورة قبل موعدك.',
+        'دعم المرحلة الثانية في مرحلة تجريبية خاصة. يُصدر قافتر اليوم فواتير وفق المرحلة الأولى للجميع، ونختبر المرحلة الثانية (التوقيع والاعتماد أو الإبلاغ لدى زاتكا ورمز QR للمرحلة الثانية) على بيئة الاختبار لدى زاتكا. إذا كانت منشأتك ضمن موجة فراسلنا على support@qaftr.com للانضمام إلى قائمة الوصول المبكر، وتأكد من وجود حل مربوط بمنصة فاتورة قبل موعدك.',
     },
   ],
 }
@@ -176,7 +176,7 @@ const en: WaveCopy = {
   nextSteps: [
     'Choose a Phase 2 e-invoicing solution that meets ZATCA requirements (UBL 2.1 XML, cryptographic stamp, QR).',
     'Onboard your solution units (EGS) on the FATOORA portal and obtain the cryptographic stamp identifier (CSID).',
-    'Test the integration in the simulation environment: simplified invoices reported within 24 hours, standard invoices cleared before they go to the buyer.',
+    'Test the integration with your solution provider in ZATCA’s simulation environment: simplified invoices reported within 24 hours, standard invoices cleared before they go to the buyer.',
     'Train your team and go live before your deadline.',
   ],
   reminder: {
@@ -201,7 +201,7 @@ const en: WaveCopy = {
   guideLink: 'Read the full Wave 25 guide',
   notifyTitle: 'Phase 2 support in Qaftr is in private beta',
   notifyBody:
-    "Today Qaftr issues Phase 1 (Generation) invoices for everyone. Phase 2 is being tested with a small group of businesses on ZATCA's simulation environment — email us to join the early-access list.",
+    "Today Qaftr issues Phase 1 (Generation) invoices for everyone. Phase 2 is being tested on ZATCA's test environment — email us to join the early-access list.",
   notifyCta: 'Join the Phase 2 early-access list',
   notifySubject: 'Qaftr Phase 2 early access',
   disclaimer:
@@ -231,7 +231,7 @@ const en: WaveCopy = {
     {
       question: 'Does Qaftr support Phase 2?',
       answer:
-        "Phase 2 support is in private beta. Today Qaftr issues Phase 1 (Generation) invoices for everyone, and Phase 2 (signing, clearance or reporting with ZATCA, and the Phase 2 QR code) is being tested with a small group of businesses on ZATCA's simulation environment. If you are in a wave, email support@qaftr.com to join the early-access list, and make sure you have a solution integrated with FATOORA before your deadline.",
+        "Phase 2 support is in private beta. Today Qaftr issues Phase 1 (Generation) invoices for everyone, and Phase 2 (signing, clearance or reporting with ZATCA, and the Phase 2 QR code) is being tested on ZATCA's test environment. If you are in a wave, email support@qaftr.com to join the early-access list, and make sure you have a solution integrated with FATOORA before your deadline.",
     },
   ],
 }

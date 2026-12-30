@@ -12,15 +12,41 @@ Status 2026-11-27: code ready, **off** until a DSN is set. The Sentry project `q
 | Worker | thrown errors in API routes; 5xx from `/api/auth` and webhooks | `request` |
 | Worker | errors thrown in server functions | `server_fn` |
 | Worker | page loader errors during server rendering | `ssr` |
-| Worker | ZATCA resend cron crash; anything uncaught | `cron`, none |
+| Worker | ZATCA failures the app handles itself (below) | `zatca` |
+| Worker | reminder email cron crash; anything uncaught | `cron`, none |
 
-Not captured: errors a route handles itself and only logs (`console.error` / `console.warn`, for
-example a single failed ZATCA submit in the sweep); a React error thrown during server rendering
+Not captured: other errors a route handles itself and only logs (`console.error` / `console.warn`); a React error thrown during server rendering
 (the browser reports it when it renders the page); the mobile app.
 
 Browser errors are sent **only after the visitor accepts cookies** in the existing banner, and stop
 as soon as consent is withdrawn. The banner only appears where Google Analytics runs (the
 production host with a measurement ID). Server errors do not depend on consent.
+
+## ZATCA failures
+
+`reportZatcaFailure` in `lib/observability/server.ts`; what is worth a report is decided in `lib/zatca/report.ts`. One Sentry
+issue per step and code, however many users have it. Tags: `zatca_step`, `zatca_code`, `zatca_env`, `zatca_kind` (for example
+`simplified-credit-note`) and `zatca_rules` (up to 3 of ZATCA's rule codes).
+
+| `zatca_step` | `zatca_code` | When |
+|---|---|---|
+| `connect`, `renew` | `CSR_REJECTED`, `COMPLIANCE_CHECK_FAILED`, `PRODUCTION_CSID_FAILED`, `ZATCA_UNAVAILABLE`, `UNEXPECTED`; as warnings `OTP_INVALID`, `OTP_REJECTED`, `INDUSTRY_REQUIRED`, `SELLER_NOT_READY` | Each try |
+| `sign` | `SIGNATURE_CHECK_FAILED`, `INVOICE_INVALID`, `UNEXPECTED`; as warnings `BUYER_NOT_READY`, `SELLER_NOT_READY`, the totals codes, `CREDIT_EXCEEDS_INVOICE`, `CERT_EXPIRED`, `VAT_NUMBER_CHANGED`, `CHAIN_BUSY` | Each try by the user; once for a queued invoice |
+| `send` | `INVOICE_REFUSED` | Each refused document |
+| `send` | `ZATCA_UNAVAILABLE`, `CALL_REFUSED` (another 4xx) | At the third failed try of a document, about two hours, then no more |
+| `send` | `CERTIFICATE_REFUSED` (401) | Once for the device, until it works again |
+| `send` | `UNEXPECTED` | Stored XML or key not readable, or the answer not saved: once, until ZATCA's next answer |
+| `stamped_copy` | `STAMPED_XML_NOT_STORED` (kept in the database, the hourly job moves it), `STAMPED_XML_MISSING` (ZATCA sent none) | Once |
+| `stamped_copy` | `CLEARED_XML_MISSING`, `STORED_XML_LOST` | A user asked for a file we do not have |
+| `deadline` | `PAST_24_HOURS` | One event per hourly run in which a simplified invoice passed its deadline. Lost if that run does not take place |
+| `queue` | `AUTO_SEND_CHECK_FAILED` | An invoice was saved but not queued |
+| `hourly_job` | `JOB_CRASHED` | The run stopped |
+
+Not reported: the free limit, an invoice dated in the future, one that was already sent. Several equal failures in a row in one
+hourly run count as one event (Sentry's own filter), so count invoices in the database (`docs/ANALYTICS.md`), not in Sentry.
+
+Only codes are sent: ZATCA's message texts and the text of unexpected errors are left out, and `scrub.ts` drops a `zatca_` tag that
+does not look like a code. The hourly handler awaits its work, because the SDK closes two seconds after the handler returns.
 
 ## What is never sent
 

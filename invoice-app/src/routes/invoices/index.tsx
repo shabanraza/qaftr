@@ -150,7 +150,7 @@ function InvoicesPage() {
                       <Badge className={cn('border', documentBadge(invoice, lang).tone)} variant="outline">
                         {documentBadge(invoice, lang).label}
                       </Badge>
-                      {invoice.zatcaStatus === 'not_required' || invoice.zatcaStatus === 'draft' ? (
+                      {!invoice.locked ? (
                         <DeleteDocumentButton
                           lang={lang}
                           name={documentNumber(invoice.seqNumber, invoice.zatcaKind)}

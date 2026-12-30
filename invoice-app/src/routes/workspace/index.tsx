@@ -92,6 +92,8 @@ function WorkspacePageIndex() {
             clientPhone: invoice.clientId ? clientsById.get(invoice.clientId)?.phone ?? null : null,
             zatcaKind: invoice.zatcaKind,
             zatcaStatus: invoice.zatcaStatus,
+            zatcaTest: invoice.zatcaTest,
+            zatcaHold: invoice.zatcaHold,
           }))}
           clientCount={clients.length}
         />

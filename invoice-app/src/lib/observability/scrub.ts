@@ -83,6 +83,7 @@ export interface ScrubbedEvent {
   message?: string
   transaction?: string
   tags?: Obj
+  fingerprint?: string[]
   contexts?: Obj
   request?: { method?: string; url?: string; headers?: Record<string, string> }
   exception?: { values?: Obj[] }
@@ -92,6 +93,20 @@ export interface ScrubbedEvent {
 
 const TOP_LEVEL = ['event_id', 'timestamp', 'platform', 'level', 'release', 'environment', 'dist']
 const TAGS = ['source', 'trpc_path', 'runtime']
+
+// ZATCA failures (reportZatcaFailure) carry codes only: anything else is dropped, not redacted.
+const isCode = (value: string, shape: RegExp) => value.length <= 50 && shape.test(value) && !/\d{6}/.test(value)
+const STEP = /^[a-z]+(_[a-z]+)*$/
+const CODE = /^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$/
+/** ZATCA's rule codes: BR-KSA-44, XSD_ZATCA_INVALID, Invalid-OTP. */
+const RULE = /^[A-Za-z][A-Za-z0-9]*([-_][A-Za-z0-9]+)+$/
+const ZATCA_TAGS: Record<string, (value: string) => string> = {
+  zatca_step: (v) => (isCode(v, STEP) ? v : ''),
+  zatca_env: (v) => (/^(sandbox|simulation|production)$/.test(v) ? v : ''),
+  zatca_code: (v) => (isCode(v, CODE) ? v : ''),
+  zatca_rules: (v) => v.split(',').filter((rule) => isCode(rule, RULE)).slice(0, 3).join(','),
+  zatca_kind: (v) => (/^((standard|simplified)-)?(invoice|credit-note|debit-note)$/.test(v) ? v : ''),
+}
 const CONTEXTS = ['runtime', 'browser', 'os']
 const MECHANISM = ['type', 'handled', 'source', 'exception_id', 'parent_id', 'is_exception_group']
 const FRAME = ['function', 'module', 'lineno', 'colno', 'in_app', 'platform']
@@ -141,8 +156,14 @@ export function scrubEvent(event: object): ScrubbedEvent {
   if (isObj(source.tags)) {
     const tags = pick(source.tags, TAGS)
     for (const [key, value] of Object.entries(tags)) tags[key] = scrubText(String(value))
+    for (const [key, clean] of Object.entries(ZATCA_TAGS)) {
+      const value = clean(String(source.tags[key] ?? ''))
+      if (value) tags[key] = value
+    }
     out.tags = tags
   }
+  const [area, step, code] = Array.isArray(source.fingerprint) ? source.fingerprint.map(String) : []
+  if (area === 'zatca' && step && code && isCode(step, STEP) && isCode(code, CODE)) out.fingerprint = [area, step, code]
   if (isObj(source.contexts)) {
     const contexts: Obj = {}
     for (const key of CONTEXTS) {

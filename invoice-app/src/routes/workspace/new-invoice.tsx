@@ -7,6 +7,8 @@ import { Skeleton } from '#/components/ui/skeleton'
 import { buildClientPayload } from '#/lib/workspace/client-form'
 import type { ClientForm } from '#/lib/workspace/client-form'
 import { nextDocumentSeq } from '#/lib/workspace/invoice-editor'
+import { allowanceLeft } from '#/lib/zatca/allowance'
+import { clearsFirst } from '#/lib/zatca/invoice-view'
 import { WorkspaceShell } from '#/components/workspace/WorkspaceShell'
 import { marketingSearchSchema, resolveLang } from '#/lib/marketing/lang'
 import { buildMarketingHead } from '#/lib/marketing/seo'
@@ -47,11 +49,10 @@ function WorkspaceNewInvoicePage() {
   const businessQuery = useQuery(trpc.business.get.queryOptions())
   const clientsQuery = useQuery(trpc.clients.list.queryOptions())
   const invoicesQuery = useQuery(trpc.invoices.list.queryOptions())
-  const { data: zatcaStatus } = useQuery(trpc.zatca.status.queryOptions())
+  const { data: zatcaStatus, isLoading: zatcaLoading } = useQuery(trpc.zatca.status.queryOptions())
   const createMutation = useMutation(trpc.invoices.create.mutationOptions())
   const createClientMutation = useMutation(trpc.clients.create.mutationOptions())
   const updateClientMutation = useMutation(trpc.clients.update.mutationOptions())
-  const issueMutation = useMutation(trpc.zatca.issueInvoice.mutationOptions())
 
   const loading = businessQuery.isLoading || clientsQuery.isLoading
   const nextSeq = nextDocumentSeq(invoicesQuery.data ?? [], businessQuery.data?.lastDeletedInvoiceSeq)
@@ -72,12 +73,9 @@ function WorkspaceNewInvoicePage() {
     return saved.id
   }
 
-  async function handleSave(input: CreateInvoiceInput, opts: { sendToZatca: boolean }) {
+  async function handleSave(input: CreateInvoiceInput) {
     const created = await createMutation.mutateAsync(input)
-    if (opts.sendToZatca) {
-      // The invoice is saved either way; a ZATCA failure shows on the invoice page with a retry.
-      await issueMutation.mutateAsync({ invoiceId: created.id }).catch(() => undefined)
-    }
+    // The invoice page sends it to ZATCA when the business is connected.
     void queryClient.invalidateQueries(trpc.invoices.list.queryFilter())
     await navigate({
       to: '/workspace/invoices/$id',
@@ -98,7 +96,9 @@ function WorkspaceNewInvoicePage() {
           business={businessQuery.data ?? null}
           clients={clientsQuery.data ?? []}
           nextSeq={nextSeq}
-          zatcaConnected={Boolean(zatcaStatus?.unit && !zatcaStatus.gate)}
+          zatcaConnected={Boolean(zatcaStatus?.unit?.autoSend && !zatcaStatus.gate && !zatcaStatus.problem && allowanceLeft(zatcaStatus.allowance))}
+          clearanceFirst={clearsFirst(zatcaStatus)}
+          clearanceLoading={zatcaLoading}
           onSave={handleSave}
           onSaveCustomer={handleSaveCustomer}
         />

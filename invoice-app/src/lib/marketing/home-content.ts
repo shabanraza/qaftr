@@ -77,7 +77,7 @@ const en = {
     two: {
       name: 'ZATCA Phase 2 (Integration)',
       status: 'Private beta',
-      body: 'Your software connects to the FATOORA platform. We are testing signing, clearance and reporting with a small group of businesses on ZATCA’s simulation environment. Until it opens, Qaftr issues Phase 1 invoices.',
+      body: 'Your software connects to the FATOORA platform. We are testing signing, clearance and reporting on ZATCA’s test environment. Until it opens, Qaftr issues Phase 1 invoices.',
       wave: 'Wave 25 includes businesses with VAT-subject revenue above SAR 187,500 in any year from 2022 to 2025. They must connect by 1 February 2027.',
       source: 'ZATCA announcement',
       cta: 'Check your wave',
@@ -120,7 +120,7 @@ const en = {
     {
       question: 'Does Qaftr support ZATCA Phase 2?',
       answer:
-        "Phase 2 support in Qaftr is in private beta. Qaftr already signs invoices, sends them to ZATCA for clearance or reporting and prints the Phase 2 QR code; we are testing it with a small group of businesses on ZATCA's simulation environment before opening it to everyone. If you are in Wave 25, email support@qaftr.com to join the early-access list; until it opens, Qaftr issues Phase 1 invoices.",
+        "Phase 2 support in Qaftr is in private beta. Qaftr signs invoices, sends them to ZATCA's test environment for clearance or reporting and prints the Phase 2 QR code. It does not send real invoices to ZATCA yet; we will open it to everyone after testing. If you are in Wave 25, email support@qaftr.com to join the early-access list; until it opens, Qaftr issues Phase 1 invoices.",
     },
     {
       question: 'Can I issue both standard (B2B) and simplified (B2C) tax invoices?',
@@ -151,7 +151,7 @@ const ar: typeof en = {
     two: {
       name: 'زاتكا · مرحلة الربط والتكامل (المرحلة الثانية)',
       status: 'تجريبية خاصة',
-      body: 'يرتبط برنامجك بمنصة فاتورة. نختبر التوقيع والاعتماد والإبلاغ مع عدد محدود من المنشآت على بيئة المحاكاة لدى زاتكا. وحتى الإتاحة يُصدر قافتر فواتير وفق المرحلة الأولى.',
+      body: 'يرتبط برنامجك بمنصة فاتورة. نختبر التوقيع والاعتماد والإبلاغ على بيئة الاختبار لدى زاتكا. وحتى الإتاحة يُصدر قافتر فواتير وفق المرحلة الأولى.',
       wave: 'تشمل الموجة ٢٥ المنشآت التي تجاوزت إيراداتها الخاضعة للضريبة ١٨٧٬٥٠٠ ريال في أي سنة من ٢٠٢٢ إلى ٢٠٢٥، وآخر موعد لربطها ١ فبراير ٢٠٢٧.',
       source: 'إعلان زاتكا',
       cta: 'اعرف موجة منشأتك',
@@ -194,7 +194,7 @@ const ar: typeof en = {
     {
       question: 'هل يدعم قافتر المرحلة الثانية من زاتكا؟',
       answer:
-        'دعم المرحلة الثانية في قافتر في مرحلة تجريبية خاصة. يوقّع قافتر الفواتير ويرسلها إلى زاتكا للاعتماد أو الإبلاغ ويطبع رمز QR للمرحلة الثانية، ونختبره حالياً مع عدد محدود من المنشآت على بيئة المحاكاة لدى زاتكا قبل إتاحته للجميع. إذا كانت منشأتك ضمن الموجة ٢٥ فراسلنا على support@qaftr.com للانضمام إلى قائمة الوصول المبكر، وحتى الإتاحة يُصدر قافتر فواتير وفق المرحلة الأولى.',
+        'دعم المرحلة الثانية في قافتر في مرحلة تجريبية خاصة. يوقّع قافتر الفواتير ويرسلها إلى بيئة الاختبار لدى زاتكا للاعتماد أو الإبلاغ ويطبع رمز QR للمرحلة الثانية. ولا يرسل فواتير حقيقية إلى زاتكا بعد، وسنتيحه للجميع بعد اكتمال الاختبار. إذا كانت منشأتك ضمن الموجة ٢٥ فراسلنا على support@qaftr.com للانضمام إلى قائمة الوصول المبكر، وحتى الإتاحة يُصدر قافتر فواتير وفق المرحلة الأولى.',
     },
     {
       question: 'هل يمكن إصدار الفاتورة الضريبية (للشركات) والمبسطة (للأفراد)؟',

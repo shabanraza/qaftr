@@ -59,6 +59,8 @@ export async function sweepPending(p: {
   now: Date
   submit: (c: SweepCandidate, attempt: number) => Promise<ZatcaIssueStatus>
   limit?: number
+  /** Start nothing new after this moment (epoch ms). */
+  until?: number
 }): Promise<SweepSummary> {
   const summary: SweepSummary = { attempted: 0, done: 0, stillPending: 0, skipped: 0, failed: 0, overdue: 0 }
   const limit = p.limit ?? RUN_LIMIT
@@ -74,7 +76,7 @@ export async function sweepPending(p: {
       summary.skipped += 1
       continue
     }
-    if (summary.attempted >= limit) break
+    if (summary.attempted >= limit || Date.now() >= (p.until ?? Infinity)) break
     summary.attempted += 1
     let status: ZatcaIssueStatus | null = null
     try {

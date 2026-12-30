@@ -1,0 +1,1 @@
+ALTER TABLE "invoices" ADD COLUMN "cleared_xml_pending" text;

@@ -10,6 +10,7 @@ export type {
 } from "./zatca-qr-decode";
 export {
   VAT_RATE,
+  checkSavedTotals,
   computeInvoiceTotals,
   totalsMatch,
 } from "./invoice-totals";
@@ -17,6 +18,7 @@ export type {
   LineItemForTotals,
   ComputedLineItem,
   ComputedInvoiceTotals,
+  SavedTotalsCheck,
 } from "./invoice-totals";
 export {
   INSTANT_INVOICE_DRAFT_KEY,
@@ -112,7 +114,7 @@ export type {
   ZatcaWaveStatus,
   ZatcaWaveStatusCode,
 } from "./zatca-wave";
-export { parseLocaleDecimal } from "./numbers";
+export { parseLocaleDecimal, priceDecimalsOk } from "./numbers";
 export { amountInArabicWords, amountInEnglishWords } from "./amount-in-words";
 export type { WordsCurrency } from "./amount-in-words";
 export {

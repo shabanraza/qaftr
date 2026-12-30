@@ -4,11 +4,13 @@
  *
  * The chain is serialized by a compare-and-swap on egs_units.last_icv (see
  * `IssueDeps.claim`): sign at lastIcv + 1, then advance only if nobody else
- * did. A lost race re-reads the chain and re-signs. Once claimed, an invoice
- * is never re-signed; failed submissions are retried with the same XML.
+ * did. A lost race re-reads the chain and re-signs. Once claimed, a document
+ * is never re-signed; failed submissions are retried with the same XML. Only a
+ * document ZATCA refused is replaced, by a new one at the next position.
  */
-import { ZatcaApiError, buildInvoiceXml, invoiceTypeName, signInvoice } from '@zatca/shared/zatca-phase2'
+import { ZatcaApiError, buildInvoiceXml, invoiceTypeName, signInvoice, verifySignedInvoice } from '@zatca/shared/zatca-phase2'
 import type { SubmissionResult, ZatcaClient, ZatcaCredentials, ZatcaInvoiceSubtype } from '@zatca/shared/zatca-phase2'
+import type { SignedParties } from '#/db/schema'
 import { InvoiceMappingError } from './invoice-mapping'
 import type { InvoiceMappingErrorCode, ZatcaDocument } from './invoice-mapping'
 
@@ -37,6 +39,7 @@ export interface ChainClaim {
   supplyDate: string | null
   signedAt: Date
   reportDueAt: Date | null
+  parties: SignedParties
 }
 
 export interface IssueOutcome {
@@ -48,10 +51,14 @@ export interface IssueOutcome {
   warnings: SubmissionResult['warnings']
   errors: SubmissionResult['errors']
   clearedXmlKey?: string
+  /** ZATCA's stamped copy itself, when the XML store could not take it. */
+  clearedXmlPending?: string
   /** For cleared invoices: the QR from ZATCA's stamped copy. */
   qrPayload?: string
   reportedAt?: Date
-  lastError?: { codes: string[]; retryable: boolean; httpStatus: number }
+  lastError?: { codes: string[]; messages: Array<{ code: string; message: string }>; retryable: boolean; httpStatus: number }
+  /** ZATCA answered 401: the certificate must be renewed before anything else can be sent. */
+  credentialRejected: boolean
   requestedAt: Date
   respondedAt: Date
 }
@@ -68,9 +75,10 @@ export interface IssueDeps {
 export interface SigningCredential extends ZatcaCredentials {
   certificateB64: string
   privateKey: Uint8Array
+  notAfter?: Date
 }
 
-export type IssueErrorCode = InvoiceMappingErrorCode | 'CHAIN_BUSY'
+export type IssueErrorCode = InvoiceMappingErrorCode | 'CHAIN_BUSY' | 'INVOICE_INVALID' | 'SIGNATURE_CHECK_FAILED' | 'ZATCA_FREE_LIMIT' | 'CREDIT_EXCEEDS_INVOICE'
 
 export class IssueError extends Error {
   readonly code: IssueErrorCode
@@ -91,13 +99,26 @@ export function qrFromXml(xml: string): string | undefined {
   return m?.[1]?.trim()
 }
 
-async function submitSafely(fn: () => Promise<SubmissionResult>): Promise<SubmissionResult> {
+type Attempt = SubmissionResult & { credentialRejected?: boolean }
+
+/** A failed call says nothing about the document, so it is never a rejection. */
+async function submitSafely(fn: () => Promise<SubmissionResult>): Promise<Attempt> {
   try {
     return await fn()
   } catch (e) {
     const err = e as Partial<ZatcaApiError>
     if (e instanceof ZatcaApiError || err.name === 'ZatcaApiError') {
-      return { ok: false, httpStatus: err.httpStatus ?? 0, status: '', info: [], warnings: [], errors: [], retryable: err.retryable ?? true }
+      return {
+        ok: false,
+        rejected: false,
+        httpStatus: err.httpStatus ?? 0,
+        status: '',
+        info: [],
+        warnings: [],
+        errors: [],
+        retryable: err.retryable ?? true,
+        credentialRejected: err.credentialRejected ?? false,
+      }
     }
     throw e
   }
@@ -111,6 +132,11 @@ export async function issueInvoice(p: {
   build: (chain: { icv: number; pih: string }, uuid: string, now: Date) => ZatcaDocument
   now?: () => Date
   uuid?: () => string
+  /** False only for ZATCA's sandbox, which gives every developer the same certificate. */
+  requireOwnCertificate?: boolean
+  /** Keeps the first deadline when a refused simplified invoice is sent again. */
+  reportDueAt?: Date | null
+  attempt?: number
 }): Promise<{ status: ZatcaIssueStatus; claim: ChainClaim }> {
   const now = p.now ?? (() => new Date())
   const uuid = (p.uuid ?? (() => crypto.randomUUID()))()
@@ -122,18 +148,25 @@ export async function issueInvoice(p: {
     const chain = await deps.readChain()
     const at = now()
     let doc: ZatcaDocument
+    let xml: string
     try {
       doc = p.build({ icv: chain.lastIcv + 1, pih: chain.lastPih }, uuid, at)
+      xml = buildInvoiceXml(doc.input, { now: at })
     } catch (e) {
       if (e instanceof InvoiceMappingError) throw new IssueError(e.code, e)
+      if ((e as Error).name === 'ZatcaInvoiceValidationError') throw new IssueError('INVOICE_INVALID', e)
       throw e
     }
     const signed = signInvoice({
-      xml: buildInvoiceXml(doc.input, { now: at }),
+      xml,
       certificate: credential.certificateB64,
       privateKey: credential.privateKey,
       signingTime: at,
     })
+    // ZATCA's sandbox accepts broken signatures, so check our own work before using a chain position.
+    const check = verifySignedInvoice(signed.signedXml)
+    const sound = check.invoiceHashMatches && check.signedPropertiesMatches && check.certificateDigestMatches
+    if (!sound || (!check.signatureValid && (p.requireOwnCertificate ?? true))) throw new IssueError('SIGNATURE_CHECK_FAILED')
     const candidate: ChainClaim = {
       kind: doc.input.kind,
       prevIcv: chain.lastIcv,
@@ -149,7 +182,8 @@ export async function issueInvoice(p: {
       issueTimeKsa: doc.issueTimeKsa,
       supplyDate: doc.input.supplyDate ?? null,
       signedAt: at,
-      reportDueAt: doc.subtype === 'simplified' ? new Date(at.getTime() + REPORT_WINDOW_MS) : null,
+      reportDueAt: doc.subtype === 'simplified' ? (p.reportDueAt ?? new Date(at.getTime() + REPORT_WINDOW_MS)) : null,
+      parties: doc.parties,
     }
     // Store first: an orphaned object (lost race) is harmless, a claimed invoice without its XML is not.
     await deps.putXml(candidate.signedXmlKey, signed.signedXml)
@@ -160,9 +194,11 @@ export async function issueInvoice(p: {
   }
   if (!claim) throw new IssueError('CHAIN_BUSY')
 
-  const status = await submitClaimed({ deps, credential, claim, signedXml, now })
+  const status = await submitClaimed({ deps, credential, claim, signedXml, now, attempt: p.attempt })
   return { status, claim }
 }
+
+export const clearedKey = (signedXmlKey: string) => signedXmlKey.replace(/\.xml$/, '-cleared.xml')
 
 /** Clear or report an already-signed invoice (also used by retries). */
 export async function submitClaimed(p: {
@@ -179,7 +215,7 @@ export async function submitClaimed(p: {
   const requestedAt = now()
 
   let endpoint: IssueOutcome['endpoint'] = p.claim.subtype === 'standard' ? 'clearance' : 'reporting'
-  let result = await submitSafely(() =>
+  let result: Attempt = await submitSafely(() =>
     endpoint === 'clearance' ? p.deps.client.clearInvoice(creds, doc) : p.deps.client.reportInvoice(creds, doc),
   )
   if (endpoint === 'clearance' && result.httpStatus === 303) {
@@ -192,10 +228,10 @@ export async function submitClaimed(p: {
   if (result.ok) {
     if (endpoint === 'clearance') status = warned ? 'cleared_with_warnings' : 'cleared'
     else status = warned ? 'reported_with_warnings' : 'reported'
-  } else if (result.retryable) {
-    status = endpoint === 'clearance' ? 'pending_clearance' : 'signed'
-  } else {
+  } else if (result.rejected) {
     status = 'rejected'
+  } else {
+    status = p.claim.subtype === 'standard' ? 'pending_clearance' : 'signed'
   }
 
   const outcome: IssueOutcome = {
@@ -208,15 +244,28 @@ export async function submitClaimed(p: {
     errors: result.errors,
     requestedAt,
     respondedAt: now(),
+    credentialRejected: result.credentialRejected ?? false,
   }
   if (result.ok && endpoint === 'reporting') outcome.reportedAt = outcome.respondedAt
   if (result.ok && result.clearedInvoiceXml) {
-    outcome.clearedXmlKey = p.claim.signedXmlKey.replace(/\.xml$/, '-cleared.xml')
-    await p.deps.putXml(outcome.clearedXmlKey, result.clearedInvoiceXml)
+    const key = clearedKey(p.claim.signedXmlKey)
+    try {
+      await p.deps.putXml(key, result.clearedInvoiceXml)
+      outcome.clearedXmlKey = key
+    } catch (e) {
+      // ZATCA has cleared it, and gives the stamped copy only now: keep both facts.
+      console.error('[zatca] cleared XML not stored yet', { key, error: (e as Error).message })
+      outcome.clearedXmlPending = result.clearedInvoiceXml
+    }
     outcome.qrPayload = qrFromXml(result.clearedInvoiceXml)
   }
   if (!result.ok) {
-    outcome.lastError = { codes: result.errors.map((m) => m.code).filter(Boolean), retryable: result.retryable, httpStatus: result.httpStatus }
+    outcome.lastError = {
+      codes: result.errors.map((m) => m.code).filter(Boolean),
+      messages: result.errors.slice(0, 10).map((m) => ({ code: m.code, message: m.message.slice(0, 500) })),
+      retryable: !result.rejected,
+      httpStatus: result.httpStatus,
+    }
   }
   await p.deps.saveOutcome(outcome)
   return status

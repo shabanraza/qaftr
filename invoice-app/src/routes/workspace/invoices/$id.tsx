@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { documentNumber, isNote } from '#/lib/zatca/document-kind'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Spinner } from '#/components/ui/spinner'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTRPC } from '#/integrations/trpc/react'
@@ -17,10 +17,13 @@ import { DocumentPage } from '#/components/workspace/DocumentActions'
 import { DocumentView } from '#/components/workspace/DocumentView'
 import { eventsToShow } from '#/lib/workspace/invoice-events'
 import { formatDocDate, savedInvoiceType, whatsappMessage, whatsappUrl } from '#/lib/workspace/document-display'
+import { downloadText } from '#/lib/workspace/download-text'
+import { checkSavedTotals } from '@zatca/shared'
 import { savedInvoiceToPdf } from '#/lib/workspace/saved-invoice-pdf'
 import { Alert, AlertDescription } from '#/components/ui/alert'
 import { WhatsAppIcon } from '#/components/ui/whatsapp-icon'
 import { Button } from '#/components/ui/button'
+import { trackResendClick, trackSend } from '#/lib/zatca/track-zatca'
 import { cn } from '#/lib/utils'
 import { renderInvoiceStatus } from '#/lib/workspace/invoice-status'
 import { documentBadge, isIssued } from '#/lib/workspace/money-totals'
@@ -80,13 +83,34 @@ function WorkspaceInvoiceDetailPage() {
     },
   })
 
-  const { data: zatcaStatus } = useQuery(trpc.zatca.status.queryOptions())
+  const { data: zatcaStatus, isLoading: zatcaLoading } = useQuery(trpc.zatca.status.queryOptions())
   const refreshInvoice = () => {
     void queryClient.invalidateQueries(trpc.invoices.get.queryFilter({ id }))
     void queryClient.invalidateQueries(trpc.invoices.list.queryFilter())
+    void queryClient.invalidateQueries(trpc.zatca.status.queryFilter())
   }
   const issueMutation = useMutation({ ...trpc.zatca.issueInvoice.mutationOptions(), onSettled: refreshInvoice })
   const retryMutation = useMutation({ ...trpc.zatca.retrySubmission.mutationOptions(), onSettled: refreshInvoice })
+  const xmlMutation = useMutation(trpc.zatca.xml.mutationOptions())
+  const totalsMutation = useMutation({ ...trpc.invoices.recalculate.mutationOptions(), onSettled: refreshInvoice })
+  // A saved invoice of a connected business is queued: send it as soon as it is shown, once.
+  const autoSent = useRef<string | null>(null)
+  const env = zatcaStatus?.env ?? null
+  /** Runs a send and records its result in analytics. */
+  function send<T extends { status: string }>(run: () => Promise<T>, trigger: 'automatic' | 'manual' = 'manual', kind = invoice?.zatcaKind ?? null) {
+    return env && invoice ? trackSend({ env, type: savedInvoiceType(invoice), kind, trigger }, run) : run()
+  }
+  function resend<T extends { status: string }>(run: () => Promise<T>) {
+    if (env && invoice) trackResendClick({ env, type: savedInvoiceType(invoice), kind: invoice.zatcaKind })
+    return send(run)
+  }
+  const sendNow = !zatcaLoading && invoice?.zatcaStatus === 'queued' && new Date(invoice.issueDate) <= new Date()
+  useEffect(() => {
+    if (!sendNow || autoSent.current === id) return
+    autoSent.current = id
+    // The panel shows what went wrong.
+    send(() => issueMutation.mutateAsync({ invoiceId: id }), 'automatic').catch(() => {})
+  })
   const noteMutation = useMutation({
     ...trpc.zatca.createNote.mutationOptions(),
     onSettled: refreshInvoice,
@@ -204,12 +228,19 @@ function WorkspaceInvoiceDetailPage() {
   // A draft is issued first: until then it is in no total or report.
   const draft = !isIssued(invoice)
   const log = eventsToShow(events)
+  const connected = Boolean(zatcaStatus?.unit && !zatcaStatus.gate)
+  const held = invoice.zatcaHold
+  // Totals ZATCA would refuse. Only a halala of old VAT rounding can be corrected, and not once paid.
+  const totals = payable && !invoice.locked ? checkSavedTotals(invoice, invoice.lineItems) : null
+  const newTotal = totals?.kind === 'vat-rounding' && !paid ? formatMoney(totals.total, lang) : null
+  const totalsProblem =
+    totals?.kind === 'line-totals' ? 'LINE_TOTALS_MISMATCH' : totals?.kind === 'vat-rounding' && paid ? 'INVOICE_TOTALS_MISMATCH' : null
 
   return (
     <WorkspaceShell
       lang={lang}
       active="invoices"
-      title={`${documentNumber(invoice.seqNumber, invoice.zatcaKind)} · ${formatDocDate(invoice.issueDate, lang)}`}
+      title={`${documentNumber(invoice.seqNumber, invoice.zatcaKind)} · ${formatDocDate(invoice.documentDate, lang)}`}
       parent={{ to: '/workspace/invoices', label: copy.back }}
       actions={<NewDocumentButton kind="invoice" lang={lang} />}
     >
@@ -234,6 +265,7 @@ function WorkspaceInvoiceDetailPage() {
               size="sm"
               variant="outline"
               aria-label={`${copy.shareVia} ${copy.whatsapp}`}
+              disabled={held}
               onClick={() => handleWhatsAppShare()}
             >
               <WhatsAppIcon className="size-5" />
@@ -246,7 +278,7 @@ function WorkspaceInvoiceDetailPage() {
               type="button"
               size="sm"
               variant={payable && !paid ? 'outline' : 'default'}
-              disabled={downloading}
+              disabled={downloading || held}
               onClick={() => void handleDownload()}
             >
               {downloading ? copy.loading : toolCopy.downloadPdf}
@@ -305,7 +337,8 @@ function WorkspaceInvoiceDetailPage() {
           vatNumber: invoice.business?.vatNumber,
         }}
         customer={{ name: invoice.client?.name ?? copy.walkIn, vatNumber: invoice.client?.vatNumber }}
-        issueDate={invoice.issueDate}
+        issueDate={invoice.documentDate}
+        enteredDate={invoice.enteredDate}
         poNumber={invoice.poNumber}
         secondDate={invoice.dueDate ? { label: copy.due, value: invoice.dueDate } : null}
         total={invoice.total}
@@ -316,13 +349,25 @@ function WorkspaceInvoiceDetailPage() {
         <ZatcaInvoicePanel
           lang={lang}
           invoice={invoice}
-          connected={Boolean(zatcaStatus?.unit && !zatcaStatus.gate)}
-          onIssue={() => issueMutation.mutateAsync({ invoiceId: invoice.id })}
-          onRetry={() => retryMutation.mutateAsync({ invoiceId: invoice.id })}
+          connected={connected}
+          env={env}
+          allowance={zatcaStatus?.allowance ?? null}
+          problem={zatcaStatus?.problem ?? null}
+          awaitingClearance={held}
+          sending={issueMutation.isPending}
+          newTotal={newTotal}
+          totalsProblem={totalsProblem}
+          onFixTotals={() => totalsMutation.mutateAsync({ id: invoice.id })}
+          onXml={async () => {
+            const { xml, fileName } = await xmlMutation.mutateAsync({ invoiceId: invoice.id })
+            downloadText(fileName, xml, 'application/xml')
+          }}
+          onIssue={() => (invoice.zatcaStatus === 'rejected' ? resend : send)(() => issueMutation.mutateAsync({ invoiceId: invoice.id }))}
+          onRetry={() => resend(() => retryMutation.mutateAsync({ invoiceId: invoice.id }))}
           {...(isNote(invoice.zatcaKind)
             ? {}
             : {
-                onNote: (input: NoteInput) => noteMutation.mutateAsync({ invoiceId: invoice.id, ...input }),
+                onNote: (input: NoteInput) => send(() => noteMutation.mutateAsync({ invoiceId: invoice.id, ...input }), 'manual', input.kind),
                 originalLines: invoice.lineItems.map((l) => ({ description: l.description, qty: l.qty, unitPrice: l.unitPrice })),
               })}
         />

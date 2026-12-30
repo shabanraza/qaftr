@@ -195,16 +195,37 @@ describe('WorkspaceInvoiceEditor', () => {
     fillFirstLine()
     fireEvent.click(screen.getAllByRole('button', { name: 'Save draft' })[0]!)
     await waitFor(() => expect(onSave).toHaveBeenCalled())
-    const [input, opts] = onSave.mock.calls[0] as unknown as [Record<string, unknown>, { sendToZatca: boolean }]
+    const [input] = onSave.mock.calls[0] as unknown as [Record<string, unknown>]
     expect(input).toMatchObject({ businessId: 'b1', clientId: 'c1', status: 'draft', total: '1150.00' })
-    expect(opts.sendToZatca).toBe(false)
   })
 
   it('offers to send to ZATCA when connected', async () => {
     const { onSave } = setup({ zatcaConnected: true })
     fillFirstLine()
     fireEvent.click(screen.getAllByRole('button', { name: 'Save and send to ZATCA' })[0]!)
-    await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ status: 'unpaid' }), { sendToZatca: true }))
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ status: 'unpaid' })))
+  })
+
+  it('does not hand out a business invoice before ZATCA clears it', () => {
+    setup({ clearanceFirst: true })
+    fillFirstLine()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Preview' })[0]!)
+    const pdf = () => screen.getAllByRole('button', { name: 'Download PDF' })[0] as HTMLButtonElement
+    expect(pdf().disabled).toBe(false)
+    fireEvent.change(screen.getByLabelText('Customer'), { target: { value: 'c1' } })
+    expect(pdf().disabled).toBe(true)
+    expect(screen.getAllByText(/once it is saved and ZATCA has cleared it/).length).toBeGreaterThan(0)
+  })
+
+  it('waits while the connection is being looked up, without the clearance text', () => {
+    setup({ clearanceLoading: true })
+    fillFirstLine()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Preview' })[0]!)
+    const pdf = () => screen.getAllByRole('button', { name: 'Download PDF' })[0] as HTMLButtonElement
+    expect(pdf().disabled).toBe(false)
+    fireEvent.change(screen.getByLabelText('Customer'), { target: { value: 'c1' } })
+    expect(pdf().disabled).toBe(true)
+    expect(screen.queryByText(/ZATCA has cleared it/)).toBeNull()
   })
 
   it('warns when a business customer has no full address', () => {
@@ -317,5 +338,36 @@ describe('WorkspaceInvoiceEditor save errors', () => {
     fireEvent.change(screen.getByLabelText('Price 1'), { target: { value: '1000' } })
     fireEvent.click(screen.getAllByRole('button', { name: 'Save invoice' })[0]!)
     expect((await screen.findAllByText(/free plan limit/)).length).toBeGreaterThan(0)
+  })
+})
+
+describe('a price with more than two decimals', () => {
+  beforeEach(() => sessionStorage.clear())
+  const price = (value: string) => fireEvent.change(screen.getByLabelText('Price 1'), { target: { value } })
+
+  it('says so at the price, keeps what was typed, and does not save or print a rounded price', async () => {
+    const { onSave } = setup()
+    fillFirstLine()
+    expect(screen.queryByText(/at most 2 decimals/)).toBeNull()
+    price('0.125')
+    const field = screen.getByLabelText<HTMLInputElement>('Price 1')
+    expect(field.value).toBe('0.125')
+    expect(field.getAttribute('aria-invalid')).toBe('true')
+    expect(document.getElementById(field.getAttribute('aria-describedby')!)!.textContent).toMatch(/at most 2 decimals/)
+    for (const name of ['Save invoice', 'Save draft']) fireEvent.click(screen.getAllByRole('button', { name })[0]!)
+    expect(onSave).not.toHaveBeenCalled()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Preview' })[0]!)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Download PDF' })[0]!)
+    expect(screen.queryByRole('button', { name: 'Back to editing' })).toBeNull()
+    price('0.12')
+    expect(screen.queryByText(/at most 2 decimals/)).toBeNull()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Save invoice' })[0]!)
+    await waitFor(() => expect(onSave).toHaveBeenCalled())
+  })
+
+  it('in Arabic, with Arabic digits', () => {
+    setup({ lang: 'ar' })
+    fireEvent.change(screen.getByLabelText('السعر 1'), { target: { value: '٠٫١٢٥' } })
+    expect(screen.getByText(/منزلتين عشريتين/)).toBeTruthy()
   })
 })

@@ -31,6 +31,10 @@ describe('savedInvoiceToPdf', () => {
     expect(pdf().zatcaQr).toBe('QR')
     expect(pdf().lineItems).toEqual([{ description: 'Desk', qty: '1', unitPrice: '100.00', lineTotal: '100.00' }])
   })
+  it('prints the e-invoice’s own date once it has one', () => {
+    expect(pdf({ documentDate: '2026-12-22T07:00:00Z' }).issueDate).toBe('2026-12-22T07:00:00Z')
+    expect(pdf().issueDate).toBe('2026-12-10T09:00:00Z')
+  })
   it('names the original invoice on a credit note', () => {
     expect(pdf({ zatcaKind: 'credit-note', original: { seqNumber: 1, zatcaKind: 'invoice' } })).toMatchObject({ documentKind: 'credit-note', referenceNumber: 'INV-001' })
   })

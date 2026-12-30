@@ -32,6 +32,9 @@ describe('error reporting wiring', () => {
     expect(server).toContain('withSentry(serverSentryOptions')
     expect(server).toContain('captureRouteErrors(')
     expect(server).toContain("captureServerError(e, 'cron')")
+    expect(server).toContain("reportZatcaFailure({ step: 'hourly_job', code: 'JOB_CRASHED'")
+    // The reporter is closed two seconds after the handler returns, so it must wait for the work.
+    expect(server).toMatch(/async scheduled\([^)]*\) \{\s*await Promise\.all\(\[/)
   })
 
   // TanStack Start answers a thrown error with a 500 before the Worker wrapper

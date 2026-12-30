@@ -107,6 +107,7 @@ export const translations = {
       shareUnavailable: "مشاركة غير متاحة",
       shareUnavailableMsg: "لا تدعم هذه الجهاز المشاركة.",
       whatsappCaption: "فاتورتك من قافتر —",
+      clearFirst: "لا تُسلّم هذه الفاتورة للعميل قبل أن تعتمدها هيئة الزكاة. أرسلها من موقع قافتر.",
       dueDate: "تاريخ الاستحقاق",
     },
     onboarding: {
@@ -311,6 +312,7 @@ export const translations = {
       shareUnavailable: "Sharing unavailable",
       shareUnavailableMsg: "This device does not support sharing.",
       whatsappCaption: "Your Qaftr invoice from",
+      clearFirst: "Do not give this invoice to the customer before ZATCA clears it. Send it from the Qaftr website.",
       dueDate: "Due date",
     },
     paywall: {

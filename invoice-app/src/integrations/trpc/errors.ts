@@ -1,4 +1,5 @@
 import { TRPCError } from "@trpc/server";
+import { priceDecimalsOk } from "@zatca/shared";
 
 /** Safe error codes exposed to clients (mobile maps these to i18n). */
 export const CLIENT_ERROR_CODES = new Set([
@@ -12,6 +13,7 @@ export const CLIENT_ERROR_CODES = new Set([
   "BUSINESS_NOT_FOUND",
   "INVALID_INVOICE_TOTALS",
   "INVALID_INVOICE_DRAFT",
+  "LINE_PRICE_DECIMALS",
   "SELLER_VAT_INVALID",
   "INVOICE_CREATE_FAILED",
   "LOGO_TOO_LARGE",
@@ -19,7 +21,6 @@ export const CLIENT_ERROR_CODES = new Set([
   "INVOICES_LOAD_FAILED",
   // ZATCA EGS onboarding (lib/zatca/onboarding.ts, egs-records.ts)
   "ZATCA_DISABLED",
-  "ZATCA_PRO_REQUIRED",
   "EGS_ALREADY_ACTIVE",
   "SELLER_NOT_READY",
   "OTP_INVALID",
@@ -29,6 +30,7 @@ export const CLIENT_ERROR_CODES = new Set([
   "COMPLIANCE_CHECK_FAILED",
   "PRODUCTION_CSID_FAILED",
   "ZATCA_UNAVAILABLE",
+  "RENEWAL_NOT_POSSIBLE",
   // Invoice signing and submission (lib/zatca/issue.ts)
   "EGS_NOT_ONBOARDED",
   "INVOICE_ALREADY_SIGNED",
@@ -36,9 +38,18 @@ export const CLIENT_ERROR_CODES = new Set([
   "INVOICE_LOCKED",
   "BUYER_NOT_READY",
   "INVOICE_TOTALS_MISMATCH",
+  "LINE_TOTALS_MISMATCH",
   "CHAIN_BUSY",
+  "INVOICE_INVALID",
+  "SIGNATURE_CHECK_FAILED",
+  "ZATCA_FREE_LIMIT",
+  "ISSUE_DATE_IN_FUTURE",
+  "CERT_EXPIRED",
+  "RECONNECT_REQUIRED",
+  "VAT_NUMBER_CHANGED",
   "INVOICE_NOT_NOTEABLE",
   "CREDIT_EXCEEDS_INVOICE",
+  "CLEARED_XML_MISSING",
   // Accountant seat (routers/seat.ts)
   "NO_ACCESS",
   "TOO_MANY_ACCOUNTANTS",
@@ -89,4 +100,11 @@ export function throwNotFound(
   code: "INVOICE_NOT_FOUND" | "CLIENT_NOT_FOUND" | "BUSINESS_NOT_FOUND",
 ): never {
   throw new TRPCError({ code: "NOT_FOUND", message: code });
+}
+
+/** For newly entered lines: refuse a price that saving would round. */
+export function requirePriceDecimals(lines: Array<{ unitPrice: string }>): void {
+  if (!lines.every((line) => priceDecimalsOk(line.unitPrice))) {
+    throw new TRPCError({ code: "BAD_REQUEST", message: "LINE_PRICE_DECIMALS" });
+  }
 }

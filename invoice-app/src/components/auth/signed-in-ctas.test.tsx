@@ -16,7 +16,7 @@ vi.mock('#/lib/auth-client', () => ({
   },
 }))
 vi.mock('#/integrations/trpc/react', () => ({
-  useTRPC: () => ({ instantInvoice: { save: { mutationOptions: () => ({}) }, nextNumber: { queryOptions: () => ({}) } } }),
+  useTRPC: () => ({ instantInvoice: { save: { mutationOptions: () => ({}) }, nextNumber: { queryOptions: () => ({}) } }, zatca: { status: { queryOptions: () => ({}) } } }),
 }))
 vi.mock('@tanstack/react-query', () => ({
   useMutation: () => ({ mutateAsync: vi.fn(async () => ({ id: 'inv_1' })), isPending: false }),

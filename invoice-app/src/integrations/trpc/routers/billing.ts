@@ -4,17 +4,9 @@ import { z } from "zod";
 import { db } from "#/db";
 import { entitlements, invoices, user } from "#/db/schema";
 import { createPolarCheckout, createPolarPortalUrl, getPolarConfig } from "#/lib/billing/polar-server";
+import { FREE_INVOICE_LIMIT, startOfCurrentMonth } from "#/lib/billing/free-plan";
 import { PRO_CHECKOUT_OPEN } from "#/lib/billing/launch";
 import { createTRPCRouter, protectedProcedure } from "../init";
-
-export const FREE_INVOICE_LIMIT = 3;
-
-function startOfCurrentMonth() {
-  const d = new Date();
-  d.setDate(1);
-  d.setHours(0, 0, 0, 0);
-  return d;
-}
 
 export const billingRouter = createTRPCRouter({
   getEntitlement: protectedProcedure.query(async ({ ctx }) => {

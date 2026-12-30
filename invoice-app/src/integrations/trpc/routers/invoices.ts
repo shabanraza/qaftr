@@ -1,13 +1,18 @@
-import { and, eq, gte, sql } from "drizzle-orm";
+import { and, eq, gte, isNull, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { db } from "#/db";
-import { invoices, lineItems, businesses, clients, entitlements, invoiceEvents } from "#/db/schema";
-import { computeInvoiceTotals, totalsMatch } from "@zatca/shared";
+import { invoices, lineItems, businesses, clients, egsUnits, entitlements, invoiceEvents } from "#/db/schema";
+import { checkSavedTotals, computeInvoiceTotals, totalsMatch } from "@zatca/shared";
 import { createTRPCRouter, protectedProcedure } from "../init";
 import { isUniqueViolation, nextInvoiceSeq, retireInvoiceSeq } from "../invoice-seq";
-import { throwNotFound } from "../errors";
-import { FREE_INVOICE_LIMIT } from "./billing";
+import { requirePriceDecimals, throwNotFound } from "../errors";
+import { FREE_INVOICE_LIMIT, startOfCurrentMonth } from "#/lib/billing/free-plan";
+import { isNote, isUnsent } from "#/lib/zatca/document-kind";
+import { resolveZatcaEnv } from "#/lib/zatca/egs-records";
+import { heldForClearance, viewInvoice } from "#/lib/zatca/invoice-view";
+import { initialZatcaStatus } from "#/lib/zatca/queue";
+import { savedInvoiceType } from "#/lib/workspace/document-display";
 import { withEffectiveStatus } from "#/lib/workspace/invoice-status";
 
 const lineItemInput = z.object({
@@ -38,17 +43,33 @@ const createInvoiceInput = z.object({
 
 const MAX_SEQ_RETRIES = 3;
 
+const viewUnit = { id: egsUnits.id, env: egsUnits.env, status: egsUnits.status, createdAt: egsUnits.createdAt };
+
 export const invoicesRouter = createTRPCRouter({
   list: protectedProcedure.query(async ({ ctx }) => {
     try {
-      const rows = await db
-        .select()
-        .from(invoices)
-        .where(eq(invoices.ownerId, ctx.userId))
-        .orderBy(sql`${invoices.createdAt} desc`);
+      const [rows, units, buyers] = await db.batch([
+        db.select().from(invoices).where(eq(invoices.ownerId, ctx.userId)).orderBy(sql`${invoices.createdAt} desc`),
+        db
+          .select({ ...viewUnit, businessId: egsUnits.businessId })
+          .from(egsUnits)
+          .innerJoin(businesses, eq(businesses.id, egsUnits.businessId))
+          .where(eq(businesses.ownerId, ctx.userId)),
+        db
+          .select({ id: clients.id, name: clients.name, vatNumber: clients.vatNumber, idScheme: clients.idScheme, idValue: clients.idValue })
+          .from(clients)
+          .where(eq(clients.ownerId, ctx.userId)),
+      ]);
+      const buyerById = new Map(buyers.map((c) => [c.id, c]));
+      const env = resolveZatcaEnv(process.env);
       // Overdue is derived on read (no UPDATE per list call).
       const now = new Date();
-      return rows.map((row) => withEffectiveStatus(row, now));
+      return rows.map((row) => {
+        const own = units.filter((u) => u.businessId === row.businessId);
+        const invoice = viewInvoice(row, own, env);
+        const type = savedInvoiceType({ zatcaSubtype: invoice.zatcaSubtype, client: buyerById.get(row.clientId ?? "") ?? null });
+        return { ...withEffectiveStatus(invoice, now), zatcaHold: heldForClearance(invoice, type, own, env) };
+      });
     } catch (err) {
       console.error("[invoices.list] fetch failed:", err);
       throw new TRPCError({
@@ -61,12 +82,16 @@ export const invoicesRouter = createTRPCRouter({
   get: protectedProcedure
     .input(z.object({ id: z.string() }))
     .query(async ({ ctx, input }) => {
-      const [invoice] = await db
+      const [row] = await db
         .select()
         .from(invoices)
         .where(and(eq(invoices.id, input.id), eq(invoices.ownerId, ctx.userId)))
         .limit(1);
-      if (!invoice) throwNotFound("INVOICE_NOT_FOUND");
+      if (!row) throwNotFound("INVOICE_NOT_FOUND");
+
+      const env = resolveZatcaEnv(process.env);
+      const units = await db.select(viewUnit).from(egsUnits).where(eq(egsUnits.businessId, row.businessId));
+      const invoice = viewInvoice(row, units, env);
 
       const [items, businessRows, clientRows, originalRows] = await Promise.all([
         db.select().from(lineItems).where(eq(lineItems.invoiceId, invoice.id))
@@ -94,11 +119,17 @@ export const invoicesRouter = createTRPCRouter({
           : Promise.resolve([]),
       ]);
 
+      // A sent invoice shows the parties as signed, whatever the profiles say now.
+      const client = invoice.zatcaParties
+        ? invoice.zatcaParties.buyer && { phone: clientRows[0]?.phone ?? null, email: clientRows[0]?.email ?? null, ...invoice.zatcaParties.buyer }
+        : (clientRows[0] ?? null);
       return {
         ...withEffectiveStatus(invoice),
         lineItems: items,
-        business: businessRows[0] ?? null,
-        client: clientRows[0] ?? null,
+        business: businessRows[0] ? { ...businessRows[0], ...invoice.zatcaParties?.seller } : null,
+        client,
+        /** Not for the customer yet: every download and share button checks this. */
+        zatcaHold: heldForClearance(invoice, savedInvoiceType({ zatcaSubtype: invoice.zatcaSubtype, client }), units, env),
         /** For credit/debit notes: the invoice they correct. */
         original: originalRows[0] ?? null,
       };
@@ -106,6 +137,7 @@ export const invoicesRouter = createTRPCRouter({
 
   create: protectedProcedure.input(createInvoiceInput).mutation(async ({ ctx, input }) => {
     const { lineItems: items, subtotal, vatAmount, total, ...invoiceData } = input;
+    requirePriceDecimals(items);
 
     const [business] = await db
       .select({ id: businesses.id })
@@ -140,9 +172,7 @@ export const invoicesRouter = createTRPCRouter({
 
     const isPro = entitlement?.plan === "pro" && entitlement.status === "active";
     if (!isPro) {
-      const monthStart = new Date();
-      monthStart.setDate(1);
-      monthStart.setHours(0, 0, 0, 0);
+      const monthStart = startOfCurrentMonth();
 
       const [countRow] = await db
         .select({ count: sql<number>`count(*)::int` })
@@ -160,6 +190,7 @@ export const invoicesRouter = createTRPCRouter({
     }
 
     const { issueDate, dueDate, ...rest } = invoiceData;
+    const zatcaStatus = await initialZatcaStatus(input.businessId, input.status);
 
     for (let attempt = 0; attempt < MAX_SEQ_RETRIES; attempt++) {
       const invoiceId = crypto.randomUUID();
@@ -179,6 +210,7 @@ export const invoicesRouter = createTRPCRouter({
             vatAmount: computed.vatAmount,
             total: computed.total,
             ...rest,
+            zatcaStatus,
           })
           .returning();
 
@@ -236,17 +268,31 @@ export const invoicesRouter = createTRPCRouter({
     )
     .mutation(async ({ ctx, input }) => {
       const [currInvoice] = await db
-        .select({ status: invoices.status })
+        .select({ status: invoices.status, businessId: invoices.businessId })
         .from(invoices)
         .where(and(eq(invoices.id, input.id), eq(invoices.ownerId, ctx.userId)))
         .limit(1);
 
-      const [updated] = await db
+      // Taking an invoice back to draft before it is signed stops the sending. Issuing a
+      // draft never sends it: it waits for the user to press Send, who then reads that it
+      // cannot be undone. Decided inside the UPDATE, because signing may be under way.
+      const unsent = sql`${invoices.icv} is null and coalesce(${invoices.zatcaKind}, 'invoice') = 'invoice'`;
+      const issuesDraft =
+        currInvoice?.status === "draft" && input.status !== "draft" && (await initialZatcaStatus(currInvoice.businessId, input.status)) !== "not_required";
+      const zatcaStatus =
+        input.status === "draft"
+          ? sql`case when ${unsent} and ${invoices.zatcaStatus} in ('queued', 'draft') then 'not_required' else ${invoices.zatcaStatus} end`
+          : issuesDraft
+            ? sql`case when ${unsent} and ${invoices.zatcaStatus} = 'not_required' then 'draft' else ${invoices.zatcaStatus} end`
+            : undefined;
+
+      const [saved] = await db
         .update(invoices)
-        .set({ status: input.status, updatedAt: new Date() })
+        .set({ status: input.status, ...(zatcaStatus ? { zatcaStatus: sql`(${zatcaStatus})::zatca_status` } : {}), updatedAt: new Date() })
         .where(and(eq(invoices.id, input.id), eq(invoices.ownerId, ctx.userId)))
         .returning();
-      if (!updated) throwNotFound("INVOICE_NOT_FOUND");
+      if (!saved) throwNotFound("INVOICE_NOT_FOUND");
+      const { clearedXmlPending: _, ...updated } = saved;
 
       if (currInvoice && currInvoice.status !== input.status) {
         try {
@@ -275,14 +321,53 @@ export const invoicesRouter = createTRPCRouter({
         .where(and(eq(invoices.id, input.id), eq(invoices.ownerId, ctx.userId)))
         .limit(1);
       // Signed e-invoices are part of the ZATCA chain: correct them with a credit note instead.
-      if (row && row.zatcaStatus !== "not_required" && row.zatcaStatus !== "draft") {
+      if (row && !isUnsent(row.zatcaStatus)) {
         throw new TRPCError({ code: "CONFLICT", message: "INVOICE_LOCKED" });
       }
       if (row) await retireInvoiceSeq({ ...row, ownerId: ctx.userId });
-      await db
+      const deleted = await db
         .delete(invoices)
-        .where(and(eq(invoices.id, input.id), eq(invoices.ownerId, ctx.userId)));
+        // Still unsigned at this moment: sending may have started since the check above.
+        .where(and(eq(invoices.id, input.id), eq(invoices.ownerId, ctx.userId), isNull(invoices.icv)))
+        .returning({ id: invoices.id });
+      if (row && !deleted.length) throw new TRPCError({ code: "CONFLICT", message: "INVOICE_LOCKED" });
     }),
+
+  /**
+   * Corrects VAT that older code rounded a halala away from the way ZATCA adds it
+   * up, on the user's request. Never another amount, and never on a paid or signed
+   * invoice.
+   */
+  recalculate: protectedProcedure.input(z.object({ id: z.string() })).mutation(async ({ ctx, input }) => {
+    const locked = () => new TRPCError({ code: "CONFLICT", message: "INVOICE_LOCKED" });
+    const [row] = await db
+      .select()
+      .from(invoices)
+      .where(and(eq(invoices.id, input.id), eq(invoices.ownerId, ctx.userId)))
+      .limit(1);
+    if (!row) throwNotFound("INVOICE_NOT_FOUND");
+    if (row.status === "paid" || row.icv !== null || !isUnsent(row.zatcaStatus) || isNote(row.zatcaKind)) throw locked();
+    const items = await db.select().from(lineItems).where(eq(lineItems.invoiceId, input.id)).orderBy(lineItems.sortOrder);
+    const check = checkSavedTotals(row, items);
+    if (check.kind === "line-totals") throw new TRPCError({ code: "CONFLICT", message: "LINE_TOTALS_MISMATCH" });
+    if (check.kind === "ok") return { total: row.total };
+    const [saved] = await db
+      .update(invoices)
+      .set({ vatAmount: check.vatAmount, total: check.total, zatcaLastError: null, updatedAt: new Date() })
+      .where(
+        and(
+          eq(invoices.id, input.id),
+          eq(invoices.ownerId, ctx.userId),
+          // Paid or signed since it was read: leave it.
+          ne(invoices.status, "paid"),
+          isNull(invoices.icv),
+          eq(invoices.total, row.total),
+        ),
+      )
+      .returning({ total: invoices.total });
+    if (!saved) throw locked();
+    return saved;
+  }),
 
   logEvent: protectedProcedure
     .input(

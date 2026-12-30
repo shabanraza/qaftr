@@ -4,23 +4,36 @@
  * freezes the issue date/time in Riyadh time, and refuses documents whose
  * e-invoice totals would differ from what the customer already sees.
  */
-import { buyerStandardReadiness, normalizePartyInput, sellerZatcaReadiness } from '@zatca/shared'
+import { buyerStandardReadiness, checkSavedTotals, normalizePartyInput, sellerZatcaReadiness } from '@zatca/shared'
 import type { PartyIssue } from '@zatca/shared'
-import { computeZatcaTotals } from '@zatca/shared/zatca-phase2'
+import { SAUDI_VAT_RE, computeZatcaTotals } from '@zatca/shared/zatca-phase2'
 import type { BuyerIdScheme, ZatcaBuyer, ZatcaInvoiceInput, ZatcaInvoiceSubtype, ZatcaLineInput, ZatcaVatCategory } from '@zatca/shared/zatca-phase2'
+import type { SignedParties } from '#/db/schema'
 import type { OnboardingEnv } from './onboarding'
 import { documentNumber } from './document-kind'
 import { ZATCA_SANDBOX_VAT } from './onboarding'
+import { riyadhDateTime } from './riyadh-time'
 
 type Text = string | null
 
 export interface MappingInput {
   env: OnboardingEnv
-  invoice: { seqNumber: number; subtotal: string; vatAmount: string; total: string; notes: Text }
+  invoice: {
+    seqNumber: number
+    subtotal: string
+    vatAmount: string
+    total: string
+    notes: Text
+    /** The date the user put on the invoice. */
+    issueDate?: Date
+    /** YYYY-MM-DD, when the user gave one. */
+    supplyDate?: Text
+  }
   items: Array<{
     description: string
     qty: string
     unitPrice: string
+    lineTotal: string
     vatCategory: ZatcaVatCategory
     vatRate: string
     exemptionCode: Text
@@ -55,6 +68,11 @@ export interface MappingInput {
   chain: { icv: number; pih: string }
   uuid: string
   now: Date
+  /**
+   * A refused simplified document sent again keeps the date and time of the
+   * sale; a standard one is issued anew (ZATCA technical guideline v2, FAQ).
+   */
+  firstIssued?: { date: string; time: string }
   /** Set for credit/debit notes: the original invoice they correct. */
   note?: {
     kind: 'credit-note' | 'debit-note'
@@ -64,7 +82,7 @@ export interface MappingInput {
   }
 }
 
-export type InvoiceMappingErrorCode = 'SELLER_NOT_READY' | 'BUYER_NOT_READY' | 'INVOICE_TOTALS_MISMATCH'
+export type InvoiceMappingErrorCode = 'SELLER_NOT_READY' | 'BUYER_NOT_READY' | 'INVOICE_TOTALS_MISMATCH' | 'LINE_TOTALS_MISMATCH'
 
 export class InvoiceMappingError extends Error {
   readonly code: InvoiceMappingErrorCode
@@ -82,17 +100,31 @@ export interface ZatcaDocument {
   subtype: ZatcaInvoiceSubtype
   issueDateKsa: string
   issueTimeKsa: string
+  /** Seller and buyer exactly as they appear in the document. */
+  parties: SignedParties
 }
 
-const RIYADH_OFFSET_MS = 3 * 60 * 60 * 1000 // Asia/Riyadh is UTC+3 all year
-
-export function riyadhDateTime(now: Date): { date: string; time: string } {
-  const iso = new Date(now.getTime() + RIYADH_OFFSET_MS).toISOString()
-  return { date: iso.slice(0, 10), time: iso.slice(11, 19) }
-}
-
+/** BR-KSA-08/14: other IDs are letters and digits only. */
+const idChars = (s: string) => s.replace(/[^\p{L}\p{N}]/gu, '')
 
 const money = (s: string) => Number(s).toFixed(2)
+
+function signedParties({ business: b, client: c }: MappingInput, sellerVat: string): SignedParties {
+  const address = (p: Record<'street' | 'buildingNumber' | 'additionalNumber' | 'district' | 'city' | 'postalCode', Text>) => ({
+    street: p.street,
+    buildingNumber: p.buildingNumber,
+    additionalNumber: p.additionalNumber,
+    district: p.district,
+    city: p.city,
+    postalCode: p.postalCode,
+  })
+  return {
+    seller: { nameAr: b.nameAr ?? '', nameEn: b.nameEn, vatNumber: sellerVat, crNumber: b.crNumber, ...address(b) },
+    buyer: c?.name
+      ? { name: c.name, vatNumber: c.vatNumber, country: c.country, idScheme: c.idScheme, idValue: c.idValue, ...address(c) }
+      : null,
+  }
+}
 
 export function toZatcaDocument(m: MappingInput): ZatcaDocument {
   const sellerReady = sellerZatcaReadiness({ ...m.business, name: m.business.nameAr })
@@ -124,9 +156,16 @@ export function toZatcaDocument(m: MappingInput): ZatcaDocument {
         country: c.country ?? 'SA',
       }).filter(([, v]) => v),
     )
+    // Only a Saudi VAT number may go in the VAT field (BR-KSA-44); a foreign tax
+    // number is sent as another ID.
+    const foreignVat = c.vatNumber && !SAUDI_VAT_RE.test(c.vatNumber) ? c.vatNumber : null
     buyer = {
       registrationName: c.name!,
-      ...(c.vatNumber ? { vatNumber: c.vatNumber } : { otherId: { scheme: c.idScheme as BuyerIdScheme, value: c.idValue! } }),
+      ...(c.vatNumber && !foreignVat
+        ? { vatNumber: c.vatNumber }
+        : c.idScheme && c.idValue
+          ? { otherId: { scheme: c.idScheme as BuyerIdScheme, value: idChars(c.idValue) } }
+          : { otherId: { scheme: 'OTH' as const, value: idChars(foreignVat ?? '') } }),
       address,
     }
   } else if (c?.name) {
@@ -150,10 +189,14 @@ export function toZatcaDocument(m: MappingInput): ZatcaDocument {
     totals.vatTotal.toFixed(2) !== money(m.invoice.vatAmount) ||
     totals.taxInclusive.toFixed(2) !== money(m.invoice.total)
   ) {
-    throw new InvoiceMappingError('INVOICE_TOTALS_MISMATCH')
+    throw new InvoiceMappingError(checkSavedTotals(m.invoice, m.items).kind === 'vat-rounding' ? 'INVOICE_TOTALS_MISMATCH' : 'LINE_TOTALS_MISMATCH')
   }
 
-  const { date, time } = riyadhDateTime(m.now)
+  const today = riyadhDateTime(m.now)
+  const { date, time } = (subtype === 'simplified' && m.firstIssued) || today
+  // The e-invoice is issued now. An earlier date on the invoice is when the goods or service were supplied.
+  const dated = m.invoice.issueDate && !m.note ? riyadhDateTime(m.invoice.issueDate).date : date
+  const supplyDate = m.invoice.supplyDate || (dated < date ? dated : subtype === 'standard' ? date : null)
   const input: ZatcaInvoiceInput = {
     kind: m.note?.kind ?? 'invoice',
     subtype,
@@ -178,11 +221,11 @@ export function toZatcaDocument(m: MappingInput): ZatcaDocument {
       },
     },
     ...(buyer ? { buyer } : {}),
-    ...(subtype === 'standard' ? { supplyDate: date } : {}),
+    ...(supplyDate ? { supplyDate } : {}),
     paymentMeansCode: subtype === 'standard' ? '42' : '10',
     ...(m.invoice.notes?.trim() ? { note: m.invoice.notes.trim().slice(0, 1000) } : {}),
     ...(m.note ? { billingReference: { invoiceId: m.note.originalNumber }, noteReason: m.note.reason.slice(0, 1000) } : {}),
     lines,
   }
-  return { input, subtype, issueDateKsa: date, issueTimeKsa: time }
+  return { input, subtype, issueDateKsa: date, issueTimeKsa: time, parties: signedParties(m, input.seller.vatNumber) }
 }

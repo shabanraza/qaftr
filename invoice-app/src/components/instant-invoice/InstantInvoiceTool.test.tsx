@@ -6,6 +6,8 @@ import type { InvoiceForPdf } from '#/lib/instant-invoice/invoice-pdf'
 const account = vi.hoisted(() => ({
   session: null as null | { user: { id: string } },
   nextNumber: undefined as number | undefined,
+  zatcaLoading: false,
+  zatca: undefined as undefined | { env: string | null; unit: object | null },
   save: undefined as unknown as (input: never) => Promise<{ id: string; seqNumber: number }>,
 }))
 const navigate = vi.hoisted(() => vi.fn())
@@ -17,11 +19,12 @@ vi.mock('#/lib/auth-client', () => ({
   authClient: { useSession: () => ({ data: account.session }), getSession: vi.fn() },
 }))
 vi.mock('#/integrations/trpc/react', () => ({
-  useTRPC: () => ({ instantInvoice: { save: { mutationOptions: () => ({}) }, nextNumber: { queryOptions: () => ({}) } } }),
+  useTRPC: () => ({ instantInvoice: { save: { mutationOptions: () => ({}) }, nextNumber: { queryOptions: () => ({ of: 'number' }) } },
+    zatca: { status: { queryOptions: () => ({ of: 'zatca' }) } } }),
 }))
 vi.mock('@tanstack/react-query', () => ({
   useMutation: () => ({ mutateAsync: (input: unknown) => account.save(input as never), isPending: false }),
-  useQuery: () => ({ data: account.nextNumber }),
+  useQuery: ({ of }: { of: string }) => ({ data: of === 'zatca' ? account.zatca : account.nextNumber, isLoading: of === 'zatca' && account.zatcaLoading }),
 }))
 vi.mock('#/components/instant-invoice/AuthGateDialog', () => ({
   AuthGateDialog: ({ open, onSuccess }: { open: boolean; onSuccess: () => void }) =>
@@ -63,6 +66,8 @@ beforeEach(() => {
   navigate.mockReset()
   account.session = null
   account.nextNumber = undefined
+  account.zatca = undefined
+  account.zatcaLoading = false
   account.save = vi.fn(async (input: { seqNumber: number }) => ({ id: 'inv_1', seqNumber: input.seqNumber }))
 })
 afterEach(() => {
@@ -482,6 +487,69 @@ describe('mobile action bar', () => {
     expect(bar.textContent).toMatch(/115\.00/)
     expect(bar.style.bottom).toBe('var(--qaftr-consent-offset, 0px)')
     fireEvent.click(within(bar).getByRole('button', { name: 'Download PDF' }))
+    await downloaded()
+  })
+})
+
+describe('a business connected to ZATCA', () => {
+  const buttons = (name: string) => screen.getAllByRole<HTMLButtonElement>('button', { name })
+  const held = () => [...buttons('Download PDF'), ...buttons('WhatsApp')].map((b) => b.disabled)
+  beforeEach(() => {
+    account.session = { user: { id: 'u' } }
+  })
+
+  it('does not hand out a tax invoice before ZATCA clears it, on any button', async () => {
+    account.zatca = { env: 'production', unit: {} }
+    await renderEn('Company')
+    expect(held().length).toBeGreaterThan(2)
+    expect(held().every(Boolean)).toBe(true)
+    expect(screen.getByText(/once it is saved and ZATCA has cleared it/)).toBeTruthy()
+    expect(buttons('Save invoice')[0]!.disabled).toBe(false)
+    fireEvent.click(radio('Consumer'))
+    expect(held().some(Boolean)).toBe(false)
+  })
+
+  it('waits while the connection is being looked up, without saying why, and only for a company', async () => {
+    account.zatcaLoading = true
+    await renderEn('Company')
+    expect(held().every(Boolean)).toBe(true)
+    expect(screen.queryByText(/ZATCA has cleared it/)).toBeNull()
+    expect(buttons('Save invoice')[0]!.disabled).toBe(false)
+    fireEvent.click(radio('Consumer'))
+    expect(held().some(Boolean)).toBe(false)
+  })
+
+  it('never waits for a signed-out visitor', async () => {
+    account.session = null
+    account.zatcaLoading = true
+    await renderEn('Company')
+    expect(held().some(Boolean)).toBe(false)
+  })
+
+  it('holds nothing for a test connection, no connection, or with the feature off', async () => {
+    for (const zatca of [{ env: 'sandbox', unit: {} }, { env: 'simulation', unit: {} }, { env: 'production', unit: null }, { env: null, unit: null }, undefined]) {
+      account.zatca = zatca
+      const { unmount } = await renderEn('Company')
+      expect(held().some(Boolean), JSON.stringify(zatca)).toBe(false)
+      expect(screen.queryByText(/ZATCA has cleared it/)).toBeNull()
+      unmount()
+    }
+  })
+})
+
+describe('a price with more than two decimals', () => {
+  it('is marked on leaving the field, kept as typed, and not printed', async () => {
+    await renderEn()
+    fillSellerAndLine()
+    type('Item 1: Unit price', '0.125')
+    fireEvent.blur(screen.getByLabelText('Item 1: Unit price'))
+    expect(screen.getByText(/at most 2 decimals/)).toBeTruthy()
+    expect(value('Item 1: Unit price')).toBe('0.125')
+    clickDownload()
+    expect(downloadInvoicePdf).not.toHaveBeenCalled()
+    type('Item 1: Unit price', '0.12')
+    expect(screen.queryByText(/at most 2 decimals/)).toBeNull()
+    clickDownload()
     await downloaded()
   })
 })

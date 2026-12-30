@@ -138,3 +138,16 @@ describe('WorkspaceQuoteForm', () => {
     expect(screen.getByRole('button', { name: 'حفظ عرض السعر' })).toBeTruthy()
   })
 })
+
+describe('a price with more than two decimals', () => {
+  it('is marked and not saved', () => {
+    const { onCreateQuote, onCreateClient } = setup()
+    type('Customer name', 'Walk In')
+    type('Description 1', 'Bolts')
+    type('Price 1', '0.125')
+    expect(screen.getByText(/at most 2 decimals/)).toBeTruthy()
+    save()
+    expect(onCreateClient).not.toHaveBeenCalled()
+    expect(onCreateQuote).not.toHaveBeenCalled()
+  })
+})

@@ -58,6 +58,54 @@ export function captureServerError(error: unknown, source: string): void {
   captureException(error, { tags: { source } })
 }
 
+export interface ZatcaFailureReport {
+  step: 'connect' | 'renew' | 'queue' | 'sign' | 'send' | 'stamped_copy' | 'deadline' | 'hourly_job'
+  /** Our own code, e.g. INVOICE_REFUSED. */
+  code: string
+  env: string | null
+  level?: 'error' | 'warning'
+  /** standard-invoice, simplified-credit-note… */
+  kind?: string
+  /** ZATCA's rule codes, never its messages: those may repeat invoice values. */
+  rules?: string[]
+  /** An error we did not expect. Its type and place are sent, not its text. */
+  error?: unknown
+}
+
+const reported = new WeakSet<object>()
+
+/**
+ * A ZATCA failure the app handled itself, so nothing else would report it.
+ * One issue per step and code, however many users have it. Never throws.
+ */
+export function reportZatcaFailure(f: ZatcaFailureReport): void {
+  try {
+    const cause = f.error instanceof Error ? f.error : null
+    const failure = new Error(`ZATCA ${f.step}: ${f.code}${cause ? ` (${cause.constructor.name})` : ''}`)
+    failure.name = 'ZatcaFailure'
+    if (cause) {
+      const frames = (cause.stack ?? '').split('\n').filter((line) => /^\s+at .*:\d+:\d+\)?$/.test(line))
+      failure.stack = [`${failure.name}: ${failure.message}`, ...frames].join('\n')
+      reported.add(cause)
+    }
+    const rules = [...new Set(f.rules ?? [])].slice(0, 3).join(',')
+    captureException(failure, {
+      level: f.level ?? 'error',
+      fingerprint: ['zatca', f.step, f.code],
+      tags: {
+        source: 'zatca',
+        zatca_step: f.step,
+        zatca_code: f.code,
+        ...(f.env ? { zatca_env: f.env } : {}),
+        ...(f.kind ? { zatca_kind: f.kind } : {}),
+        ...(rules ? { zatca_rules: rules } : {}),
+      },
+    })
+  } catch (e) {
+    console.error('[zatca] failure not reported', (e as Error).message)
+  }
+}
+
 /**
  * tRPC catches procedure errors itself. Report the unexpected ones; expected
  * business codes (free limit, invalid profile…) are not bugs.
@@ -72,6 +120,7 @@ export function captureTrpcError({
   if (error.code !== 'INTERNAL_SERVER_ERROR') return
   const code = sanitizeClientMessage(error.message)
   if (code !== 'INTERNAL_ERROR' && !/_(FAILED|UNAVAILABLE)$/.test(code)) return
+  if (error.cause instanceof Error && reported.has(error.cause)) return
   captureException(error.cause ?? error, {
     tags: { source: 'trpc', trpc_path: path ?? 'unknown' },
   })

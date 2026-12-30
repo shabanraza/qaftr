@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { PlusIcon, Trash2Icon } from 'lucide-react'
-import { computeInvoiceTotals } from '@zatca/shared'
+import { computeInvoiceTotals, priceDecimalsOk } from '@zatca/shared'
 import { Button } from '#/components/ui/button'
 import { Field, FieldError, FieldLabel } from '#/components/ui/field'
 import { Input } from '#/components/ui/input'
-import { formatMoney } from '#/lib/instant-invoice/copy'
+import { formatMoney, getInstantInvoiceCopy } from '#/lib/instant-invoice/copy'
 import type { MarketingLang } from '#/lib/marketing/lang'
 import { amountChars, isAmount } from '#/lib/workspace/number-input'
 import { cn } from '#/lib/utils'
@@ -133,7 +133,7 @@ export function ZatcaNoteForm({
     const linesOk = !usesLines || (lines.length > 0 && lines.every((l) => l.description.trim() && positive(l.qty) && positive(l.unitPrice)))
     setReasonError(reasonOk ? null : t.reasonRequired)
     setLinesError(linesOk ? null : t.linesInvalid)
-    if (!reasonOk || !linesOk) return
+    if (!reasonOk || !linesOk || (usesLines && !lines.every((l) => priceDecimalsOk(l.unitPrice)))) return
     onSubmit({
       kind,
       reason: reason.trim(),
@@ -175,7 +175,7 @@ export function ZatcaNoteForm({
                 <FieldLabel htmlFor={`note-price-${i}`} className={cn(i > 0 && 'sr-only')}>
                   {t.unitPrice}
                 </FieldLabel>
-                <Input id={`note-price-${i}`} dir="ltr" inputMode="decimal" value={line.unitPrice} onChange={(e) => update(i, { unitPrice: amountChars(e.target.value) })} />
+                <Input id={`note-price-${i}`} dir="ltr" inputMode="decimal" value={line.unitPrice} aria-invalid={!priceDecimalsOk(line.unitPrice) || undefined} aria-describedby={priceDecimalsOk(line.unitPrice) ? undefined : `note-price-${i}-error`} onChange={(e) => update(i, { unitPrice: amountChars(e.target.value) })} />
               </Field>
               <Button
                 type="button"
@@ -187,6 +187,11 @@ export function ZatcaNoteForm({
               >
                 <Trash2Icon className="size-4" aria-hidden />
               </Button>
+              {priceDecimalsOk(line.unitPrice) ? null : (
+                <FieldError id={`note-price-${i}-error`} className="col-span-full">
+                  {getInstantInvoiceCopy(lang).errors.LINE_PRICE_DECIMALS}
+                </FieldError>
+              )}
             </div>
           ))}
           <Button type="button" size="sm" variant="ghost" className="gap-1.5" onClick={() => setLines((ls) => [...ls, blank()])}>

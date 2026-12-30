@@ -15,6 +15,8 @@ import { ClickableRow, ListLoading, ListTable, ListToolbar, WorkspacePage, noMat
 import { invoiceStats } from '#/lib/workspace/list-stats'
 import { matchesSearch } from '#/lib/workspace/list-search'
 import { cn } from '#/lib/utils'
+import { STATUS_TONE } from '#/lib/workspace/status-tone'
+import { zatcaBadge } from '#/lib/zatca/status-copy'
 import { renderInvoiceStatus } from '#/lib/workspace/invoice-status'
 import { documentBadge } from '#/lib/workspace/money-totals'
 import { countLabel } from '#/lib/workspace/count-label'
@@ -44,6 +46,14 @@ export const Route = createFileRoute('/workspace/invoices/')({
   component: WorkspaceInvoicesPage,
 })
 
+function ZatcaBadge({ invoice, lang, className }: { invoice: Parameters<typeof zatcaBadge>[0]; lang: 'ar' | 'en'; className: string }) {
+  const badge = zatcaBadge(invoice, lang)
+  return badge ? (
+    <Badge className={cn('border', STATUS_TONE[badge.tone], className)} variant="outline">
+      {badge.label}
+    </Badge>
+  ) : null
+}
 
 function WorkspaceInvoicesPage() {
   const { lang: searchLang } = Route.useSearch()
@@ -178,16 +188,18 @@ function WorkspaceInvoicesPage() {
                       <Badge className={cn('border', documentBadge(invoice, lang).tone)} variant="outline">
                         {documentBadge(invoice, lang).label}
                       </Badge>
+                      <ZatcaBadge invoice={invoice} lang={lang} className="ms-1 mt-1" />
                     </div>
                   </td>
                   <td className="hidden px-5 py-4 sm:table-cell">
                     <Badge className={cn('border', documentBadge(invoice, lang).tone)} variant="outline">
                       {documentBadge(invoice, lang).label}
                     </Badge>
+                    <ZatcaBadge invoice={invoice} lang={lang} className="ms-1" />
                   </td>
                   <td className="px-2 py-3 text-end">
                     {/* Documents sent to ZATCA are locked; they are corrected with a note. */}
-                    {invoice.zatcaStatus === 'not_required' || invoice.zatcaStatus === 'draft' ? (
+                    {!invoice.locked ? (
                       <DeleteDocumentButton
                         lang={lang}
                         name={documentNumber(invoice.seqNumber, invoice.zatcaKind)}

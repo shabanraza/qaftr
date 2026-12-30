@@ -1,5 +1,7 @@
 /**
- * ZATCA Phase 2 QR payload: TLV (1-byte tag, 1-byte length, value), base64.
+ * ZATCA Phase 2 QR payload: TLV (1-byte tag, length, value), base64.
+ * Lengths above 127 are written as 0x81 + length, as ZATCA's gateway does on
+ * the QR codes it issues; it refuses a plain byte above 127 (QRCODE_INVALID).
  *   1 seller name, 2 VAT number, 3 timestamp, 4 total incl. VAT, 5 VAT total,
  *   6 invoice hash (base64 text), 7 ECDSA signature (base64 text),
  *   8 ECDSA public key (DER SPKI bytes),
@@ -20,9 +22,13 @@ export interface ZatcaQrPhase2Fields {
   certificateSignature?: Uint8Array;
 }
 
+/** DER long form: the next byte holds the length. */
+const LONG_LENGTH = 0x81;
+
 function field(tag: number, value: Uint8Array): Uint8Array {
   if (value.length > 255) throw new RangeError(`QR tag ${tag} is ${value.length} bytes; max is 255`);
-  return concatBytes(new Uint8Array([tag, value.length]), value);
+  const header = value.length > 127 ? [tag, LONG_LENGTH, value.length] : [tag, value.length];
+  return concatBytes(new Uint8Array(header), value);
 }
 
 export function encodeQrTlv(f: ZatcaQrPhase2Fields): string {
@@ -46,10 +52,14 @@ export function decodeQrTlv(base64: string): Map<number, Uint8Array> {
   let i = 0;
   while (i < bytes.length) {
     const tag = bytes[i] as number;
-    const len = bytes[i + 1];
-    if (len === undefined || i + 2 + len > bytes.length) throw new Error("QR TLV truncated");
-    out.set(tag, bytes.slice(i + 2, i + 2 + len));
-    i += 2 + len;
+    // Older QR codes (ours included) used a plain byte up to 255, 0x81 among
+    // them, so the long form counts only when the byte after it needs it.
+    const long = bytes[i + 1] === LONG_LENGTH && (bytes[i + 2] ?? 0) > 127;
+    const start = i + (long ? 3 : 2);
+    const len = bytes[start - 1];
+    if (len === undefined || start + len > bytes.length) throw new Error("QR TLV truncated");
+    out.set(tag, bytes.slice(start, start + len));
+    i = start + len;
   }
   return out;
 }

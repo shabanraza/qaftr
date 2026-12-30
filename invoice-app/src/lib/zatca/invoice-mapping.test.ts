@@ -35,8 +35,8 @@ const base: MappingInput = {
   env: 'simulation',
   invoice: { seqNumber: 7, subtotal: '150.00', vatAmount: '22.50', total: '172.50', notes: null },
   items: [
-    { description: 'Consulting hour', qty: '1.000', unitPrice: '100.00', vatCategory: 'S', vatRate: '15.00', exemptionCode: null, exemptionReason: null, discountPerUnit: null },
-    { description: 'Report', qty: '2.000', unitPrice: '25.00', vatCategory: 'S', vatRate: '15.00', exemptionCode: null, exemptionReason: null, discountPerUnit: null },
+    { description: 'Consulting hour', qty: '1.000', unitPrice: '100.00', lineTotal: '100.00', vatCategory: 'S', vatRate: '15.00', exemptionCode: null, exemptionReason: null, discountPerUnit: null },
+    { description: 'Report', qty: '2.000', unitPrice: '25.00', lineTotal: '50.00', vatCategory: 'S', vatRate: '15.00', exemptionCode: null, exemptionReason: null, discountPerUnit: null },
   ],
   business,
   client: null,
@@ -127,7 +127,19 @@ describe('toZatcaDocument', () => {
       }
     })()
     expect(err).toBeInstanceOf(InvoiceMappingError)
-    expect(err).toMatchObject({ code: 'INVOICE_TOTALS_MISMATCH' })
+    expect(err).toMatchObject({ code: 'LINE_TOTALS_MISMATCH' })
+  })
+
+  it('tells a halala of old VAT rounding from an item price that was cut to two decimals', () => {
+    const code = (invoice: object, item: object) => {
+      try {
+        toZatcaDocument({ ...base, invoice: { ...base.invoice, ...invoice }, items: [{ ...base.items[0]!, ...item }] })
+      } catch (e) {
+        return (e as InvoiceMappingError).code
+      }
+    }
+    expect(code({ subtotal: '100.10', vatAmount: '15.01', total: '115.11' }, { unitPrice: '100.10', lineTotal: '100.10' })).toBe('INVOICE_TOTALS_MISMATCH')
+    expect(code({ subtotal: '125.00', vatAmount: '18.75', total: '143.75' }, { qty: '1000.000', unitPrice: '0.13', lineTotal: '125.00' })).toBe('LINE_TOTALS_MISMATCH')
   })
 
   it('signs as the documented sandbox taxpayer in the sandbox', () => {
@@ -140,13 +152,52 @@ describe('toZatcaDocument', () => {
       invoice: { seqNumber: 8, subtotal: '200.00', vatAmount: '15.00', total: '215.00', notes: 'Thanks' },
       items: [
         base.items[0]!,
-        { description: 'Medicine', qty: '1', unitPrice: '100.00', vatCategory: 'Z', vatRate: '0', exemptionCode: 'VATEX-SA-35', exemptionReason: null, discountPerUnit: null },
+        { description: 'Medicine', qty: '1', unitPrice: '100.00', lineTotal: '100.00', vatCategory: 'Z', vatRate: '0', exemptionCode: 'VATEX-SA-35', exemptionReason: null, discountPerUnit: null },
       ],
     })
     expect(doc.input.lines[1]).toEqual({
       name: 'Medicine', quantity: 1, unitPrice: 100, vatCategory: 'Z', vatRate: 0, exemptionReasonCode: 'VATEX-SA-35',
     })
     expect(doc.input.note).toBe('Thanks')
+  })
+})
+
+describe('toZatcaDocument dates and buyer IDs', () => {
+  const foreign = { ...b2bClient, name: 'Dubai LLC', vatNumber: 'AE 100-123', country: 'AE', street: 'SZR', buildingNumber: null, district: null, city: 'Dubai', postalCode: null }
+
+  // Live sandbox: a foreign number in the VAT field is refused with BR-KSA-44, as OTH it is cleared.
+  it('sends a foreign tax number as another ID, never as a Saudi VAT number', () => {
+    const { input } = toZatcaDocument({ ...base, client: foreign })
+    expect(input.buyer?.vatNumber).toBeUndefined()
+    expect(input.buyer?.otherId).toEqual({ scheme: 'OTH', value: 'AE100123' })
+  })
+
+  it('prefers the ID the user chose for a foreign customer', () => {
+    const { input } = toZatcaDocument({ ...base, client: { ...foreign, idScheme: 'PAS', idValue: 'P 123' } })
+    expect(input.buyer?.otherId).toEqual({ scheme: 'PAS', value: 'P123' })
+  })
+
+  it('issues the e-invoice now and keeps the user’s earlier date as the supply date', () => {
+    const doc = toZatcaDocument({ ...base, invoice: { ...base.invoice, issueDate: new Date('2026-11-10') } })
+    expect(doc.input).toMatchObject({ issueDate: '2026-11-14', supplyDate: '2026-11-10' })
+  })
+
+  it('uses the supply date the user entered', () => {
+    const doc = toZatcaDocument({ ...base, client: b2bClient, invoice: { ...base.invoice, supplyDate: '2026-11-01' } })
+    expect(doc.input.supplyDate).toBe('2026-11-01')
+  })
+
+  it('keeps the first date of a refused simplified document, and gives a standard one a new date', () => {
+    const firstIssued = { date: '2026-11-13', time: '20:00:00' }
+    expect(toZatcaDocument({ ...base, firstIssued })).toMatchObject({ issueDateKsa: '2026-11-13', issueTimeKsa: '20:00:00' })
+    expect(toZatcaDocument({ ...base, firstIssued, client: b2bClient })).toMatchObject({ issueDateKsa: '2026-11-14', issueTimeKsa: '01:30:15' })
+  })
+
+  it('returns the parties as signed', () => {
+    const { parties } = toZatcaDocument({ ...base, client: b2bClient })
+    expect(parties.seller).toMatchObject({ nameAr: business.nameAr, vatNumber: business.vatNumber, city: 'Riyadh' })
+    expect(parties.buyer).toMatchObject({ name: 'Buyer Trading LLC', vatNumber: '310000000000003' })
+    expect(toZatcaDocument(base).parties.buyer).toBeNull()
   })
 })
 

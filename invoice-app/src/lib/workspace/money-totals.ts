@@ -9,18 +9,26 @@ import type { DocumentKind } from '#/lib/zatca/document-kind'
 import { invoiceStatusTone, renderInvoiceStatus } from './invoice-status'
 
 type Money = { subtotal: string; vatAmount: string; total: string; zatcaKind?: DocumentKind | null }
-type Issuable = { status: string; zatcaStatus: string }
+type Issuable = {
+  status: string
+  zatcaStatus: string
+  zatcaKind?: DocumentKind | null
+  /** Sent to a test environment only (viewInvoice): nothing was issued. */
+  zatcaTest: boolean
+}
 type Dated = Money & Issuable & { issueDate: Date | string }
 
 /** ZATCA statuses of a document not signed yet, or refused. Any other means it was signed. */
 export const NOT_SENT_TO_ZATCA = ['not_required', 'draft', 'queued', 'rejected'] as const
 
 /**
- * Whether a document counts towards sales and VAT: not a draft, or signed for
- * ZATCA. Credit and debit notes are stored as drafts, so theirs must be signed.
+ * Whether a document counts towards sales and VAT: an invoice that is not a
+ * draft, or any document signed for ZATCA. A credit or debit note must be signed,
+ * and a test does not count: it changes no figure of a real invoice.
  */
 export function isIssued(doc: Issuable): boolean {
-  return doc.status !== 'draft' || !(NOT_SENT_TO_ZATCA as readonly string[]).includes(doc.zatcaStatus)
+  const signed = !doc.zatcaTest && !(NOT_SENT_TO_ZATCA as readonly string[]).includes(doc.zatcaStatus)
+  return signed || (!isNote(doc.zatcaKind) && doc.status !== 'draft')
 }
 
 const num = (v: string) => parseFloat(v) || 0
@@ -28,7 +36,7 @@ const signed = (doc: Money, v: string) => amountSign(doc.zatcaKind) * num(v)
 
 /** Net sales (incl. VAT) issued since the start of `now`'s month. */
 export function monthSalesTotal(
-  docs: Array<Pick<Dated, 'issueDate' | 'total' | 'zatcaKind' | 'status' | 'zatcaStatus'>>,
+  docs: Array<Pick<Dated, 'issueDate' | 'total' | 'zatcaKind' | 'status' | 'zatcaStatus' | 'zatcaTest'>>,
   now: Date = new Date(),
 ): string {
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)

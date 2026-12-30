@@ -10,6 +10,8 @@ type AddressParts = Parameters<typeof formatPartyAddress>[0]
 type SavedInvoice = Omit<InvoiceForPdf, 'invoiceType' | 'zatcaQr' | 'documentKind' | 'referenceNumber' | 'reason' | 'bank' | 'business' | 'client'> & {
   business: (NonNullable<InvoiceForPdf['business']> & AddressParts & { bankName: string | null; iban: string | null }) | null
   client: (NonNullable<InvoiceForPdf['client']> & AddressParts) | null
+  /** The e-invoice's own date, once it has one. */
+  documentDate?: Date | string
   adjustmentReason?: string | null
   qrPayload?: string | null
   zatcaKind?: DocumentKind | null
@@ -31,7 +33,7 @@ export function savedInvoiceToPdf(invoice: SavedInvoice): InvoiceForPdf {
         }
       : {}),
     seqNumber: invoice.seqNumber,
-    issueDate: invoice.issueDate,
+    issueDate: invoice.documentDate ?? invoice.issueDate,
     supplyDate: invoice.supplyDate ?? null,
     dueDate: invoice.dueDate ?? null,
     poNumber: invoice.poNumber ?? null,

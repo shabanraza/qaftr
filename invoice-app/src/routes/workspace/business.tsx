@@ -10,6 +10,7 @@ import { AccountantAccessCard } from '#/components/workspace/AccountantAccessCar
 import { getBillingCopy } from '#/lib/billing/copy'
 import { FormSection } from '#/components/workspace/FormSection'
 import { WorkspaceError } from '#/components/workspace/WorkspaceState'
+import { trackConnection } from '#/lib/zatca/track-zatca'
 import { Skeleton } from '#/components/ui/skeleton'
 import { marketingSearchSchema, resolveLang } from '#/lib/marketing/lang'
 import { buildMarketingHead } from '#/lib/marketing/seo'
@@ -66,10 +67,15 @@ function WorkspaceBusinessPage() {
     ...trpc.seat.revoke.mutationOptions(),
     onSuccess: () => void queryClient.invalidateQueries(trpc.seat.members.queryFilter()),
   })
+  const refreshZatca = () => void queryClient.invalidateQueries(trpc.zatca.status.queryFilter())
+  const renew = useMutation({ ...trpc.zatca.renew.mutationOptions(), onSuccess: refreshZatca })
+  const autoSend = useMutation({ ...trpc.zatca.setAutoSend.mutationOptions(), onSuccess: refreshZatca })
   const onboard = useMutation({
     ...trpc.zatca.onboard.mutationOptions(),
-    onSuccess: () => void queryClient.invalidateQueries(trpc.zatca.status.queryFilter()),
+    onSuccess: refreshZatca,
   })
+  const tracked = <T,>(mode: 'connect' | 'renew', run: () => Promise<T>) =>
+    zatcaStatus?.env ? trackConnection(zatcaStatus.env, mode, run) : run()
 
   return (
     <WorkspaceShell
@@ -105,7 +111,13 @@ function WorkspaceBusinessPage() {
             )}
           </div>
           {zatcaStatus ? (
-            <ZatcaOnboardingCard lang={lang} status={zatcaStatus} onOnboard={(values) => onboard.mutateAsync(values)} />
+            <ZatcaOnboardingCard
+              lang={lang}
+              status={zatcaStatus}
+              onOnboard={(values) => tracked('connect', () => onboard.mutateAsync(values))}
+              onRenew={(values) => tracked('renew', () => renew.mutateAsync(values))}
+              onAutoSend={(on) => autoSend.mutateAsync({ on })}
+            />
           ) : zatcaQuery.isError ? (
             <div className="border-b border-border">
               <WorkspaceError lang={lang} onRetry={() => void zatcaQuery.refetch()} />

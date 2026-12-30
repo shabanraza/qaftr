@@ -11,8 +11,10 @@ import {
 import { db } from "#/db";
 import { businesses, clients, entitlements, invoices, lineItems } from "#/db/schema";
 import { createTRPCRouter, protectedProcedure } from "../init";
+import { requirePriceDecimals } from "../errors";
 import { isUniqueViolation, nextInvoiceSeq } from "../invoice-seq";
-import { FREE_INVOICE_LIMIT } from "./billing";
+import { initialZatcaStatus } from "#/lib/zatca/queue";
+import { FREE_INVOICE_LIMIT, startOfCurrentMonth } from "#/lib/billing/free-plan";
 import { numberForSavedInvoice } from "#/lib/instant-invoice/invoice-number";
 
 const lineItemInput = z.object({
@@ -54,6 +56,7 @@ export const instantInvoiceRouter = createTRPCRouter({
   }),
 
   save: protectedProcedure.input(saveDraftInput).mutation(async ({ ctx, input }) => {
+    requirePriceDecimals(input.lineItems);
     const vat = normalizeSaudiVatNumber(input.sellerVat);
     if (!validateSaudiVatNumber(vat)) {
       throw new TRPCError({ code: "BAD_REQUEST", message: "SELLER_VAT_INVALID" });
@@ -100,9 +103,7 @@ export const instantInvoiceRouter = createTRPCRouter({
 
     const isPro = entitlement?.plan === "pro" && entitlement.status === "active";
     if (!isPro) {
-      const monthStart = new Date();
-      monthStart.setDate(1);
-      monthStart.setHours(0, 0, 0, 0);
+      const monthStart = startOfCurrentMonth();
 
       const [countRow] = await db
         .select({ count: sql<number>`count(*)::int` })
@@ -159,6 +160,7 @@ export const instantInvoiceRouter = createTRPCRouter({
       })
       .returning();
 
+    const zatcaStatus = await initialZatcaStatus(businessId, "unpaid");
     for (let attempt = 0; attempt < 3; attempt++) {
       const invoiceId = crypto.randomUUID();
       const seqNumber = numberForSavedInvoice(await nextInvoiceSeq(businessId), input.seqNumber);
@@ -181,6 +183,7 @@ export const instantInvoiceRouter = createTRPCRouter({
             subtotal: computed.subtotal,
             vatAmount: computed.vatAmount,
             total: computed.total,
+            zatcaStatus,
           })
           .returning();
 

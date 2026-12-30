@@ -45,7 +45,7 @@ function padNum(n: number) {
 
 function toPdfInput(invoice: InvoiceForPdf & { id: string }): InvoiceForPdf {
   const { id: _id, ...pdf } = invoice;
-  return pdf;
+  return { ...pdf, issueDate: invoice.documentDate ?? invoice.issueDate };
 }
 
 export default function InvoiceDetailScreen() {
@@ -237,8 +237,15 @@ export default function InvoiceDetailScreen() {
   const [sharingPdf, setSharingPdf] = useState(false);
   const [sharingWhatsApp, setSharingWhatsApp] = useState(false);
 
+  /** A tax invoice goes to the customer only after ZATCA clears it. */
+  function heldBack() {
+    if (!invoice?.zatcaHold) return false;
+    Alert.alert(t.common.alert, t.invoiceDetail.clearFirst);
+    return true;
+  }
+
   async function handleSharePdf() {
-    if (!invoice) return;
+    if (!invoice || heldBack()) return;
     setSharingPdf(true);
     try {
       const uri = await generateInvoicePdf(toPdfInput({ ...invoice, id: invoice.id }));
@@ -255,7 +262,7 @@ export default function InvoiceDetailScreen() {
   }
 
   async function handleShareWhatsApp() {
-    if (!invoice) return;
+    if (!invoice || heldBack()) return;
     setSharingWhatsApp(true);
     try {
       const uri = await generateInvoicePdf(toPdfInput({ ...invoice, id: invoice.id }));
@@ -310,13 +317,14 @@ export default function InvoiceDetailScreen() {
   const invoiceNum = padNum(invoice.seqNumber);
   const canMarkPaid = invoice.status === "unpaid" || invoice.status === "overdue";
 
-  let qrValue: string | null = null;
-  if (invoice.business?.vatNumber) {
+  // Once ZATCA has the invoice, its QR code is the one from the signed document.
+  let qrValue: string | null = invoice.qrPayload;
+  if (!qrValue && invoice.business?.vatNumber) {
     try {
       qrValue = encodeZatcaQr({
         sellerName: invoice.business.nameAr,
         vatNumber: invoice.business.vatNumber,
-        timestamp: new Date(invoice.issueDate).toISOString(),
+        timestamp: new Date(invoice.documentDate).toISOString(),
         invoiceTotal: invoice.total,
         vatTotal: invoice.vatAmount,
       });
@@ -333,7 +341,7 @@ export default function InvoiceDetailScreen() {
     logoUrl: invoice.business?.logoUrl ?? null,
     clientName: invoice.client?.name ?? null,
     clientVat: invoice.client?.vatNumber ?? null,
-    issueDate: invoice.issueDate,
+    issueDate: invoice.documentDate,
     lineItems: invoice.lineItems.map((item: (typeof invoice.lineItems)[number]) => ({
       description: item.description,
       qty: item.qty,
@@ -403,7 +411,7 @@ export default function InvoiceDetailScreen() {
             <Text style={[styles.statusText, { color: cfg.color }]}>{statusLabel}</Text>
           </View>
           <View style={{ alignItems: "flex-end", gap: 2 }}>
-            <Text style={styles.dateText}>{fmtDate(invoice.issueDate, locale)}</Text>
+            <Text style={styles.dateText}>{fmtDate(invoice.documentDate, locale)}</Text>
             {invoice.dueDate ? (
               <Text style={[styles.dateText, { fontWeight: "600" }]}>
                 {t.invoiceDetail.dueDate}: {fmtDate(invoice.dueDate, locale)}

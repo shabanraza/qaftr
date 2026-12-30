@@ -16,15 +16,11 @@ export function resolveZatcaEnv(env: Record<string, string | undefined>): Onboar
   return ENVS.find((e) => e === v) ?? null
 }
 
-export type OnboardingGateCode = 'ZATCA_DISABLED' | 'ZATCA_PRO_REQUIRED'
+export type OnboardingGateCode = 'ZATCA_DISABLED'
 
-export function onboardingGate(p: {
-  env: OnboardingEnv | null
-  entitlement: { plan: string; status: string } | undefined
-}): OnboardingGateCode | null {
-  if (!p.env) return 'ZATCA_DISABLED'
-  if (p.env === 'sandbox') return null
-  return p.entitlement?.plan === 'pro' && p.entitlement.status === 'active' ? null : 'ZATCA_PRO_REQUIRED'
+/** Every plan may connect; the free plan has a sending allowance instead (allowance.ts). */
+export function onboardingGate(p: { env: OnboardingEnv | null }): OnboardingGateCode | null {
+  return p.env ? null : 'ZATCA_DISABLED'
 }
 
 export interface EgsUnitRow {
@@ -42,6 +38,7 @@ export interface EgsUnitRow {
   lastPih: string
   activeCredentialId: string
   certNotAfter: Date
+  vatNumber: string
 }
 
 export interface CredentialRow extends SealedCredentialSecrets {
@@ -55,14 +52,11 @@ export interface CredentialRow extends SealedCredentialSecrets {
   notAfter: Date
 }
 
-export async function toEgsRecords(p: {
-  businessId: string
-  result: OnboardingResult
-  ring: KeyRing
-  newId?: () => string
-}): Promise<{ unit: EgsUnitRow; credentials: [CredentialRow, CredentialRow] }> {
-  const newId = p.newId ?? (() => crypto.randomUUID())
-  const unitId = newId()
+async function sealAll(
+  p: { result: OnboardingResult; ring: KeyRing; newId?: () => string },
+  unitId: string,
+  newId: () => string,
+): Promise<{ credentials: CredentialRow[]; active: CredentialRow }> {
   const seal = async (kind: CredentialRow['kind'], c: IssuedCredential): Promise<CredentialRow> => {
     const id = newId()
     const sealed = await sealCredentialSecrets(
@@ -82,8 +76,29 @@ export async function toEgsRecords(p: {
       ...sealed,
     }
   }
-  const compliance = await seal('compliance', p.result.compliance)
-  const production = await seal('production', p.result.production)
+  const compliance = p.result.compliance ? await seal('compliance', p.result.compliance) : null
+  const active = await seal('production', p.result.production)
+  return { credentials: compliance ? [compliance, active] : [active], active }
+}
+
+/** Rows for a renewed certificate: the unit, and so its ICV/PIH chain, stays. */
+export async function toRenewalRecords(p: { unitId: string; result: OnboardingResult; ring: KeyRing; newId?: () => string }) {
+  const { credentials, active } = await sealAll(p, p.unitId, p.newId ?? (() => crypto.randomUUID()))
+  return {
+    credentials,
+    unit: { activeCredentialId: active.id, certNotAfter: active.notAfter, vatNumber: p.result.unit.vatNumber, credentialRejectedAt: null },
+  }
+}
+
+export async function toEgsRecords(p: {
+  businessId: string
+  result: OnboardingResult
+  ring: KeyRing
+  newId?: () => string
+}): Promise<{ unit: EgsUnitRow; credentials: CredentialRow[] }> {
+  const newId = p.newId ?? (() => crypto.randomUUID())
+  const unitId = newId()
+  const { credentials, active } = await sealAll(p, unitId, newId)
   const u = p.result.unit
   return {
     unit: {
@@ -100,9 +115,10 @@ export async function toEgsRecords(p: {
       // Compliance samples do not advance the production ICV/PIH chain.
       lastIcv: 0,
       lastPih: FIRST_INVOICE_PIH,
-      activeCredentialId: production.id,
-      certNotAfter: p.result.production.notAfter,
+      activeCredentialId: active.id,
+      certNotAfter: active.notAfter,
+      vatNumber: u.vatNumber,
     },
-    credentials: [compliance, production],
+    credentials,
   }
 }

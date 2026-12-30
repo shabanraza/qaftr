@@ -1,31 +1,30 @@
-import { useState } from 'react'
-import { CheckCircle2Icon, CircleAlertIcon, ClockIcon, SendIcon } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { CheckCircle2Icon, CircleAlertIcon, ClockIcon, DownloadIcon, SendIcon } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import { ZatcaNoteForm } from './ZatcaNoteForm'
 import type { NoteInput, NoteLine } from './ZatcaNoteForm'
 import type { MarketingLang } from '#/lib/marketing/lang'
+import { getBillingCopy } from '#/lib/billing/copy'
+import { trackLimitReached } from '#/lib/zatca/track-zatca'
+import type { OnboardingEnv } from '#/lib/zatca/onboarding'
 import { cn } from '#/lib/utils'
+import { formatQty } from '#/lib/workspace/document-display'
+import type { STATUS_TONE } from '#/lib/workspace/status-tone'
+import { allowanceLeft } from '#/lib/zatca/allowance'
+import type { ZatcaAllowance } from '#/lib/zatca/allowance'
+import { isUnsent } from '#/lib/zatca/document-kind'
+import { refusalText, zatcaStatusCopy } from '#/lib/zatca/status-copy'
 
 export interface ZatcaInvoiceState {
   zatcaStatus: string
   icv: number | null
   zatcaSubtype: 'standard' | 'simplified' | null
   zatcaLastError: unknown
-}
-
-type Tone = 'ok' | 'warn' | 'bad' | 'idle'
-
-const STATUS: Record<string, { ar: string; en: string; tone: Tone }> = {
-  not_required: { ar: 'لم تُرسل إلى هيئة الزكاة بعد', en: 'Not sent to ZATCA yet', tone: 'idle' },
-  draft: { ar: 'لم تُرسل إلى هيئة الزكاة بعد', en: 'Not sent to ZATCA yet', tone: 'idle' },
-  signed: { ar: 'موقّعة وبانتظار الإرسال إلى الهيئة', en: 'Signed, waiting to be reported to ZATCA', tone: 'warn' },
-  pending_clearance: { ar: 'موقّعة وبانتظار اعتماد الهيئة', en: 'Signed, waiting for ZATCA clearance', tone: 'warn' },
-  reported: { ar: 'أُبلغت بها هيئة الزكاة', en: 'Reported to ZATCA', tone: 'ok' },
-  reported_with_warnings: { ar: 'أُبلغت بها الهيئة مع ملاحظات', en: 'Reported to ZATCA with warnings', tone: 'ok' },
-  cleared: { ar: 'اعتمدتها هيئة الزكاة', en: 'Cleared by ZATCA', tone: 'ok' },
-  cleared_with_warnings: { ar: 'اعتمدتها الهيئة مع ملاحظات', en: 'Cleared by ZATCA with warnings', tone: 'ok' },
-  rejected: { ar: 'رفضتها هيئة الزكاة', en: 'Rejected by ZATCA', tone: 'bad' },
-  failed: { ar: 'تعذّر الإرسال', en: 'Sending failed', tone: 'bad' },
+  zatcaKind?: string | null
+  reportDueAt?: Date | null
+  /** Sent, or to be sent, to ZATCA's test environment. */
+  zatcaTest?: boolean
+  clearedXmlMissing?: boolean
 }
 
 const TEXT = {
@@ -38,16 +37,33 @@ const TEXT = {
     standard: 'فاتورة ضريبية (للشركات)',
     simplified: 'فاتورة ضريبية مبسطة',
     sendHint: 'بعد الإرسال لا يمكن تعديل الفاتورة أو حذفها؛ يُصحَّح الخطأ بإشعار دائن.',
-    errorCodes: 'رموز الهيئة',
+    resend: 'تصحيح وإعادة الإرسال',
+    resendHint: 'صحّح البيانات ثم أعد الإرسال. تُرسل الفاتورة كمستند جديد برقمها نفسه، ولا تُحسب مرة أخرى.',
+    clearFirst: 'لا تُسلّم هذه الفاتورة للعميل قبل أن تعتمدها الهيئة.',
+    late: 'مضت ٢٤ ساعة على إصدار هذه الفاتورة. ما زال الإبلاغ بها واجبًا، ونواصل المحاولة.',
+    xml: 'تنزيل ملف XML',
+    limit: (n: number) => `أرسلت ${formatQty(n, 'ar')} فواتير إلى هيئة الزكاة هذا الشهر، وهو حد الخطة المجانية (${formatQty(n, 'ar')} فواتير شهرياً). رقِّ إلى برو للإرسال بلا حد. يبدأ العدّ من جديد كل شهر.`,
+    xmlMissing: 'نسخة الهيئة المختومة من هذه الفاتورة غير محفوظة لدينا. راسلنا على support@qaftr.com.',
+    fixTotals: (total: string) => `تحديث الإجمالي إلى ${total}`,
+    fixTotalsHint: 'قرّبت نسخة سابقة من قافتر الضريبة بطريقة أخرى، فاختلف الإجمالي بهللة عن حساب الهيئة. حدّثه، ثم أرسل الفاتورة.',
+    codes: 'رموز الهيئة',
     creditNote: 'إصدار إشعار دائن أو مدين',
     errors: {
       BUYER_NOT_READY: 'بيانات العميل لفواتير الشركات ناقصة. أكملها من صفحة العملاء.',
       SELLER_NOT_READY: 'ملف المنشأة غير مكتمل للمرحلة الثانية.',
-      INVOICE_TOTALS_MISMATCH: 'مجاميع الفاتورة لا تطابق حساب الفاتورة الإلكترونية.',
+      INVOICE_TOTALS_MISMATCH: 'يختلف إجمالي هذه الفاتورة بهللة عن حساب الهيئة، ولا يُغيَّر إجمالي فاتورة مدفوعة؛ لذلك لا يمكن إرسالها.',
+      LINE_TOTALS_MISMATCH: 'حُفظ سعر أحد البنود بمنزلتين عشريتين، فلم تعد الكمية × السعر تساوي إجمالي البند، ولا تقبل الهيئة ذلك. أصدر فاتورة جديدة بأسعار لا تزيد على منزلتين عشريتين.',
       EGS_NOT_ONBOARDED: 'اربط منشأتك بهيئة الزكاة أولًا من ملف المنشأة.',
       INVOICE_ALREADY_SIGNED: 'أُرسلت هذه الفاتورة بالفعل.',
       CHAIN_BUSY: 'تُرسَل فاتورة أخرى الآن. حاول بعد لحظات.',
-      ZATCA_PRO_REQUIRED: 'يتطلب الإرسال الباقة الاحترافية.',
+      INVOICE_INVALID: 'في الفاتورة بيان لا تقبله الهيئة. راجع وصف البنود والكميات والأسعار.',
+      SIGNATURE_CHECK_FAILED: 'تعذّر توقيع الفاتورة بشهادة الجهاز. جدّد الشهادة من الإعدادات.',
+      ZATCA_FREE_LIMIT: 'لم تُرسل هذه الفاتورة لبلوغ حد الخطة المجانية الشهري.',
+      CLEARED_XML_MISSING: 'نسخة الهيئة المختومة من هذه الفاتورة غير محفوظة لدينا. راسلنا على support@qaftr.com.',
+      ISSUE_DATE_IN_FUTURE: 'تاريخ الفاتورة في المستقبل. تُرسل في يومها.',
+      CERT_EXPIRED: 'انتهت شهادة الجهاز. جدّدها من الإعدادات.',
+      RECONNECT_REQUIRED: 'لم تعد الهيئة تقبل شهادة الجهاز. جدّدها من الإعدادات.',
+      VAT_NUMBER_CHANGED: 'تغيّر الرقم الضريبي لمنشأتك. أعد الربط من الإعدادات.',
       CREDIT_EXCEEDS_INVOICE: 'الإشعارات الدائنة تتجاوز مبلغ الفاتورة؛ لعلها أُلغيت بالفعل.',
       INVOICE_NOT_NOTEABLE: 'لا يمكن إصدار إشعار لهذه الفاتورة.',
       generic: 'تعذّر الإرسال. حاول مجددًا.',
@@ -62,16 +78,33 @@ const TEXT = {
     standard: 'Tax invoice (B2B)',
     simplified: 'Simplified tax invoice',
     sendHint: 'Once sent, the invoice cannot be edited or deleted; correct mistakes with a credit note.',
-    errorCodes: 'ZATCA codes',
+    resend: 'Correct and send again',
+    resendHint: 'Correct the details, then send again. It goes as a new document with the same invoice number and does not count twice.',
+    clearFirst: 'Do not give this invoice to the customer before ZATCA clears it.',
+    late: 'It is more than 24 hours since this invoice was issued. It must still be reported, and we keep trying.',
+    xml: 'Download XML',
+    limit: (n: number) => `You have sent ${n} invoices to ZATCA this month, the free plan limit (${n} invoices a month). Upgrade to Pro to send without a limit. The count starts again each month.`,
+    xmlMissing: 'We do not have ZATCA’s stamped copy of this invoice. Write to support@qaftr.com.',
+    fixTotals: (total: string) => `Change the total to ${total}`,
+    fixTotalsHint: 'An earlier version of Qaftr rounded VAT differently, so the total is a halala off ZATCA’s calculation. Update it, then send the invoice.',
+    codes: 'ZATCA codes',
     creditNote: 'Issue credit or debit note',
     errors: {
       BUYER_NOT_READY: 'The customer’s B2B details are incomplete. Complete them on the Customers page.',
       SELLER_NOT_READY: 'The business profile is not complete for Phase 2.',
-      INVOICE_TOTALS_MISMATCH: 'The invoice totals do not match the e-invoice calculation.',
+      INVOICE_TOTALS_MISMATCH: 'The total is a halala off ZATCA’s calculation. The total of a paid invoice is not changed, so this one cannot be sent.',
+      LINE_TOTALS_MISMATCH: 'An item’s price was saved with 2 decimals, so quantity × price no longer gives the line total, and ZATCA does not accept that. Make a new invoice with prices of at most 2 decimals.',
       EGS_NOT_ONBOARDED: 'Connect your business to ZATCA first, from the business profile.',
       INVOICE_ALREADY_SIGNED: 'This invoice was already sent.',
       CHAIN_BUSY: 'Another invoice is being sent right now. Try again in a moment.',
-      ZATCA_PRO_REQUIRED: 'Sending needs the Pro plan.',
+      INVOICE_INVALID: 'Something on the invoice is not allowed by ZATCA. Check the item names, quantities and prices.',
+      SIGNATURE_CHECK_FAILED: 'The invoice could not be signed with the device certificate. Renew it in Settings.',
+      ZATCA_FREE_LIMIT: 'This invoice was not sent because the free plan’s monthly limit was reached.',
+      CLEARED_XML_MISSING: 'We do not have ZATCA’s stamped copy of this invoice. Write to support@qaftr.com.',
+      ISSUE_DATE_IN_FUTURE: 'The invoice is dated in the future. It is sent on that day.',
+      CERT_EXPIRED: 'The device certificate has expired. Renew it in Settings.',
+      RECONNECT_REQUIRED: 'ZATCA no longer accepts the device certificate. Renew it in Settings.',
+      VAT_NUMBER_CHANGED: 'Your VAT number has changed. Connect again in Settings.',
       CREDIT_EXCEEDS_INVOICE: 'Credit notes would exceed the invoice amount; it may already be credited.',
       INVOICE_NOT_NOTEABLE: 'A note cannot be issued for this invoice.',
       generic: 'Could not send. Please try again.',
@@ -79,53 +112,111 @@ const TEXT = {
   },
 }
 
-const TONE: Record<Tone, string> = {
-  ok: 'text-green-800',
-  warn: 'text-orange-800',
+const TONE: Record<keyof typeof STATUS_TONE, string> = {
+  good: 'text-green-800',
+  waiting: 'text-orange-800',
   bad: 'text-red-800',
-  idle: 'text-muted-foreground',
+  neutral: 'text-muted-foreground',
+  info: 'text-blue-800',
 }
 
-function errorCodes(e: unknown): string[] {
-  if (e && typeof e === 'object' && Array.isArray((e as { codes?: unknown }).codes)) {
-    return (e as { codes: unknown[] }).codes.filter((c): c is string => typeof c === 'string')
+const ICON = { good: CheckCircle2Icon, waiting: ClockIcon, bad: CircleAlertIcon, neutral: SendIcon, info: SendIcon }
+
+function readError(e: unknown): { codes: string[]; messages: Array<{ code: string; message: string }> } {
+  const { codes, messages } = (e && typeof e === 'object' ? e : {}) as { codes?: unknown; messages?: unknown }
+  return {
+    codes: Array.isArray(codes) ? codes.filter((c): c is string => typeof c === 'string') : [],
+    messages: Array.isArray(messages) ? (messages as Array<{ code: string; message: string }>) : [],
   }
-  return []
 }
 
 export function ZatcaInvoicePanel({
   lang,
   invoice,
   connected,
+  env = null,
   onIssue,
   onRetry,
   onNote,
+  onXml,
   originalLines = [],
+  allowance = null,
+  problem = null,
+  awaitingClearance = false,
+  sending = false,
+  newTotal = null,
+  totalsProblem = null,
+  onFixTotals,
 }: {
   lang: MarketingLang
   invoice: ZatcaInvoiceState
   /** The business has an active EGS for this deployment's ZATCA environment. */
   connected: boolean
+  /** This deployment's ZATCA environment, for analytics. */
+  env?: OnboardingEnv | null
   onIssue: () => Promise<unknown>
   onRetry: () => Promise<unknown>
   /** Only for invoices (not notes) that can be corrected. */
   onNote?: (input: NoteInput) => Promise<unknown>
+  /** Downloads the signed (or cleared) XML. */
+  onXml?: () => Promise<unknown>
+  allowance?: ZatcaAllowance | null
+  /** Why the connected device cannot sign (see unitProblem). */
+  problem?: string | null
+  /** The invoice may not go to the customer yet. */
+  awaitingClearance?: boolean
+  /** The page is sending a queued invoice by itself. */
+  sending?: boolean
+  /** Set when the saved total is not the one ZATCA works out: what it would become. */
+  newTotal?: string | null
+  /** Why the saved total cannot be sent, when it may not be corrected either. */
+  totalsProblem?: 'INVOICE_TOTALS_MISMATCH' | 'LINE_TOTALS_MISMATCH' | null
+  onFixTotals?: () => Promise<unknown>
   /** The invoice's lines, used to prefill a partial credit note. */
   originalLines?: NoteLine[]
 }) {
   const t = TEXT[lang]
-  const [pending, setPending] = useState(false)
+  const [running, setPending] = useState(false)
+  const pending = running || sending
   const [error, setError] = useState<string | null>(null)
   const [crediting, setCrediting] = useState(false)
-  const unsigned = invoice.zatcaStatus === 'not_required' || invoice.zatcaStatus === 'draft'
-  if (unsigned && !connected) return null
+  const unsigned = isUnsent(invoice.zatcaStatus)
+  const { codes, messages } = readError(invoice.zatcaLastError)
+  const isInvoice = !invoice.zatcaKind || invoice.zatcaKind === 'invoice'
+  const atLimit = connected && unsigned && isInvoice && allowance !== null && !allowanceLeft(allowance)
+  useEffect(() => {
+    if (atLimit && env) trackLimitReached(env)
+  }, [atLimit, env])
+  if (unsigned && !connected && !codes.length) return null
 
-  const s = STATUS[invoice.zatcaStatus] ?? STATUS.failed!
-  const Icon = s.tone === 'ok' ? CheckCircle2Icon : s.tone === 'warn' ? ClockIcon : s.tone === 'bad' ? CircleAlertIcon : SendIcon
-  const retryable = connected && (invoice.zatcaStatus === 'signed' || invoice.zatcaStatus === 'pending_clearance')
-  const codes = errorCodes(invoice.zatcaLastError)
+  const s = zatcaStatusCopy(invoice.zatcaStatus, invoice.zatcaTest)
+  const Icon = ICON[s.tone]
+  const refused = invoice.zatcaStatus === 'rejected'
+  const waiting = invoice.zatcaStatus === 'signed' || invoice.zatcaStatus === 'pending_clearance'
+  const fixTotals = connected && unsigned && newTotal && onFixTotals
+  const stuck = connected && unsigned ? totalsProblem : null
+  const action =
+    fixTotals || stuck || !connected || atLimit || (problem && !waiting)
+      ? null
+      : unsigned
+        ? { label: t.send, run: onIssue }
+        : refused
+          ? { label: t.resend, run: onIssue }
+          : waiting
+            ? { label: t.retry, run: onRetry }
+            : null
+  // Our own codes have their own text; ZATCA's say what to correct, or ZATCA's words.
+  const reasons = [
+    ...(problem && connected && !invoice.zatcaStatus.startsWith('reported') && !invoice.zatcaStatus.startsWith('cleared') ? [t.errors[problem]!] : []),
+    ...(stuck ? [t.errors[stuck]!] : []),
+    ...codes.filter((c) => t.errors[c] && c !== problem && !(atLimit && c === 'ZATCA_FREE_LIMIT') && !(newTotal && c === 'INVOICE_TOTALS_MISMATCH')).map((c) => t.errors[c]!),
+    ...(refused ? (messages.length ? messages : codes.map((code) => ({ code, message: '' }))).map((m) => refusalText(m, lang)) : []),
+  ]
+  const zatcaCodes = codes.filter((c) => !t.errors[c])
+  const late = waiting && invoice.reportDueAt && new Date(invoice.reportDueAt) < new Date()
   const creditable =
     connected &&
+    !problem &&
     onNote &&
     ['signed', 'pending_clearance', 'reported', 'reported_with_warnings', 'cleared', 'cleared_with_warnings'].includes(invoice.zatcaStatus)
 
@@ -163,31 +254,64 @@ export function ZatcaInvoicePanel({
           </dd>
         </dl>
       ) : null}
-      {codes.length ? (
-        <p className="mt-2 text-xs text-destructive">
-          {t.errorCodes}: <span dir="ltr">{codes.join(', ')}</span>
+      {reasons.length ? (
+        <ul className="mt-2 space-y-1 text-sm text-destructive">
+          {[...new Set(reasons)].map((r) => (
+            <li key={r}>{r}</li>
+          ))}
+        </ul>
+      ) : null}
+      {zatcaCodes.length ? (
+        <p className="mt-1 text-xs text-muted-foreground">
+          {t.codes}: <span dir="ltr">{zatcaCodes.join(', ')}</span>
         </p>
       ) : null}
-      {unsigned ? <p className="mt-2 text-xs text-muted-foreground">{t.sendHint}</p> : null}
-      {unsigned || retryable ? (
-        <div className="mt-3 flex flex-wrap items-center gap-3">
-          <Button type="button" size="sm" className="gap-1.5" disabled={pending} onClick={() => void run(unsigned ? onIssue : onRetry)}>
-            <SendIcon className="size-3.5" aria-hidden />
-            {pending ? t.sending : unsigned ? t.send : t.retry}
+      {late ? <p className="mt-2 text-sm text-orange-800">{t.late}</p> : null}
+      {invoice.clearedXmlMissing ? <p className="mt-2 text-sm text-destructive">{t.xmlMissing}</p> : null}
+      {awaitingClearance ? <p className="mt-2 text-sm text-foreground">{t.clearFirst}</p> : null}
+      {atLimit ? (
+        <div className="mt-3 flex flex-wrap items-center gap-3" data-testid="zatca-limit">
+          <p className="text-sm text-foreground">{t.limit(allowance.limit ?? 0)}</p>
+          <Button asChild size="sm" className="qaftr-btn-primary">
+            <a href={`/workspace/billing${lang === 'en' ? '?lang=en' : ''}`}>{getBillingCopy(lang).upgradeLink}</a>
           </Button>
-          {error ? (
-            <p role="alert" className="text-sm text-destructive">
-              {error}
-            </p>
-          ) : null}
         </div>
+      ) : null}
+      {fixTotals ? (
+        <div className="mt-3">
+          <p className="text-sm text-foreground">{t.fixTotalsHint}</p>
+          <Button type="button" size="sm" className="mt-2" disabled={pending} onClick={() => void run(onFixTotals)}>
+            {t.fixTotals(newTotal)}
+          </Button>
+        </div>
+      ) : null}
+      {action && unsigned ? <p className="mt-2 text-xs text-muted-foreground">{t.sendHint}</p> : null}
+      {action && refused ? <p className="mt-2 text-xs text-muted-foreground">{t.resendHint}</p> : null}
+      {action ? (
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <Button type="button" size="sm" className="gap-1.5" disabled={pending} onClick={() => void run(action.run)}>
+            <SendIcon className="size-3.5" aria-hidden />
+            {pending ? t.sending : action.label}
+          </Button>
+        </div>
+      ) : null}
+      {error && !crediting ? (
+        <p role="alert" className="mt-2 text-sm text-destructive">
+          {error}
+        </p>
+      ) : null}
+      {onXml && !unsigned && !refused && !awaitingClearance && !invoice.clearedXmlMissing ? (
+        <Button type="button" size="sm" variant="outline" className="me-2 mt-3 gap-1.5 align-top" disabled={pending} onClick={() => void run(onXml)}>
+          <DownloadIcon className="size-3.5" aria-hidden />
+          {t.xml}
+        </Button>
       ) : null}
       {creditable && !crediting ? (
         <Button
           type="button"
           size="sm"
           variant="outline"
-          className="mt-3"
+          className="mt-3 align-top"
           onClick={() => {
             setError(null)
             setCrediting(true)

@@ -3,8 +3,11 @@ import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { db } from "#/db";
 import { quotes, quoteLineItems, businesses, clients, invoices, lineItems, invoiceEvents } from "#/db/schema";
-import { computeInvoiceTotals, totalsMatch } from "@zatca/shared";
+import { checkSavedTotals, computeInvoiceTotals, totalsMatch } from "@zatca/shared";
+import { resolveZatcaEnv } from "#/lib/zatca/egs-records";
+import { initialZatcaStatus } from "#/lib/zatca/queue";
 import { createTRPCRouter, protectedProcedure } from "../init";
+import { requirePriceDecimals } from "../errors";
 import { isUniqueViolation, nextInvoiceSeq } from "../invoice-seq";
 
 const lineItemInput = z.object({
@@ -91,6 +94,7 @@ export const quotesRouter = createTRPCRouter({
 
   create: protectedProcedure.input(createQuoteInput).mutation(async ({ ctx, input }) => {
     const { lineItems: items, subtotal, vatAmount, total, ...quoteData } = input;
+    requirePriceDecimals(items);
 
     const [business] = await db
       .select({ id: businesses.id })
@@ -232,6 +236,13 @@ export const quotesRouter = createTRPCRouter({
         });
       }
 
+      // The amounts the customer accepted, as they are. ZATCA refuses VAT the way older
+      // code rounded it, so that halala is corrected, but only for a live connection: a test
+      // never changes what the customer accepted.
+      const zatcaStatus = await initialZatcaStatus(quote.businessId, "unpaid");
+      const check = checkSavedTotals(quote, items);
+      const { subtotal } = quote;
+      const { vatAmount, total } = zatcaStatus !== "not_required" && resolveZatcaEnv(process.env) === "production" && check.kind === "vat-rounding" ? check : quote;
       for (let attempt = 0; attempt < MAX_SEQ_RETRIES; attempt++) {
         const invoiceId = crypto.randomUUID();
         const seqNumber = await nextInvoiceSeq(quote.businessId);
@@ -248,11 +259,12 @@ export const quotesRouter = createTRPCRouter({
               issueDate: new Date(),
               dueDate: null,
               status: "unpaid",
-              subtotal: quote.subtotal,
-              vatAmount: quote.vatAmount,
-              total: quote.total,
+              subtotal,
+              vatAmount,
+              total,
               currency: quote.currency,
               notes: quote.notes,
+              zatcaStatus,
             })
             .returning();
 

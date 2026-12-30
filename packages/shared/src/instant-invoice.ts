@@ -1,4 +1,4 @@
-import { parseLocaleDecimal } from "./numbers";
+import { parseLocaleDecimal, priceDecimalsOk } from "./numbers";
 import { computeInvoiceTotals, type LineItemForTotals } from "./invoice-totals";
 import {
   DEFAULT_SAUDI_INVOICE_TYPE,
@@ -113,6 +113,8 @@ export function validateInstantInvoiceDraft(
     }
     if (!parseLocaleDecimal(item.unitPrice)) {
       errors[`lineItems.${index}.unitPrice`] = "LINE_PRICE_REQUIRED";
+    } else if (!priceDecimalsOk(item.unitPrice)) {
+      errors[`lineItems.${index}.unitPrice`] = "LINE_PRICE_DECIMALS";
     }
     const qty = parseLocaleDecimal(item.qty || "0");
     if (item.description.trim() && parseLocaleDecimal(item.unitPrice) && (!qty || qty <= 0)) {

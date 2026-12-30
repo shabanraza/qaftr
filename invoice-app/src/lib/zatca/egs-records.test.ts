@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { FIRST_INVOICE_PIH } from '@zatca/shared/zatca-phase2'
 import { generateKekBase64, openCredentialSecrets } from './credential-crypto'
 import type { KeyRing } from './credential-crypto'
-import { onboardingGate, resolveZatcaEnv, toEgsRecords } from './egs-records'
+import { onboardingGate, resolveZatcaEnv, toEgsRecords, toRenewalRecords } from './egs-records'
 import type { OnboardingResult } from './onboarding'
 
 describe('resolveZatcaEnv', () => {
@@ -16,12 +16,11 @@ describe('resolveZatcaEnv', () => {
 })
 
 describe('onboardingGate', () => {
-  it('lets anyone try the sandbox but needs an active Pro plan for real environments', () => {
-    expect(onboardingGate({ env: null, entitlement: undefined })).toBe('ZATCA_DISABLED')
-    expect(onboardingGate({ env: 'sandbox', entitlement: undefined })).toBeNull()
-    expect(onboardingGate({ env: 'simulation', entitlement: undefined })).toBe('ZATCA_PRO_REQUIRED')
-    expect(onboardingGate({ env: 'production', entitlement: { plan: 'pro', status: 'past_due' } })).toBe('ZATCA_PRO_REQUIRED')
-    expect(onboardingGate({ env: 'production', entitlement: { plan: 'pro', status: 'active' } })).toBeNull()
+  it('lets every plan connect wherever ZATCA is switched on', () => {
+    expect(onboardingGate({ env: null })).toBe('ZATCA_DISABLED')
+    expect(onboardingGate({ env: 'sandbox' })).toBeNull()
+    expect(onboardingGate({ env: 'simulation' })).toBeNull()
+    expect(onboardingGate({ env: 'production' })).toBeNull()
   })
 })
 
@@ -78,5 +77,17 @@ describe('toEgsRecords', () => {
     }
     const opened = await openCredentialSecrets(r.credentials[1]!.id, r.credentials[1]!, ring)
     expect(opened).toEqual({ privateKeyPem: result.privateKeyPem, binarySecurityToken: 'token-p', secret: 'secret-p' })
+  })
+
+  it('renews a certificate without touching the invoice chain', async () => {
+    const r = await toRenewalRecords({ unitId: 'u1', result: { ...result, compliance: null }, ring, newId: ids })
+    expect(r.credentials).toHaveLength(1)
+    expect(r.credentials[0]).toMatchObject({ kind: 'production', egsUnitId: 'u1' })
+    expect(r.unit).toEqual({
+      activeCredentialId: r.credentials[0]!.id,
+      certNotAfter: result.production.notAfter,
+      vatNumber: '399999999900003',
+      credentialRejectedAt: null,
+    })
   })
 })

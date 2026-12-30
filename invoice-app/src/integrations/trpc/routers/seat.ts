@@ -11,6 +11,8 @@ import {
   newInviteToken,
   normalizeEmail,
 } from "#/lib/accountant/seat";
+import { resolveZatcaEnv } from "#/lib/zatca/egs-records";
+import { viewInvoice } from "#/lib/zatca/invoice-view";
 import { NOT_SENT_TO_ZATCA } from "#/lib/workspace/money-totals";
 import { withEffectiveStatus } from "#/lib/workspace/invoice-status";
 import { createTRPCRouter, protectedProcedure } from "../init";
@@ -148,6 +150,7 @@ export const seatRouter = createTRPCRouter({
       .orderBy(businesses.nameAr);
     if (memberships.length === 0) return [];
     const ids = memberships.map((m) => m.businessId);
+    const env = resolveZatcaEnv(process.env);
     const stats = await db
       .select({
         businessId: invoices.businessId,
@@ -155,13 +158,25 @@ export const seatRouter = createTRPCRouter({
         lastIssued: max(invoices.issueDate),
       })
       .from(invoices)
-      // Same rule as isIssued(), so this count matches the client's Reports.
-      .where(and(inArray(invoices.businessId, ids), or(ne(invoices.status, "draft"), notInArray(invoices.zatcaStatus, [...NOT_SENT_TO_ZATCA]))))
+      .leftJoin(egsUnits, eq(egsUnits.id, invoices.egsUnitId))
+      // Same rule as isIssued() on viewInvoice(), so this count matches the client's Reports.
+      .where(
+        and(
+          inArray(invoices.businessId, ids),
+          or(
+            and(ne(invoices.status, "draft"), sql`coalesce(${invoices.zatcaKind}, 'invoice') = 'invoice'`),
+            env === null || env === "production"
+              ? and(notInArray(invoices.zatcaStatus, [...NOT_SENT_TO_ZATCA]), eq(egsUnits.env, "production"))
+              : undefined,
+          ),
+        ),
+      )
       .groupBy(invoices.businessId);
     const egs = await db
       .select({ businessId: egsUnits.businessId, status: egsUnits.status })
       .from(egsUnits)
-      .where(inArray(egsUnits.businessId, ids));
+      // A connection to ZATCA's test environment is not Phase 2.
+      .where(and(inArray(egsUnits.businessId, ids), eq(egsUnits.env, "production")));
     return memberships.map((m) => {
       const s = stats.find((x) => x.businessId === m.businessId);
       const units = egs.filter((e) => e.businessId === m.businessId);
@@ -181,13 +196,21 @@ export const seatRouter = createTRPCRouter({
 
   clientInvoices: protectedProcedure.input(z.object({ businessId: z.string() })).query(async ({ ctx, input }) => {
     const access = await requireClientAccess(ctx.userId, input.businessId);
-    const rows = await db
-      .select()
-      .from(invoices)
-      .where(and(eq(invoices.businessId, input.businessId), eq(invoices.ownerId, access.ownerId)))
-      .orderBy(sql`${invoices.createdAt} desc`);
+    const [rows, units] = await db.batch([
+      db
+        .select()
+        .from(invoices)
+        .where(and(eq(invoices.businessId, input.businessId), eq(invoices.ownerId, access.ownerId)))
+        .orderBy(sql`${invoices.createdAt} desc`),
+      db
+        .select({ id: egsUnits.id, env: egsUnits.env, status: egsUnits.status, createdAt: egsUnits.createdAt })
+        .from(egsUnits)
+        .where(eq(egsUnits.businessId, input.businessId)),
+    ]);
+    const env = resolveZatcaEnv(process.env);
     const now = new Date();
-    return rows.map((row) => withEffectiveStatus(row, now));
+    // As the owner sees them, so both read the same figures.
+    return rows.map((row) => withEffectiveStatus(viewInvoice(row, units, env), now));
   }),
 
   clientProfile: protectedProcedure.input(z.object({ businessId: z.string() })).query(async ({ ctx, input }) => {

@@ -29,6 +29,9 @@ type InvoiceSummary = {
   clientPhone?: string | null
   zatcaKind?: 'invoice' | 'credit-note' | 'debit-note' | null
   zatcaStatus: string
+  zatcaTest: boolean
+  /** Held for clearance: the customer may not have it yet, so nothing to remind about. */
+  zatcaHold: boolean
 }
 
 type MoneyDeskDashboardProps = {
@@ -139,7 +142,7 @@ export function MoneyDeskDashboard({ lang, invoices, clientCount }: MoneyDeskDas
                 copy={copy}
                 invoices={followUps}
                 actionHeading={isArabic ? 'تذكير' : 'Follow up'}
-                canRemind={() => true}
+                canRemind={(invoice) => !invoice.zatcaHold}
                 onRemind={handleQuickReminder}
               />
             ) : (
@@ -154,7 +157,7 @@ export function MoneyDeskDashboard({ lang, invoices, clientCount }: MoneyDeskDas
                       invoices={recentInvoices}
                       dateField="issueDate"
                       actionHeading={isArabic ? 'تذكير' : 'Remind'}
-                      canRemind={isAwaitingPayment}
+                      canRemind={(invoice) => isAwaitingPayment(invoice) && !invoice.zatcaHold}
                       onRemind={handleQuickReminder}
                     />
                   </>

@@ -13,6 +13,20 @@ needs a UAE entity, 2 years' experience, Peppol certification, ISO 27001/22301 a
 The `/ae` section stays as free tools that need no official certification: the PDF tax-invoice generator, TRN format checker,
 5% VAT calculator, readiness quiz and the 2027 guide. They say plainly that Qaftr is not an ASP, and they promise no UAE account features.
 
+**Decided by the owner, 2026-12-30:**
+
+- The free plan sends 3 invoices a month to ZATCA (`FREE_INVOICE_LIMIT`).
+- A refused invoice that is never corrected keeps its place in the 3.
+- Credit and debit notes stay outside the limit.
+- Automatic sending is on by default.
+- Prices follow what ZATCA allows. ZATCA sets no limit on the decimals of a unit price (XML Implementation Standard v1.2, §7.3; Detailed
+  Technical Guideline v2, §7 Business FAQs); line amounts and totals have 2. Qaftr saves prices with 2, so for now a new price may have at
+  most 2 (`priceDecimalsOk`, shared): the form and the server refuse more and never round. Older documents stay as they are. Allowing more
+  needs a wider `unit_price` column.
+
+**Open to an accountant's correction:** Reports group by the date the user entered, not the e-invoice date. This is our choice, not a tax
+rule, and is not presented to users as one.
+
 ## 2. Saudi Arabia: no licence needed (verified)
 
 - ZATCA: "Taxpayers may choose any e-invoicing solution provider as long as it is compliant with the e-invoicing requirements." ZATCA
@@ -39,44 +53,61 @@ The `/ae` section stays as free tools that need no official certification: the P
 4. **Done (sandbox):** EGS onboarding (OTP → CSR → CCSID → 6 chained compliance docs → PCSID) in
    `invoice-app/src/lib/zatca/onboarding.ts`, persisted by the `zatca` tRPC router with sealed credentials
    (`lib/zatca/egs-records.ts`), and a "Connect to ZATCA" card on `/workspace/business`. The deployment's environment comes from
-   the `ZATCA_ENV` secret (`sandbox` | `simulation` | `production`; unset = feature hidden). The sandbox is open to every plan and
-   uses the documented test OTP and VAT number. Simulation and production need an active Pro plan and the customer's Fatoora OTP.
-   A real sandbox run passed on 2026-11-13 (about 6 seconds end to end). Before turning it on in production: set `ZATCA_KEK_V1`,
-   `ZATCA_KEK_CURRENT` and `ZATCA_ENV` as Worker secrets.
-5. **Done (sandbox):** "Send to ZATCA" on the invoice page (`zatca.issueInvoice`). `lib/zatca/invoice-mapping.ts` picks standard
-   (the client has a VAT number or other ID) or simplified, freezes the date and time in Riyadh time, and refuses invoices whose
-   e-invoice totals would differ from the saved ones. `lib/zatca/issue.ts` signs at the next ICV, stores the XML in R2 (binding
-   `ZATCA_XML`, bucket `qaftr-zatca-xml`), then clears standard invoices and reports simplified ones straight away.
-   - **Durable Object replaced:** the ICV/PIH chain is serialized by one compare-and-swap SQL statement on `egs_units.last_icv`
-     (`lib/zatca/egs-store.ts`), backed by the unique (egs_unit_id, icv) index. It gives the same guarantee with no custom Worker
-     entry; a lost race re-reads the chain and re-signs.
-   - A signed invoice is never re-signed. If ZATCA can't be reached, it stays `signed` / `pending_clearance` and
-     `zatca.retrySubmission` resends the stored XML. Signed invoices can't be deleted (`INVOICE_LOCKED`). Every call is logged in
-     `zatca_submissions`. The PDF prints the Phase 2 QR (ZATCA's stamped one for cleared invoices).
-   - A real sandbox run passed on 2026-11-14: a simplified invoice reported at ICV 1 and a standard invoice cleared at ICV 2,
-     with the PIH chained.
-   - Before deploying: create the R2 bucket `qaftr-zatca-xml`.
-6. **Done (sandbox):**
-   - **Retry sweeper:** an hourly cron trigger (`src/server.ts`, now the Worker `main`, wrapping TanStack Start's
-     handler) resends `signed` / `pending_clearance` invoices from R2. It backs off 5, 10, 20… minutes up to 2 hours (rounded up
-     to the next hourly run; 5 minutes of slack keeps a 2-hour wait at 2 hours), and becomes due again 90 minutes before the
-     24-hour reporting deadline. A run resends up to 150 invoices: nearest deadline first, overdue last (`lib/zatca/sweeper.ts`,
-     `lib/zatca/resubmit.ts`). It ran every 5 minutes until 2026-11-28; that kept the Neon database awake all month.
-   - **Certificate expiry:** the ZATCA card on the business page warns 30 days before the device certificate expires.
-     Renewal itself (new OTP, `renewProductionCsid`) is not built yet.
-   - **Credit and debit notes:** `zatca.createNote` creates a CN-/DN- row linked to the original invoice, with the original's
-     subtype, and signs and sends it. Without lines it credits the whole invoice; credits can't exceed the invoice. The invoice
-     page has "Issue credit note" (whole invoice); partial credits and debit notes are API-only for now. Credit notes subtract
-     in the dashboard month total and the accountant VAT summary, and don't count toward the free plan's monthly limit.
-   - A real sandbox run passed on 2026-11-14: partial credit and debit notes were reported (B2C) and cleared (B2B), and the
-     cron handler resent a pending invoice.
-7. Simulation, with a beta customer's OTP, then production.
-8. Apply to ZATCA's voluntary Solution Providers Directory once the first production customers are live.
+   the `ZATCA_ENV` secret (`sandbox` | `simulation` | `production`; unset = feature hidden). Every plan may connect. The sandbox uses
+   the documented test OTP and VAT number; simulation and production need the customer's Fatoora OTP.
+   - **Renewal:** `zatca.renew` gets a new certificate with a new OTP and keeps the ICV/PIH chain. The card warns 30 days before
+     expiry. A business that changes its VAT number connects a new device instead.
+5. **Done (sandbox):** signing and sending. `lib/zatca/issue-stored.ts` is the one path, for the Send button, notes and the hourly job.
+   - **When:** with automatic sending on (the default, a switch on the card), a saved invoice is `queued`: the invoice page sends it
+     at once, the hourly job sends any left over. With it off, or when a draft is marked as issued, the invoice waits (`draft`) for
+     the user to press Send. A draft never goes to ZATCA by itself.
+   - **Mapping** (`invoice-mapping.ts`): standard if the client has a VAT number or other ID, else simplified. Totals must equal the saved
+     ones (`checkSavedTotals`, shared). Amounts are never worked out again from saved prices, which have 2 decimals: a converted quote keeps
+     its amounts. Only a halala of VAT that older code rounded differently is corrected: when a business connected to production converts a quote, or by
+     the user on an unpaid, unsigned invoice (`invoices.recalculate`). Any other difference can't be sent, and the page says why.
+   - **Dates:** `issue_date` is the user's and decides the VAT month. The e-invoice is issued when it is signed (`issue_date_ksa`,
+     `issue_time_ksa`), because "Invoice Issue Date must be the date on which final Tax Invoice is generated" (ZATCA Detailed Guidelines v2,
+     FAQ). That date is printed; an earlier user date goes out as the supply date. When the two differ, the invoice page shows both.
+   - **Chain:** one compare-and-swap statement (`egs-store.ts`, `claimChain`) locks the invoice, checks the free allowance and the credit
+     cap, advances `egs_units.last_icv` and stamps the invoice. A counter value is never used without its document.
+   - **After signing:** a document ZATCA could not be reached for is resent as it is. One ZATCA refused is corrected and sent as a new
+     document (new UUID, counter and hash; technical guideline v2, FAQ); the refused one stays in `zatca_replaced_documents`. Signed
+     invoices can't be deleted (`INVOICE_LOCKED`). Every call is logged in `zatca_submissions`.
+   - **Stamped copy:** cleared XML goes to R2. If R2 fails, the invoice is still cleared and the XML waits in
+     `invoices.cleared_xml_pending`, from where the hourly job stores it.
+   - **Held invoices** (`invoice-view.ts`): a standard invoice of a business connected to production can't be downloaded or shared until it is
+     cleared: on the invoice pages, in the editor, the free invoice tool and the mobile app. A test connection never holds a real invoice, and
+     neither does an unset `ZATCA_ENV`. While the connection is being looked up the buttons wait; if the lookup fails they work. The dashboard
+     offers no payment reminder for a held invoice. Invoices issued before the business connected are not held.
+   - **Tests are tests:** a document sent to the sandbox or simulation is labelled "Test only". Its seller details (ZATCA's example VAT
+     number), QR code and date never reach the invoice or its PDF, and a test note changes no sales or VAT figure (`isIssued`), for the owner
+     or the accountant.
+6. **Done (sandbox):** free plan: `FREE_INVOICE_LIMIT` invoices a month may be sent, counted in the month each was first signed. An
+   invoice keeps that place while refused, so it can always be corrected and no month has more than the limit. Notes take no place. An invoice stopped by the limit stays on the list with the reason. Pro has no limit.
+7. **Done (sandbox):**
+   - **Hourly job** (`src/server.ts`, `lib/zatca/resubmit.ts`, `sweeper.ts`): signed documents first (nearest deadline first, overdue last,
+     up to 150, 50 a device), then queued ones (up to 100, 20 a business, longest-waiting first). It leaves out devices that cannot sign
+     and starts nothing new after 10 minutes. Retries back off 5, 10, 20… minutes up to 2 hours and become due again 90 minutes before the
+     24-hour deadline.
+   - **Credit and debit notes:** whole or partial, from the invoice page. Accepted and waiting credit notes together can't exceed the
+     invoice, also when a refused one is sent again.
+8. **Not proven:** the sandbox gives everyone one certificate and does not check the chain, the 24 hours or duplicates. Next is
+   simulation with a real taxpayer's OTP, then production.
+9. Apply to ZATCA's voluntary Solution Providers Directory once the first production customers are live.
+
+**Checks:** `bun scripts/zatca-db-check.ts` (chain and allowance) and `bun scripts/zatca-flow-check.ts` (races, refusals and storage failures
+against a made-up ZATCA), both from `invoice-app/` on the dev database only.
+
+**Before this is deployed:** apply migrations `0008_zatca_live` and `0009_zatca_cleared_xml_pending` to production, create the R2 bucket
+`qaftr-zatca-xml`, and set the Worker secrets `ZATCA_KEK_V1`, `ZATCA_KEK_CURRENT` and `ZATCA_ENV`. Without `0008` and `0009` the invoice
+pages fail, even with `ZATCA_ENV` unset.
 
 ## 4. Notes and risks
 
-- **Deleting a user account** now fails once the user has an EGS unit or submitted invoices. The `restrict` foreign keys do this on
-  purpose so tax records are kept. Before Phase 2 ships, the account-deletion flow needs a soft delete or a retention path. That is
+- **Deleting a user account** is done by hand: there is no button, the policies ask people to write to support. The database refuses it once
+  the business has ever connected, even to the sandbox and with nothing sent (`egs_units_business_id_businesses_id_fk`), and deletes
+  nothing. The `restrict` foreign keys do this on purpose: VAT records are kept at least 6 years from the end of the tax period (ZATCA
+  Guideline for Tax Invoicing and Records, §8.3.3). Before Phase 2 ships, the account-deletion flow needs a soft delete or a retention path. That is
   auth work and needs sign-off.
 - The `0000` snapshot predates `quotes`, `quote_line_items` and `invoice_events`, which were created with `db:push`. `0002` therefore
   creates them only if missing. Apply `0002` to a Neon branch of production before production itself. The production endpoint is

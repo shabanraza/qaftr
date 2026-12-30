@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { getBillingCopy } from '#/lib/billing/copy'
 import { Link } from '@tanstack/react-router'
+import { priceDecimalsOk } from '@zatca/shared'
 import { AlertTriangle, ChevronDown, Download, Eye, Pencil, Plus } from 'lucide-react'
 import { downloadInvoicePdf } from '#/lib/instant-invoice/invoice-pdf'
 import { getInstantInvoiceCopy } from '#/lib/instant-invoice/copy'
@@ -39,7 +40,11 @@ type Props = {
   /** Next invoice number, for the preview only (the server assigns the real one). */
   nextSeq: number
   zatcaConnected: boolean
-  onSave: (input: CreateInvoiceInput, opts: { sendToZatca: boolean }) => Promise<void>
+  /** The business is connected: a tax invoice is given out only after ZATCA clears it. */
+  clearanceFirst?: boolean
+  /** Not known yet whether it is. */
+  clearanceLoading?: boolean
+  onSave: (input: CreateInvoiceInput) => Promise<void>
   /** Save a new customer, or changes to the one with this id; resolves to the customer's id. */
   onSaveCustomer: (form: ClientForm, id?: string) => Promise<string>
 }
@@ -73,6 +78,7 @@ function getCopy(lang: MarketingLang) {
         saveDraft: 'حفظ كمسودة',
         save: 'حفظ الفاتورة',
         saveAndSend: 'حفظ وإرسال إلى زاتكا',
+        clearFirst: 'يمكنك تنزيل الفاتورة بعد حفظها واعتماد الهيئة لها.',
         pdf: 'تحميل PDF',
         preview: 'معاينة',
         previewTitle: 'معاينة الفاتورة كما ستُطبع',
@@ -105,6 +111,7 @@ function getCopy(lang: MarketingLang) {
         saveDraft: 'Save draft',
         save: 'Save invoice',
         saveAndSend: 'Save and send to ZATCA',
+        clearFirst: 'You can download this invoice once it is saved and ZATCA has cleared it.',
         pdf: 'Download PDF',
         preview: 'Preview',
         previewTitle: 'Invoice preview as it will print',
@@ -114,7 +121,7 @@ function getCopy(lang: MarketingLang) {
       }
 }
 
-export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatcaConnected, onSave, onSaveCustomer }: Props) {
+export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatcaConnected, clearanceFirst = false, clearanceLoading = false, onSave, onSaveCustomer }: Props) {
   const copy = getCopy(lang)
   const search = lang === 'en' ? { lang: 'en' as const } : {}
   // Unsaved work from before the user left to add a customer, upgrade or refresh.
@@ -145,6 +152,8 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
 
   const client = clients.find((c) => c.id === clientId) ?? null
   const invoiceType = deriveInvoiceType(client)
+  const clearFirst = clearanceFirst && invoiceType === 'standard'
+  const holdPdf = clearFirst || (clearanceLoading && invoiceType === 'standard')
   const totals = useMemo(() => computeEditorTotals(lines), [lines])
   const issues = editorIssues({ business, client, lines })
   const pdfInvoice = useMemo(
@@ -190,7 +199,7 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
     setLimitHit(false)
     try {
       const input = buildCreateInvoiceInput({ business, client, lines, notes, supplyDate, dueDate, poNumber, issueDate: new Date(), status })
-      await onSave(input, { sendToZatca: status === 'unpaid' && zatcaConnected && !issues.includes('BUYER_INCOMPLETE') })
+      await onSave(input)
       clearEditorDraft()
     } catch (err) {
       // Server error codes (e.g. FREE_INVOICE_LIMIT) have their own message.
@@ -203,6 +212,12 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
   }
 
   async function downloadPdf() {
+    // The PDF would show the price rounded.
+    if (!lines.every((line) => priceDecimalsOk(line.unitPrice))) {
+      setPreviewing(false)
+      setError(getInstantInvoiceCopy(lang).errors.LINE_PRICE_DECIMALS!)
+      return
+    }
     setBusy('pdf')
     try {
       await downloadInvoicePdf(pdfInvoice, lang)
@@ -351,6 +366,7 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
           ) : null}
         </p>
       ) : null}
+      {previewing && clearFirst ? <p className="text-sm text-muted-foreground">{copy.clearFirst}</p> : null}
       <div className="flex flex-wrap gap-2 lg:ms-auto">
         <Button
           type="button"
@@ -369,7 +385,7 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
             type="button"
             variant="outline"
             className="flex-1 gap-1.5 lg:flex-none"
-            disabled={busy !== null || totals.lineItems.length === 0}
+            disabled={busy !== null || totals.lineItems.length === 0 || holdPdf}
             onClick={() => void downloadPdf()}
           >
             {busy === 'pdf' ? <Spinner className="size-4" /> : <Download className="size-4" />}
