@@ -26,7 +26,7 @@ const inv = (n: number, over: Record<string, unknown> = {}) => ({
   subtotal: '100.00',
   vatAmount: '15.00',
   clientName: 'Horizon',
-  zatcaStatus: 'not_required',
+  zatcaStatus: 'not_required', zatcaTest: false,
   ...over,
 })
 

@@ -401,6 +401,39 @@ try {
     check('but shown as waiting to be sent', (await row(id))!.zatcaStatus === 'draft', (await row(id))!.zatcaStatus)
     check('the user can send it', (await code(a.send(id))) === 'OK')
   })
+  await part('13', 'test notes change no figure, for the owner or the accountant', async () => {
+    const { groupByMonth, isIssued, overallTotals } = await import('../src/lib/workspace/money-totals')
+    const { seatRouter } = await import('../src/integrations/trpc/routers/seat')
+    const accountant = await shop()
+    const seat = seatRouter.createCaller({ userId: accountant.id, request: new Request('http://localhost') })
+    const figures = async (a: Awaited<ReturnType<typeof shop>>) => {
+      const mine = await a.invoices.list()
+      const theirs = await seat.clientInvoices({ businessId: a.id })
+      const client = (await seat.clients()).find((c) => c.businessId === a.id)!
+      const sum = (rows: typeof mine | typeof theirs) => ({ all: overallTotals(rows), months: groupByMonth(rows).map(({ invoices: _, ...m }) => m) })
+      check('owner and accountant see the same figures', JSON.stringify(sum(mine)) === JSON.stringify(sum(theirs)), [sum(mine), sum(theirs)])
+      check('and the client list counts the same documents', client.invoiceCount === mine.filter(isIssued).length, [client.invoiceCount, mine.filter(isIssued).length])
+      return overallTotals(mine)
+    }
+    for (const env of ['simulation', 'production'] as const) {
+      process.env.ZATCA_ENV = env
+      const a = await shop({ env })
+      await db.insert(s.businessMembers).values({ id: a.id, businessId: a.id, accountantUserId: accountant.id, status: 'active', tokenHash: a.id, expiresAt: new Date(Date.now() + DAY), acceptedAt: new Date() })
+      const id = await a.create()
+      await a.send(id)
+      await a.zatca.createNote({ invoiceId: id, kind: 'credit-note', reason: 'Returned' })
+      await a.zatca.createNote({ invoiceId: id, kind: 'debit-note', reason: 'More', lines: [{ description: 'x', qty: '1', unitPrice: '10' }] })
+      await a.create({ status: 'draft' })
+      const now = await figures(a)
+      check(`${env}: ${env === 'production' ? 'real notes count' : 'test notes do not count'}`, now.totalSales === (env === 'production' ? '11.50' : '115.00'), now)
+      if (env === 'production') continue
+      for (const later of ['production', '']) {
+        process.env.ZATCA_ENV = later
+        const then = await figures(a)
+        check(`nor after moving to "${later}"`, then.totalSales === '115.00', then)
+      }
+    }
+  })
 } finally {
   await cleanUp()
 }

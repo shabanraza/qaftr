@@ -32,6 +32,7 @@ type InvoiceSummary = {
   clientPhone?: string | null
   zatcaKind?: 'invoice' | 'credit-note' | 'debit-note' | null
   zatcaStatus: string
+  zatcaTest: boolean
 }
 
 type MoneyDeskDashboardProps = {

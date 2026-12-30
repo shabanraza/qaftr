@@ -10,6 +10,7 @@ const doc = (over: Partial<Parameters<typeof groupByMonth>[0][number]> = {}) => 
   zatcaKind: 'invoice' as const,
   // Notes are always sent to ZATCA; invoices need not be.
   zatcaStatus: over.zatcaKind && over.zatcaKind !== 'invoice' ? 'cleared' : 'not_required',
+  zatcaTest: false,
   ...over,
 })
 
@@ -86,6 +87,16 @@ describe('drafts', () => {
     expect(groupByMonth([doc(), draft])[0]).toMatchObject({ count: 1, vatAmount: '15.00', total: '115.00' })
     expect(groupByMonth([draft])).toEqual([])
     expect(overallTotals([doc(), draft])).toEqual({ salesCount: 1, totalVat: '15.00', totalSales: '115.00' })
+  })
+
+  it('never counts a note, or a draft, that went to a test environment', () => {
+    for (const zatcaKind of ['invoice', 'credit-note', 'debit-note'] as const) {
+      expect(isIssued(doc({ status: 'draft', zatcaKind, zatcaStatus: 'cleared', zatcaTest: true }))).toBe(false)
+    }
+    // A payment status does not make a note real; the invoice itself is a sale either way.
+    expect(isIssued(doc({ status: 'paid', zatcaKind: 'credit-note', zatcaStatus: 'cleared', zatcaTest: true }))).toBe(false)
+    expect(isIssued(doc({ status: 'unpaid', zatcaStatus: 'cleared', zatcaTest: true }))).toBe(true)
+    expect(overallTotals([doc(), doc({ zatcaKind: 'credit-note', status: 'draft', zatcaTest: true })])).toEqual({ salesCount: 1, totalVat: '15.00', totalSales: '115.00' })
   })
 
   it('counts a draft or note once it is signed, and not one that was refused or never sent', () => {
