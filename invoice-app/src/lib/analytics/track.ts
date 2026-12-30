@@ -1,5 +1,7 @@
 import { regionFromPath } from '#/lib/marketing/lang'
 import type { MarketingLang, MarketingRegion } from '#/lib/marketing/lang'
+import type { OnboardingEnv } from '#/lib/zatca/onboarding'
+import type { ZatcaErrorCode } from '#/lib/zatca/track-zatca'
 import { analyticsActive } from './consent'
 
 /**
@@ -24,6 +26,13 @@ export const DOCUMENT_TOOLS = ['receipt_voucher', 'quotation', 'credit_note', 'n
 export type DocumentToolName = (typeof DOCUMENT_TOOLS)[number]
 
 export type InvoiceToolName = 'fatora' | 'home_instant' | 'workspace' | 'uae_invoice_generator'
+
+type ZatcaConnection = { environment: OnboardingEnv; mode: 'connect' | 'renew' }
+type ZatcaDocumentParams = {
+  environment: OnboardingEnv
+  invoice_type: 'simplified' | 'full'
+  document: 'invoice' | 'credit_note' | 'debit_note'
+}
 
 export type AnalyticsEvents = {
   invoice_pdf_download: {
@@ -52,6 +61,18 @@ export type AnalyticsEvents = {
   sign_up: { method: 'email'; source: 'invoice' | 'general' }
   tool_used: { tool: ToolName; result?: string }
   cta_click: { cta: string; cta_location: string }
+  zatca_connect_start: ZatcaConnection
+  zatca_connect_success: ZatcaConnection
+  zatca_connect_failed: ZatcaConnection & { error_code: ZatcaErrorCode }
+  zatca_send_result: ZatcaDocumentParams & {
+    trigger: 'automatic' | 'manual'
+    result: 'cleared' | 'cleared_with_warnings' | 'reported' | 'reported_with_warnings' | 'refused' | 'unavailable' | 'not_sent'
+    /** only with not_sent */
+    error_code?: ZatcaErrorCode
+  }
+  zatca_resend_click: ZatcaDocumentParams
+  /** A free user saw that this month's ZATCA limit is reached. */
+  zatca_limit_reached: { environment: OnboardingEnv }
   region_switch: { from: MarketingRegion; to: MarketingRegion }
   language_switch: { from: MarketingLang; to: MarketingLang }
 }

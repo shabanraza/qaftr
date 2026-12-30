@@ -10,6 +10,7 @@ import { AccountantAccessCard } from '#/components/workspace/AccountantAccessCar
 import { getBillingCopy } from '#/lib/billing/copy'
 import { FormSection } from '#/components/workspace/FormSection'
 import { WorkspaceError } from '#/components/workspace/WorkspaceState'
+import { trackConnection } from '#/lib/zatca/track-zatca'
 import { Skeleton } from '#/components/ui/skeleton'
 import { marketingSearchSchema, resolveLang } from '#/lib/marketing/lang'
 import { buildMarketingHead } from '#/lib/marketing/seo'
@@ -73,6 +74,8 @@ function WorkspaceBusinessPage() {
     ...trpc.zatca.onboard.mutationOptions(),
     onSuccess: refreshZatca,
   })
+  const tracked = <T,>(mode: 'connect' | 'renew', run: () => Promise<T>) =>
+    zatcaStatus?.env ? trackConnection(zatcaStatus.env, mode, run) : run()
 
   return (
     <WorkspaceShell
@@ -111,8 +114,8 @@ function WorkspaceBusinessPage() {
             <ZatcaOnboardingCard
               lang={lang}
               status={zatcaStatus}
-              onOnboard={(values) => onboard.mutateAsync(values)}
-              onRenew={(values) => renew.mutateAsync(values)}
+              onOnboard={(values) => tracked('connect', () => onboard.mutateAsync(values))}
+              onRenew={(values) => tracked('renew', () => renew.mutateAsync(values))}
               onAutoSend={(on) => autoSend.mutateAsync({ on })}
             />
           ) : zatcaQuery.isError ? (

@@ -23,6 +23,7 @@ import { savedInvoiceToPdf } from '#/lib/workspace/saved-invoice-pdf'
 import { Alert, AlertDescription } from '#/components/ui/alert'
 import { WhatsAppIcon } from '#/components/ui/whatsapp-icon'
 import { Button } from '#/components/ui/button'
+import { trackResendClick, trackSend } from '#/lib/zatca/track-zatca'
 import { cn } from '#/lib/utils'
 import { renderInvoiceStatus } from '#/lib/workspace/invoice-status'
 import { documentBadge, isIssued } from '#/lib/workspace/money-totals'
@@ -82,7 +83,7 @@ function WorkspaceInvoiceDetailPage() {
     },
   })
 
-  const { data: zatcaStatus } = useQuery(trpc.zatca.status.queryOptions())
+  const { data: zatcaStatus, isLoading: zatcaLoading } = useQuery(trpc.zatca.status.queryOptions())
   const refreshInvoice = () => {
     void queryClient.invalidateQueries(trpc.invoices.get.queryFilter({ id }))
     void queryClient.invalidateQueries(trpc.invoices.list.queryFilter())
@@ -94,12 +95,22 @@ function WorkspaceInvoiceDetailPage() {
   const totalsMutation = useMutation({ ...trpc.invoices.recalculate.mutationOptions(), onSettled: refreshInvoice })
   // A saved invoice of a connected business is queued: send it as soon as it is shown, once.
   const autoSent = useRef<string | null>(null)
-  const sendNow = invoice?.zatcaStatus === 'queued' && new Date(invoice.issueDate) <= new Date()
+  const env = zatcaStatus?.env ?? null
+  /** Runs a send and records its result in analytics. */
+  function send<T extends { status: string }>(run: () => Promise<T>, trigger: 'automatic' | 'manual' = 'manual', kind = invoice?.zatcaKind ?? null) {
+    return env && invoice ? trackSend({ env, type: savedInvoiceType(invoice), kind, trigger }, run) : run()
+  }
+  function resend<T extends { status: string }>(run: () => Promise<T>) {
+    if (env && invoice) trackResendClick({ env, type: savedInvoiceType(invoice), kind: invoice.zatcaKind })
+    return send(run)
+  }
+  const sendNow = !zatcaLoading && invoice?.zatcaStatus === 'queued' && new Date(invoice.issueDate) <= new Date()
   useEffect(() => {
     if (!sendNow || autoSent.current === id) return
     autoSent.current = id
-    issueMutation.mutate({ invoiceId: id })
-  }, [sendNow, id, issueMutation])
+    // The panel shows what went wrong.
+    send(() => issueMutation.mutateAsync({ invoiceId: id }), 'automatic').catch(() => {})
+  })
   const noteMutation = useMutation({
     ...trpc.zatca.createNote.mutationOptions(),
     onSettled: refreshInvoice,
@@ -339,6 +350,7 @@ function WorkspaceInvoiceDetailPage() {
           lang={lang}
           invoice={invoice}
           connected={connected}
+          env={env}
           allowance={zatcaStatus?.allowance ?? null}
           problem={zatcaStatus?.problem ?? null}
           awaitingClearance={held}
@@ -350,12 +362,12 @@ function WorkspaceInvoiceDetailPage() {
             const { xml, fileName } = await xmlMutation.mutateAsync({ invoiceId: invoice.id })
             downloadText(fileName, xml, 'application/xml')
           }}
-          onIssue={() => issueMutation.mutateAsync({ invoiceId: invoice.id })}
-          onRetry={() => retryMutation.mutateAsync({ invoiceId: invoice.id })}
+          onIssue={() => (invoice.zatcaStatus === 'rejected' ? resend : send)(() => issueMutation.mutateAsync({ invoiceId: invoice.id }))}
+          onRetry={() => resend(() => retryMutation.mutateAsync({ invoiceId: invoice.id }))}
           {...(isNote(invoice.zatcaKind)
             ? {}
             : {
-                onNote: (input: NoteInput) => noteMutation.mutateAsync({ invoiceId: invoice.id, ...input }),
+                onNote: (input: NoteInput) => send(() => noteMutation.mutateAsync({ invoiceId: invoice.id, ...input }), 'manual', input.kind),
                 originalLines: invoice.lineItems.map((l) => ({ description: l.description, qty: l.qty, unitPrice: l.unitPrice })),
               })}
         />

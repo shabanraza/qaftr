@@ -1,10 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { CheckCircle2Icon, CircleAlertIcon, ClockIcon, DownloadIcon, SendIcon } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import { ZatcaNoteForm } from './ZatcaNoteForm'
 import type { NoteInput, NoteLine } from './ZatcaNoteForm'
 import type { MarketingLang } from '#/lib/marketing/lang'
 import { getBillingCopy } from '#/lib/billing/copy'
+import { trackLimitReached } from '#/lib/zatca/track-zatca'
+import type { OnboardingEnv } from '#/lib/zatca/onboarding'
 import { cn } from '#/lib/utils'
 import { formatQty } from '#/lib/workspace/document-display'
 import type { STATUS_TONE } from '#/lib/workspace/status-tone'
@@ -132,6 +134,7 @@ export function ZatcaInvoicePanel({
   lang,
   invoice,
   connected,
+  env = null,
   onIssue,
   onRetry,
   onNote,
@@ -149,6 +152,8 @@ export function ZatcaInvoicePanel({
   invoice: ZatcaInvoiceState
   /** The business has an active EGS for this deployment's ZATCA environment. */
   connected: boolean
+  /** This deployment's ZATCA environment, for analytics. */
+  env?: OnboardingEnv | null
   onIssue: () => Promise<unknown>
   onRetry: () => Promise<unknown>
   /** Only for invoices (not notes) that can be corrected. */
@@ -177,12 +182,15 @@ export function ZatcaInvoicePanel({
   const [crediting, setCrediting] = useState(false)
   const unsigned = isUnsent(invoice.zatcaStatus)
   const { codes, messages } = readError(invoice.zatcaLastError)
+  const isInvoice = !invoice.zatcaKind || invoice.zatcaKind === 'invoice'
+  const atLimit = connected && unsigned && isInvoice && allowance !== null && !allowanceLeft(allowance)
+  useEffect(() => {
+    if (atLimit && env) trackLimitReached(env)
+  }, [atLimit, env])
   if (unsigned && !connected && !codes.length) return null
 
   const s = zatcaStatusCopy(invoice.zatcaStatus, invoice.zatcaTest)
   const Icon = ICON[s.tone]
-  const isInvoice = !invoice.zatcaKind || invoice.zatcaKind === 'invoice'
-  const atLimit = connected && unsigned && isInvoice && allowance !== null && !allowanceLeft(allowance)
   const refused = invoice.zatcaStatus === 'rejected'
   const waiting = invoice.zatcaStatus === 'signed' || invoice.zatcaStatus === 'pending_clearance'
   const fixTotals = connected && unsigned && newTotal && onFixTotals
