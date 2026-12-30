@@ -10,22 +10,24 @@ import { Spinner } from '#/components/ui/spinner'
  * skip during SSR (no cookies reach better-auth's client there), so a hard
  * load would otherwise render the private shell. Until the session is known
  * this renders a loader (same markup on server and client, so hydration is
- * stable); signed-out visitors are then redirected home.
+ * stable); signed-out visitors are then asked to sign in on the home page.
  */
 export function ClientAuthGuard({ children }: { children: React.ReactNode }) {
   const { data, isPending } = authClient.useSession()
   const navigate = useNavigate()
   const search = useRouterState({ select: (state) => state.location.search })
+  const pathname = useRouterState({ select: (state) => state.location.pathname })
   const signedOut = !isPending && !data?.user
 
   useEffect(() => {
-    if (signedOut) {
+    // The path becomes '/' before this unmounts; redirecting again would forget the page.
+    if (signedOut && pathname !== '/') {
       void navigate({
-        ...buildSignedOutRedirect(marketingSearchSchema.parse(search)),
+        ...buildSignedOutRedirect(marketingSearchSchema.parse(search), pathname),
         replace: true,
       })
     }
-  }, [signedOut, navigate, search])
+  }, [signedOut, navigate, search, pathname])
 
   if (isPending || signedOut) {
     return (

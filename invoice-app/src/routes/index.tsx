@@ -1,12 +1,11 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
+import { z } from 'zod'
 import { Check, ChevronDown } from 'lucide-react'
 import { MarketingLayout } from '#/components/marketing/MarketingLayout'
-import { AccountCta } from '#/components/marketing/AccountCta'
 import { ProCardCta } from '#/components/marketing/ProCardCta'
 import { ComparisonTable } from '#/components/marketing/ComparisonTable'
-import { SampleDashboard } from '#/components/marketing/SampleDashboard'
-import { SampleInvoice } from '#/components/marketing/SampleInvoice'
+import { FeatureMap } from '#/components/marketing/FeatureMap'
 import { buildFaqSchema } from '#/components/tools/ToolFaqSection'
 import { marketingSearchSchema, resolveLang } from '#/lib/marketing/lang'
 import type { MarketingLang } from '#/lib/marketing/lang'
@@ -16,12 +15,13 @@ import { HOME_TOOLS, getHomeContent } from '#/lib/marketing/home-content'
 import { buildJsonLdScript, buildMarketingHead } from '#/lib/marketing/seo'
 import { InstantInvoiceTool } from '#/components/instant-invoice/InstantInvoiceTool'
 import { AuthGateDialog } from '#/components/instant-invoice/AuthGateDialog'
+import { SignInPrompt } from '#/components/auth/SignInPrompt'
+import { safeSignInTarget } from '#/lib/auth-guard'
 import { getInstantInvoiceCopy } from '#/lib/instant-invoice/copy'
 import { getBillingCopy } from '#/lib/billing/copy'
 import { getToolsCopy } from '#/lib/tools/copy'
 import { STATUS_TONE } from '#/lib/workspace/status-tone'
 import { cn } from '#/lib/utils'
-import { useSignedIn } from '#/lib/session-state'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 
@@ -35,8 +35,13 @@ const COMPARISON_ROWS = ['price', 'no-signup', 'whatsapp', 'notes', 'phase2', 'a
 
 const textLink = '!text-primary !underline underline-offset-4 decoration-primary/40 hover:decoration-primary'
 
+const homeSearchSchema = marketingSearchSchema.extend({
+  /** Private page a signed-out visitor asked for; opens the sign-in dialog. */
+  signin: z.string().optional().catch(undefined).transform(safeSignInTarget),
+})
+
 export const Route = createFileRoute('/')({
-  validateSearch: marketingSearchSchema,
+  validateSearch: homeSearchSchema,
   head: ({ match }) => {
     const lang = resolveLang(match.search)
     const seo = seoCopy(lang).home
@@ -49,15 +54,13 @@ export const Route = createFileRoute('/')({
 })
 
 function HomePage() {
-  const { lang: searchLang } = Route.useSearch()
+  const { lang: searchLang, signin } = Route.useSearch()
   const lang = resolveLang({ lang: searchLang })
   const copy = t(lang).home
   const home = getHomeContent(lang)
   const toolCopy = getInstantInvoiceCopy(lang)
   const search = lang === 'en' ? { lang: 'en' as const } : {}
   const [signupOpen, setSignupOpen] = useState(false)
-  // Account pitches are for signed-out visitors only.
-  const signedIn = useSignedIn()
 
   const createInvoice = (dataCta: string, className?: string, variant?: 'outline') => (
     <Button asChild size="lg" variant={variant} className={cn(variant ? null : 'qaftr-btn-primary', className)}>
@@ -70,67 +73,32 @@ function HomePage() {
   return (
     <MarketingLayout lang={lang} deadline flushFooter>
       <section className="qaftr-band">
-        <div className="qaftr-wrap grid items-center gap-x-14 gap-y-9 py-9 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)] lg:py-10">
-          <div className="max-w-xl">
-            <h1 className="qaftr-h1">
+        <div className="qaftr-wrap grid items-start gap-x-14 gap-y-6 pb-10 pt-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:pb-14 lg:pt-6">
+          <div className="lg:pt-12">
+            <h1 className="qaftr-h1 lg:text-[clamp(2rem,2.7vw,2.625rem)]!">
               {`${copy.title} ${copy.titleAccent}`.replace('Phase 1', 'Phase\u00a01')}
             </h1>
-            <p className="qaftr-lead mt-5 text-white/85">{copy.subtitle}</p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              {createInvoice('#invoice-tool')}
-              <AccountCta
-                lang={lang}
-                label={home.demo.secondaryCta}
-                onSignUp={() => setSignupOpen(true)}
-                size="lg"
-                variant="outline"
-                data-cta="hero_signup"
-              />
-            </div>
-            {signedIn ? null : <p className="mt-4 text-sm text-white/80">{t(lang).cta.noCardNote}</p>}
+            <p className="qaftr-lead mt-3 text-white/85 lg:mt-5">{copy.subtitle}</p>
+            <ol className="mt-6 hidden gap-3 lg:grid">
+              {copy.steps.map((step) => (
+                <li key={step.num} className="flex items-baseline gap-3">
+                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white/15 text-xs font-semibold" aria-hidden>
+                    {step.num}
+                  </span>
+                  {step.title}
+                </li>
+              ))}
+            </ol>
           </div>
-          <SampleInvoice lang={lang} className="qaftr-rise min-w-0" />
+          <InstantInvoiceTool lang={lang} onBand />
         </div>
-      </section>
-
-      <section className="pt-10 md:pt-14">
-        <div className="qaftr-wrap mb-6 grid items-end gap-x-14 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)]">
-          <div>
-            <h2 className="qaftr-h2">{home.demo.title}</h2>
-            <p className="mt-2 text-muted-foreground">{signedIn ? home.demo.signedInHint : home.demo.hint}</p>
-          </div>
-          <ol className="grid gap-x-6 gap-y-3 sm:grid-cols-3">
-            {copy.steps.map((step) => (
-              <li key={step.num} className="flex gap-3">
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-white" aria-hidden>
-                  {step.num}
-                </span>
-                <span className="text-sm">
-                  <span className="block font-semibold leading-7">{step.title}</span>
-                  <span className="text-muted-foreground">{step.body}</span>
-                </span>
-              </li>
-            ))}
-          </ol>
-        </div>
-        <InstantInvoiceTool lang={lang} showIntro={false} />
       </section>
 
       <section id="features" className="qaftr-section border-t border-border bg-card">
         <div className="qaftr-wrap">
           <h2 className="qaftr-h2">{home.features.title}</h2>
           <p className="qaftr-lead mt-2 text-muted-foreground">{home.features.subtitle}</p>
-          <div className="mt-8 grid items-start gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
-            <SampleDashboard lang={lang} />
-            <ul className="divide-y divide-border">
-              {home.features.list.map((feature) => (
-                <li key={feature.id} className="py-3.5 first:pt-0 last:pb-0">
-                  <h3 className="qaftr-h3">{feature.title}</h3>
-                  <p className="text-sm text-muted-foreground">{feature.body}</p>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <FeatureMap lang={lang} />
         </div>
       </section>
 
@@ -211,6 +179,7 @@ function HomePage() {
         </div>
       </section>
 
+      {signin ? <SignInPrompt lang={lang} target={signin} /> : null}
       <AuthGateDialog
         lang={lang}
         open={signupOpen}

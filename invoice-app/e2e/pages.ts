@@ -61,7 +61,7 @@ const HREFLANG: Record<Region, { ar: string; en: string }> = {
 }
 
 /**
- * Saudi ↔ UAE equivalents (docs/COMPETITOR_UX_SPEC_2026-11-09.md §1.3).
+ * Saudi ↔ UAE equivalents.
  * Paired pages share one hreflang cluster; x-default = Saudi Arabic.
  * Kept independent of src/lib/marketing/regions.ts on purpose.
  */

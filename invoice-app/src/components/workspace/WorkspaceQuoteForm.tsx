@@ -233,12 +233,12 @@ export function WorkspaceQuoteForm({ lang, business, clients, onCreateClient, on
               onEdit={() => setError(null)}
             />
 
-            <details className="group rounded-md border border-border">
-              <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2.5 text-sm font-medium">
+            <details className="group border-t border-border">
+              <summary className="flex cursor-pointer list-none items-center justify-between py-2.5 text-sm font-medium">
                 {copy.more}
                 <ChevronDown className="size-4 transition-transform group-open:rotate-180" />
               </summary>
-              <div className="border-t border-border p-3">
+              <div className="pb-3 pt-1">
                 <label className="flex flex-col gap-1.5 text-sm">
                   {copy.notes}
                   <Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />

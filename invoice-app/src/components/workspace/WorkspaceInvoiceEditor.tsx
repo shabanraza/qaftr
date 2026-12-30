@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { getBillingCopy } from '#/lib/billing/copy'
 import { Link } from '@tanstack/react-router'
-import { AlertTriangle, ChevronDown, Download, Eye, EyeOff, Plus } from 'lucide-react'
+import { AlertTriangle, ChevronDown, Download, Eye, Pencil, Plus } from 'lucide-react'
 import { downloadInvoicePdf } from '#/lib/instant-invoice/invoice-pdf'
 import { getInstantInvoiceCopy } from '#/lib/instant-invoice/copy'
 import {
@@ -62,8 +62,7 @@ function getCopy(lang: MarketingLang) {
         openSettings: 'فتح الإعدادات',
         seller: 'من',
         editSeller: 'تعديل',
-        showPreview: 'عرض المعاينة',
-        hidePreview: 'إخفاء المعاينة',
+        backToForm: 'العودة إلى التعديل',
         invoiceTypeLabel: 'نوع الفاتورة',
         notesPh: 'شروط الدفع',
         more: 'خيارات إضافية',
@@ -75,10 +74,8 @@ function getCopy(lang: MarketingLang) {
         save: 'حفظ الفاتورة',
         saveAndSend: 'حفظ وإرسال إلى زاتكا',
         pdf: 'تحميل PDF',
-        edit: 'تعديل',
         preview: 'معاينة',
         previewTitle: 'معاينة الفاتورة كما ستُطبع',
-        livePreview: 'معاينة مباشرة — نفس ملف PDF',
         noLines: 'أضف بنداً واحداً على الأقل بسعر.',
         checkLines: 'راجع البنود المحددة: كل بند يحتاج وصفاً وكمية أكبر من صفر وسعراً صحيحاً.',
         saveFailed: 'تعذر حفظ الفاتورة. حاول مرة أخرى.',
@@ -97,8 +94,7 @@ function getCopy(lang: MarketingLang) {
         openSettings: 'Open settings',
         seller: 'From',
         editSeller: 'Edit',
-        showPreview: 'Show preview',
-        hidePreview: 'Hide preview',
+        backToForm: 'Back to editing',
         invoiceTypeLabel: 'Invoice type',
         notesPh: 'Payment terms',
         more: 'More options',
@@ -110,10 +106,8 @@ function getCopy(lang: MarketingLang) {
         save: 'Save invoice',
         saveAndSend: 'Save and send to ZATCA',
         pdf: 'Download PDF',
-        edit: 'Edit',
         preview: 'Preview',
         previewTitle: 'Invoice preview as it will print',
-        livePreview: 'Live preview — same as the PDF',
         noLines: 'Add at least one item with a price.',
         checkLines: 'Check the marked items: each needs a description, a quantity above zero and a valid price.',
         saveFailed: "Couldn't save the invoice. Try again.",
@@ -134,8 +128,15 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
   const [poNumber, setPoNumber] = useState(restored?.poNumber ?? '')
   const [supplyDate, setSupplyDate] = useState(restored?.supplyDate ?? '')
   const [customerDialog, setCustomerDialog] = useState<null | 'add' | 'complete'>(null)
-  const [tab, setTab] = useState<'edit' | 'preview'>('edit')
-  const [showPreview, setShowPreview] = useState(false)
+  const [previewing, setPreviewing] = useState(false)
+  const rootRef = useRef<HTMLDivElement>(null)
+  /** Where the form was scrolled to when Preview opened. WorkspaceShell's content box, the parent, scrolls. */
+  const formScroll = useRef<number | null>(null)
+  useLayoutEffect(() => {
+    const scroller = rootRef.current?.parentElement
+    if (!scroller || formScroll.current === null) return
+    scroller.scrollTop = previewing ? 0 : formScroll.current
+  }, [previewing])
   const [busy, setBusy] = useState<null | 'draft' | 'save' | 'pdf'>(null)
   const [error, setError] = useState<string | null>(null)
   const [showProblems, setShowProblems] = useState(false)
@@ -174,11 +175,13 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
   async function save(status: 'draft' | 'unpaid') {
     if (!business) return
     if (lines.some((line) => lineProblems(line).length)) {
+      setPreviewing(false)
       setShowProblems(true)
       setError(copy.checkLines)
       return
     }
     if (issues.includes('NO_LINES')) {
+      setPreviewing(false)
       setError(copy.noLines)
       return
     }
@@ -305,12 +308,12 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
         onEdit={() => setError(null)}
       />
 
-      <details className="group rounded-md border border-border">
-        <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2.5 text-sm font-medium">
+      <details className="group border-t border-border">
+        <summary className="flex cursor-pointer list-none items-center justify-between py-2.5 text-sm font-medium">
           {copy.more}
           <ChevronDown className="size-4 transition-transform group-open:rotate-180" />
         </summary>
-        <div className="grid gap-4 border-t border-border p-3 sm:grid-cols-2">
+        <div className="grid gap-4 pb-3 pt-1 sm:grid-cols-2">
           <label className="flex flex-col gap-1.5 text-sm">
             {copy.supplyDate}
             <Input type="date" value={supplyDate} onChange={(e) => setSupplyDate(e.target.value)} />
@@ -350,20 +353,34 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
       ) : null}
       <div className="flex flex-wrap gap-2 lg:ms-auto">
         <Button
-          variant="ghost"
-          className="hidden gap-1.5 lg:inline-flex"
-          aria-expanded={showPreview}
-          aria-controls="invoice-preview"
-          onClick={() => setShowPreview((open) => !open)}
+          type="button"
+          variant="outline"
+          className="flex-1 gap-1.5 lg:flex-none"
+          onClick={() => {
+            if (!previewing) formScroll.current = rootRef.current?.parentElement?.scrollTop ?? 0
+            setPreviewing(!previewing)
+          }}
         >
-          {showPreview ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-          {showPreview ? copy.hidePreview : copy.showPreview}
+          {previewing ? <Pencil className="size-4" /> : <Eye className="size-4" />}
+          {previewing ? copy.backToForm : copy.preview}
         </Button>
-        <Button variant="outline" disabled={!canSave} onClick={() => void save('draft')}>
+        {previewing ? (
+          <Button
+            type="button"
+            variant="outline"
+            className="flex-1 gap-1.5 lg:flex-none"
+            disabled={busy !== null || totals.lineItems.length === 0}
+            onClick={() => void downloadPdf()}
+          >
+            {busy === 'pdf' ? <Spinner className="size-4" /> : <Download className="size-4" />}
+            {copy.pdf}
+          </Button>
+        ) : null}
+        <Button variant="outline" className="flex-1 lg:flex-none" disabled={!canSave} onClick={() => void save('draft')}>
           {busy === 'draft' ? <Spinner className="size-4" /> : null}
           {copy.saveDraft}
         </Button>
-        <Button className="qaftr-btn-primary order-first flex-1 lg:order-none lg:flex-none" disabled={!canSave} onClick={() => void save('unpaid')}>
+        <Button className="qaftr-btn-primary order-first w-full lg:order-none lg:w-auto" disabled={!canSave} onClick={() => void save('unpaid')}>
           {busy === 'save' ? <Spinner className="size-4" /> : null}
           {zatcaConnected && !issues.includes('BUYER_INCOMPLETE') ? copy.saveAndSend : copy.save}
         </Button>
@@ -371,54 +388,20 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
     </div>
   )
 
-  const preview = (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between text-xs text-muted-foreground">
-        <span>{copy.livePreview}</span>
-        <Button variant="ghost" size="sm" className="gap-1.5" disabled={busy !== null || totals.lineItems.length === 0} onClick={() => void downloadPdf()}>
-          {busy === 'pdf' ? <Spinner className="size-3.5" /> : <Download className="size-3.5" />}
-          {copy.pdf}
-        </Button>
-      </div>
-      <InvoicePagePreview invoice={pdfInvoice} lang={lang} title={copy.previewTitle} includeQr={totals.lineItems.length > 0 && Boolean(business?.vatNumber)} />
-    </div>
-  )
-
   return (
-    <div className="flex flex-1 flex-col">
-      <div className="sticky top-0 z-10 flex gap-1 border-b border-border bg-card p-2 lg:hidden" role="tablist">
-        {(['edit', 'preview'] as const).map((id) => (
-          <button
-            key={id}
-            role="tab"
-            type="button"
-            aria-selected={tab === id}
-            onClick={() => setTab(id)}
-            className={cn(
-              'flex-1 rounded-md py-2 text-sm font-medium',
-              tab === id ? 'bg-accent text-foreground' : 'text-muted-foreground',
-            )}
-          >
-            {id === 'edit' ? copy.edit : copy.preview}
-          </button>
-        ))}
+    <div ref={rootRef} className="flex flex-1 flex-col">
+      {/* Both stay mounted, so going back finds the form as it was left. */}
+      <div className="flex-1 p-5 lg:py-4" hidden={previewing}>
+        {form}
       </div>
-      <div
-        className={cn(
-          'grid flex-1 grid-cols-[minmax(0,1fr)] gap-0',
-          showPreview && 'lg:grid-cols-[minmax(0,9fr)_minmax(0,11fr)]',
-        )}
-      >
-        <div className={cn('p-5 lg:py-4', tab === 'preview' && 'hidden lg:block')}>{form}</div>
-        <div
-          id="invoice-preview"
-          className={cn(
-            'border-border bg-muted/30 p-5 lg:border-s',
-            tab === 'edit' && 'hidden',
-            showPreview ? 'lg:block' : 'lg:hidden',
-          )}
-        >
-          <div className="lg:sticky lg:top-5">{preview}</div>
+      <div className="flex-1 bg-muted/40 lg:py-6" hidden={!previewing}>
+        <div className="mx-auto max-w-[794px]">
+          <InvoicePagePreview
+            invoice={pdfInvoice}
+            lang={lang}
+            title={copy.previewTitle}
+            includeQr={totals.lineItems.length > 0 && Boolean(business?.vatNumber)}
+          />
         </div>
       </div>
       <div className="sticky bottom-0 z-10 border-t border-border bg-card p-3 lg:px-5">{summary}</div>

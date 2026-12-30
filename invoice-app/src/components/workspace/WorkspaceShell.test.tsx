@@ -4,17 +4,19 @@ import { SidebarProvider } from '#/components/ui/sidebar'
 import { WorkspaceLayout, WorkspaceShell } from './WorkspaceShell'
 import { FormSection } from './FormSection'
 
+const steps = vi.hoisted(() => [] as string[])
 vi.mock('#/integrations/trpc/react', () => ({ useTRPC: () => ({ seat: { clients: { queryOptions: () => ({}) } } }) }))
-vi.mock('@tanstack/react-query', () => ({ useQuery: () => ({ data: [] }), useQueryClient: () => ({}) }))
+vi.mock('@tanstack/react-query', () => ({ useQuery: () => ({ data: [] }), useQueryClient: () => ({ removeQueries: () => {}, clear: () => {} }) }))
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ children, to, search: _search, ...props }: { children: React.ReactNode; to: string; search?: unknown }) => (
     <a href={to} {...props}>
       {children}
     </a>
   ),
+  useNavigate: () => async ({ to }: { to: string }) => void steps.push(`go ${to}`),
   useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { pathname: '/workspace' }, status: 'idle' }),
 }))
-vi.mock('#/lib/auth-client', () => ({ authClient: {} }))
+vi.mock('#/lib/auth-client', () => ({ authClient: { signOut: async () => void steps.push('sign out') } }))
 
 const setWidth = (width: number) => {
   window.innerWidth = width
@@ -69,6 +71,15 @@ describe('WorkspaceLayout', () => {
     expect(names.slice(0, 2)).toEqual(['Qaftr — Home', 'Dashboard'])
     expect(names.at(-1)).toBe('Sign out')
     expect(within(sidebar).getByRole('navigation', { name: 'Menu' })).toBeTruthy()
+  })
+})
+
+describe('signing out', () => {
+  it('leaves the private pages first, so the guard does not ask to sign in again', async () => {
+    setWidth(1280)
+    renderLayout('en')
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+    await vi.waitFor(() => expect(steps).toEqual(['go /', 'sign out']))
   })
 })
 

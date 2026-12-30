@@ -86,7 +86,7 @@ const ar: Copy = {
     title: 'فاتورتك الضريبية وفق المرحلة الأولى من زاتكا،',
     titleAccent: 'جاهزة للإرسال في دقائق',
     subtitle:
-      'أدخل ما بعته، ويحسب قافتر ضريبة ١٥٪ ويضيف رمز QR ويجهّز ملف PDF بالعربية والإنجليزية ترسله لعميلك عبر واتساب. للمنشآت السعودية التي تبيع للشركات والأفراد.',
+      'اكتب على الفاتورة مباشرة، ويضيف قافتر ضريبة ١٥٪ والترجمة الإنجليزية ورمز QR، دون حساب. للمنشآت السعودية التي تبيع للشركات والأفراد.',
     badgeZatca: 'زاتكا · مرحلة الإصدار (المرحلة الأولى)',
     steps: [
       { num: '١', title: 'أضف بيانات منشأتك', body: 'الاسم التجاري والرقم الضريبي والعنوان.' },
@@ -300,7 +300,7 @@ const en: Copy = {
     title: 'Your ZATCA Phase 1 tax invoice,',
     titleAccent: 'ready to send in minutes',
     subtitle:
-      'Enter what you sold. Qaftr works out the 15% VAT, adds the QR code and prepares a PDF in Arabic and English to send on WhatsApp. For Saudi businesses that sell to companies and consumers.',
+      'Type on the invoice. Qaftr adds the 15% VAT, the Arabic labels and the QR code. No account needed. For Saudi businesses that sell to companies and consumers.',
     badgeZatca: 'ZATCA Phase 1 (Generation)',
     steps: [
       { num: '1', title: 'Add your business details', body: 'Trade name, VAT number and address.' },

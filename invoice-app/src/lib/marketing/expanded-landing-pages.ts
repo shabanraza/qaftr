@@ -2,7 +2,7 @@ import type { MarketingLang } from './lang'
 import type { SeoLandingPage, SeoLandingSlug } from './seo-landing-pages'
 
 /**
- * The three long-form landing pages (docs/MARKET_SEO_AUDIT_2026-11-08.md S6).
+ * The three long-form landing pages.
  * Each has its own search intent:
  *  - invoicing-software: commercial ("what do I get, what does it cost")
  *  - e-invoicing: informational ("what is changing and what do I do")
@@ -27,7 +27,7 @@ export const expandedLandingPages: Record<Extract<SeoLandingSlug, Slug>, Record<
       sections: [
         {
           heading: 'Standard and simplified tax invoices',
-          body: 'Choose the invoice type at the top of the form. A standard tax invoice, used for sales to businesses, shows the title “Tax Invoice”, your name, address and VAT number, the buyer’s name, address and VAT number, the issue date, a sequential number, each item with quantity and unit price, the VAT rate, and the VAT amount in Saudi riyals. A simplified tax invoice, used for consumers and counter sales, needs fewer fields and no buyer details, and it carries the ZATCA Phase 1 QR code.',
+          body: 'Choose Company or Consumer above the invoice. A standard tax invoice, used for sales to businesses, shows the title “Tax Invoice”, your name, address and VAT number, the buyer’s name, address and VAT number, the issue date, a sequential number, each item with quantity and unit price, the VAT rate, and the VAT amount in Saudi riyals. A simplified tax invoice, used for consumers and counter sales, needs fewer fields and no buyer details, and it carries the ZATCA Phase 1 QR code.',
         },
         {
           heading: 'Arabic first, English when you need it',
@@ -110,7 +110,7 @@ export const expandedLandingPages: Record<Extract<SeoLandingSlug, Slug>, Record<
       sections: [
         {
           heading: 'الفاتورة الضريبية والمبسطة',
-          body: 'اختر نوع الفاتورة أعلى النموذج. تتضمن الفاتورة الضريبية، وتُستخدم للبيع للمنشآت، عنوان «فاتورة ضريبية»، واسمك وعنوانك ورقمك الضريبي، واسم المشتري وعنوانه ورقمه الضريبي، وتاريخ الإصدار، ورقماً تسلسلياً، وكل بند بكميته وسعر وحدته، ونسبة الضريبة، ومبلغ الضريبة بالريال السعودي. أما الفاتورة المبسطة، وتُستخدم للأفراد ولمبيعات المحل، فحقولها أقل ولا تحتاج بيانات المشتري، وتحمل رمز QR للمرحلة الأولى من زاتكا.',
+          body: 'اختر «شركة» أو «فرد» أعلى الفاتورة. تتضمن الفاتورة الضريبية، وتُستخدم للبيع للمنشآت، عنوان «فاتورة ضريبية»، واسمك وعنوانك ورقمك الضريبي، واسم المشتري وعنوانه ورقمه الضريبي، وتاريخ الإصدار، ورقماً تسلسلياً، وكل بند بكميته وسعر وحدته، ونسبة الضريبة، ومبلغ الضريبة بالريال السعودي. أما الفاتورة المبسطة، وتُستخدم للأفراد ولمبيعات المحل، فحقولها أقل ولا تحتاج بيانات المشتري، وتحمل رمز QR للمرحلة الأولى من زاتكا.',
         },
         {
           heading: 'عربي أولاً، وإنجليزي عند الحاجة',
@@ -588,7 +588,7 @@ export const expandedLandingPages: Record<Extract<SeoLandingSlug, Slug>, Record<
         },
         {
           heading: 'Issue one in four steps',
-          body: 'Choose the simplified invoice type, enter your business name, VAT number and address, add each item with its quantity and unit price, then download the PDF. Qaftr adds 15% VAT, totals the invoice and prints the QR code on the page.',
+          body: 'Choose Consumer above the invoice, enter your business name, VAT number and address, add each item with its quantity and unit price, then download the PDF. Qaftr adds 15% VAT, totals the invoice and prints the QR code on the page.',
         },
         {
           heading: 'Check the QR code you issued',
@@ -680,7 +680,7 @@ export const expandedLandingPages: Record<Extract<SeoLandingSlug, Slug>, Record<
         },
         {
           heading: 'أصدر فاتورة في أربع خطوات',
-          body: 'اختر نوع الفاتورة المبسطة، وأدخل اسم منشأتك ورقمها الضريبي وعنوانها، وأضف كل بند بكميته وسعر وحدته، ثم نزّل ملف PDF. يضيف قافتر ضريبة ١٥٪ ويحسب الإجمالي ويطبع رمز QR في الصفحة.',
+          body: 'اختر «فرد» أعلى الفاتورة، وأدخل اسم منشأتك ورقمها الضريبي وعنوانها، وأضف كل بند بكميته وسعر وحدته، ثم نزّل ملف PDF. يضيف قافتر ضريبة ١٥٪ ويحسب الإجمالي ويطبع رمز QR في الصفحة.',
         },
         {
           heading: 'افحص رمز QR الذي أصدرته',

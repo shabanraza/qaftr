@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Check, Copy, MessageCircle, UserRoundPlus, X } from 'lucide-react'
+import { Check, Copy, UserRoundPlus, X } from 'lucide-react'
 import { Alert, AlertDescription } from '#/components/ui/alert'
 import { Badge } from '#/components/ui/badge'
+import { WhatsAppIcon } from '#/components/ui/whatsapp-icon'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
@@ -92,7 +93,7 @@ export function AccountantAccessCard({ lang, members, inviteLink, creating, erro
                   rel="noopener noreferrer"
                   className="no-underline"
                 >
-                  <MessageCircle className="size-4" aria-hidden />
+                  <WhatsAppIcon className="size-5" />
                   {c.whatsapp}
                 </a>
               </Button>

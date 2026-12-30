@@ -4,7 +4,7 @@ import {
   SAUDI_INVOICE_TYPE_STORAGE_KEY,
   createEmptyDraft,
 } from '@zatca/shared'
-import { restoreDraft } from './draft-storage'
+import { loadBusiness, rememberBusiness, restoreDraft } from './draft-storage'
 
 afterEach(() => {
   sessionStorage.clear()
@@ -34,13 +34,32 @@ describe('restoreDraft', () => {
   })
 
   it('applies the remembered invoice type when nothing is stored', () => {
-    localStorage.setItem(SAUDI_INVOICE_TYPE_STORAGE_KEY, 'standard')
-    const current = createEmptyDraft('simplified')
-    expect(restoreDraft(current)).toEqual({ ...current, invoiceType: 'standard' })
+    localStorage.setItem(SAUDI_INVOICE_TYPE_STORAGE_KEY, 'simplified')
+    const current = createEmptyDraft('standard')
+    expect(restoreDraft(current)).toEqual({ ...current, invoiceType: 'simplified' })
   })
 
   it('returns the same object when nothing changes', () => {
-    const current = createEmptyDraft()
+    const current = createEmptyDraft('standard')
     expect(restoreDraft(current)).toBe(current)
+  })
+
+  it('fills the remembered business into a new draft, but not over a saved one', () => {
+    rememberBusiness({ sellerName: 'Najd', sellerVat: '300000000000003', sellerAddress: 'Riyadh', lastNumber: 3 })
+    const current = createEmptyDraft('standard')
+    expect(restoreDraft(current)).toMatchObject({ sellerName: 'Najd', lineItems: current.lineItems })
+    sessionStorage.setItem(INSTANT_INVOICE_DRAFT_KEY, JSON.stringify({ ...current, sellerName: 'Other' }))
+    expect(restoreDraft(current).sellerName).toBe('Other')
+  })
+})
+
+describe('loadBusiness', () => {
+  it('ignores broken or foreign data', () => {
+    for (const bad of ['{', '"x"', '7']) {
+      localStorage.setItem('qaftr:my-business', bad)
+      expect(loadBusiness()).toBeNull()
+    }
+    localStorage.setItem('qaftr:my-business', '{"sellerName":5,"lastNumber":"9"}')
+    expect(loadBusiness()).toEqual({ sellerName: '', sellerVat: '', sellerAddress: '', lastNumber: 0 })
   })
 })

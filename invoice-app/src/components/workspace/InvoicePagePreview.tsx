@@ -91,12 +91,12 @@ export function InvoicePagePreview({
   return (
     <div ref={containerRef} className="relative w-full min-w-0 overflow-hidden" data-testid="invoice-page-preview">
       {!html ? (
-        <div className="flex aspect-[1/1.414] w-full items-center justify-center rounded-md border border-border bg-white">
+        <div className="flex aspect-[1/1.414] w-full items-center justify-center bg-white">
           {failed ? null : <Spinner className="size-6 text-muted-foreground" />}
         </div>
       ) : (
         <div
-          className="overflow-hidden rounded-md border border-border bg-white shadow-sm"
+          className="overflow-hidden bg-white"
           style={{ height: Math.ceil(pageHeight * scale) }}
         >
           <iframe

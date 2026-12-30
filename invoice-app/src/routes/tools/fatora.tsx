@@ -5,6 +5,7 @@ import { ToolBreadcrumb } from '#/components/tools/ToolBreadcrumb'
 import { ToolFaqSection, buildFaqSchema } from '#/components/tools/ToolFaqSection'
 import { langDir, marketingSearchSchema, resolveLang } from '#/lib/marketing/lang'
 import { buildMarketingHead } from '#/lib/marketing/seo'
+import { getInstantInvoiceCopy } from '#/lib/instant-invoice/copy'
 import { getToolsCopy } from '#/lib/tools/copy'
 import { getFatoraFaq } from '#/lib/tools/fatora-faq'
 
@@ -41,14 +42,19 @@ function FatoraToolPage() {
 
   return (
     <MarketingLayout lang={lang} deadline>
-      <div dir={dir} lang={lang} className="qaftr-wrap pb-4 pt-10">
-        <ToolBreadcrumb lang={lang} current={tool.title} />
-        <h1 className="font-[family-name:var(--font-qaftr-display)] text-3xl font-bold text-balance text-foreground md:text-4xl">
-          {tool.title}
-        </h1>
-        <p className="mt-4 max-w-2xl text-muted-foreground">{tool.subtitle}</p>
+      <div
+        dir={dir}
+        lang={lang}
+        className="qaftr-wrap grid items-start gap-x-14 gap-y-5 pb-12 pt-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.4fr)]"
+      >
+        <div>
+          <ToolBreadcrumb lang={lang} current={tool.title} />
+          <h1 className="qaftr-h2">{tool.title}</h1>
+          <p className="mt-3 text-muted-foreground">{tool.subtitle}</p>
+          <p className="mt-3 hidden text-xs text-muted-foreground lg:block">{getInstantInvoiceCopy(lang).disclaimer}</p>
+        </div>
+        <InstantInvoiceTool lang={lang} />
       </div>
-      <InstantInvoiceTool lang={lang} showIntro={false} />
       <ToolFaqSection
         title={lang === 'ar' ? 'أسئلة شائعة' : 'Frequently asked questions'}
         items={faqItems}

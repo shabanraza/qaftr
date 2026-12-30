@@ -9,7 +9,6 @@ import {
   getInstantInvoiceChecklist,
   getSaudiInvoiceTitle,
   resolveSaudiInvoiceType,
-  shouldSuggestStandardInvoice,
 } from "./saudi-invoice-type";
 
 const VALID_VAT = "300000000000003";
@@ -115,20 +114,6 @@ describe("validateInstantInvoiceDraft — standard (B2B)", () => {
       standard({ clientName: "شركة الأفق", clientAddress: "جدة", clientVat: "310 1234 5670 0003" }),
     );
     expect(result).toEqual({ ok: true });
-  });
-});
-
-describe("shouldSuggestStandardInvoice", () => {
-  it("suggests a tax invoice when a simplified draft has a valid buyer VAT number", () => {
-    expect(shouldSuggestStandardInvoice(base({ clientVat: BUYER_VAT }))).toBe(true);
-  });
-
-  it("does not suggest it without a valid buyer VAT number or when already standard", () => {
-    expect(shouldSuggestStandardInvoice(base({ clientVat: "" }))).toBe(false);
-    expect(shouldSuggestStandardInvoice(base({ clientVat: "3001" }))).toBe(false);
-    expect(shouldSuggestStandardInvoice(base({ invoiceType: "standard", clientVat: BUYER_VAT }))).toBe(
-      false,
-    );
   });
 });
 

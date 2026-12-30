@@ -34,16 +34,18 @@ import { Skeleton } from '#/components/ui/skeleton'
 const searchSchema = marketingSearchSchema.extend({
   // Set by the instant invoice tool right after a save.
   saved: z.coerce.number().int().optional().catch(undefined),
+  /** Number on the PDF downloaded before saving, when the account gave another. */
+  pdf: z.coerce.number().int().positive().optional().catch(undefined),
 })
 
 export const Route = createFileRoute('/invoices/$id')({
   validateSearch: searchSchema,
-  beforeLoad: async ({ search }) => {
+  beforeLoad: async ({ search, location }) => {
     if (typeof window === 'undefined') return
 
     const session = await authClient.getSession()
     if (!session.data?.user) {
-      throw redirect(buildSignedOutRedirect(search))
+      throw redirect(buildSignedOutRedirect(search, location.pathname))
     }
   },
   loader: async ({ context, params }) => {
@@ -69,7 +71,7 @@ export const Route = createFileRoute('/invoices/$id')({
 
 function InvoiceDetailPage() {
   const { id } = Route.useParams()
-  const { lang: searchLang, saved } = Route.useSearch()
+  const { lang: searchLang, saved, pdf } = Route.useSearch()
   const lang = resolveLang({ lang: searchLang })
   const dir = langDir(lang)
   const toolCopy = getInstantInvoiceCopy(lang)
@@ -146,7 +148,7 @@ function InvoiceDetailPage() {
           </Link>
         </Button>
 
-        {saved === 1 ? <SavedInvoiceNotice lang={lang} /> : null}
+        {saved === 1 ? <SavedInvoiceNotice lang={lang} number={invoice?.seqNumber} pdfNumber={pdf} /> : null}
 
         {isLoading || !invoice ? (
           <div className="mt-8 flex flex-col gap-3">

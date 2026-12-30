@@ -18,10 +18,11 @@ vi.mock('#/lib/auth-client', () => ({
   authClient: { useSession: () => ({ data: null }), getSession: vi.fn() },
 }))
 vi.mock('#/integrations/trpc/react', () => ({
-  useTRPC: () => ({ instantInvoice: { save: { mutationOptions: () => ({}) } } }),
+  useTRPC: () => ({ instantInvoice: { save: { mutationOptions: () => ({}) }, nextNumber: { queryOptions: () => ({}) } } }),
 }))
 vi.mock('@tanstack/react-query', () => ({
   useMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useQuery: () => ({ data: undefined }),
 }))
 vi.stubGlobal(
   'ResizeObserver',

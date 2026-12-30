@@ -50,7 +50,6 @@ export {
   getSaudiInvoiceTitle,
   isSaudiInvoiceType,
   resolveSaudiInvoiceType,
-  shouldSuggestStandardInvoice,
   computeLineVat,
   isIsoCalendarDate,
   saudiCalendarDay,
