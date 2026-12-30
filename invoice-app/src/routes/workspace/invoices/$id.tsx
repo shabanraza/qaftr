@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { documentNumber, isNote } from '#/lib/zatca/document-kind'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Spinner } from '#/components/ui/spinner'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTRPC } from '#/integrations/trpc/react'
@@ -17,6 +17,8 @@ import { DocumentPage } from '#/components/workspace/DocumentActions'
 import { DocumentView } from '#/components/workspace/DocumentView'
 import { eventsToShow } from '#/lib/workspace/invoice-events'
 import { formatDocDate, savedInvoiceType, whatsappMessage, whatsappUrl } from '#/lib/workspace/document-display'
+import { downloadText } from '#/lib/workspace/download-text'
+import { awaitsClearance } from '#/lib/zatca/status-copy'
 import { savedInvoiceToPdf } from '#/lib/workspace/saved-invoice-pdf'
 import { Alert, AlertDescription } from '#/components/ui/alert'
 import { Button } from '#/components/ui/button'
@@ -83,9 +85,19 @@ function WorkspaceInvoiceDetailPage() {
   const refreshInvoice = () => {
     void queryClient.invalidateQueries(trpc.invoices.get.queryFilter({ id }))
     void queryClient.invalidateQueries(trpc.invoices.list.queryFilter())
+    void queryClient.invalidateQueries(trpc.zatca.status.queryFilter())
   }
   const issueMutation = useMutation({ ...trpc.zatca.issueInvoice.mutationOptions(), onSettled: refreshInvoice })
   const retryMutation = useMutation({ ...trpc.zatca.retrySubmission.mutationOptions(), onSettled: refreshInvoice })
+  const xmlMutation = useMutation(trpc.zatca.xml.mutationOptions())
+  // A saved invoice of a connected business is queued: send it as soon as it is shown, once.
+  const autoSent = useRef<string | null>(null)
+  const sendNow = invoice?.zatcaStatus === 'queued' && new Date(invoice.issueDate) <= new Date()
+  useEffect(() => {
+    if (!sendNow || autoSent.current === id) return
+    autoSent.current = id
+    issueMutation.mutate({ invoiceId: id })
+  }, [sendNow, id, issueMutation])
   const noteMutation = useMutation({
     ...trpc.zatca.createNote.mutationOptions(),
     onSettled: refreshInvoice,
@@ -199,6 +211,8 @@ function WorkspaceInvoiceDetailPage() {
   const payable = !isNote(invoice.zatcaKind)
   const paid = invoice.status === 'paid'
   const log = eventsToShow(events)
+  const connected = Boolean(zatcaStatus?.unit && !zatcaStatus.gate)
+  const held = awaitsClearance(invoice, savedInvoiceType(invoice)) && (connected || invoice.zatcaStatus !== 'queued')
 
   return (
     <WorkspaceShell
@@ -229,6 +243,7 @@ function WorkspaceInvoiceDetailPage() {
               size="sm"
               variant="outline"
               aria-label={`${copy.shareVia} ${copy.whatsapp}`}
+              disabled={held}
               onClick={() => handleWhatsAppShare()}
             >
               {/* Short on phones, so the actions fit on one row. */}
@@ -241,7 +256,7 @@ function WorkspaceInvoiceDetailPage() {
               type="button"
               size="sm"
               variant={payable && !paid ? 'outline' : 'default'}
-              disabled={downloading}
+              disabled={downloading || held}
               onClick={() => void handleDownload()}
             >
               {downloading ? copy.loading : toolCopy.downloadPdf}
@@ -311,7 +326,15 @@ function WorkspaceInvoiceDetailPage() {
         <ZatcaInvoicePanel
           lang={lang}
           invoice={invoice}
-          connected={Boolean(zatcaStatus?.unit && !zatcaStatus.gate)}
+          connected={connected}
+          allowance={zatcaStatus?.allowance ?? null}
+          problem={zatcaStatus?.problem ?? null}
+          awaitingClearance={held}
+          sending={issueMutation.isPending}
+          onXml={async () => {
+            const { xml, fileName } = await xmlMutation.mutateAsync({ invoiceId: invoice.id })
+            downloadText(fileName, xml, 'application/xml')
+          }}
           onIssue={() => issueMutation.mutateAsync({ invoiceId: invoice.id })}
           onRetry={() => retryMutation.mutateAsync({ invoiceId: invoice.id })}
           {...(isNote(invoice.zatcaKind)

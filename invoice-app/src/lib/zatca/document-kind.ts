@@ -13,3 +13,6 @@ export function amountSign(kind?: DocumentKind | null): 1 | -1 {
 }
 
 export const isNote = (kind?: DocumentKind | null) => kind === 'credit-note' || kind === 'debit-note'
+
+/** Never signed: can still be edited or deleted, and takes no place in the ZATCA chain. */
+export const isUnsent = (zatcaStatus: string) => zatcaStatus === 'not_required' || zatcaStatus === 'draft' || zatcaStatus === 'queued'

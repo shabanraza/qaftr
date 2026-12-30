@@ -1,7 +1,11 @@
+import type { ComponentProps } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { ZatcaOnboardingCard } from './ZatcaOnboardingCard'
+import { ZatcaOnboardingCard as Card } from './ZatcaOnboardingCard'
 import type { ZatcaOnboardingStatus } from './ZatcaOnboardingCard'
+
+const actions = { onRenew: vi.fn(async (_v: { otp?: string }) => undefined), onAutoSend: vi.fn(async (_on: boolean) => undefined) }
+const ZatcaOnboardingCard = (p: Omit<ComponentProps<typeof Card>, keyof typeof actions> & Partial<typeof actions>) => <Card {...actions} {...p} />
 
 const READY: ZatcaOnboardingStatus = {
   env: 'sandbox',
@@ -9,6 +13,8 @@ const READY: ZatcaOnboardingStatus = {
   hasBusiness: true,
   sellerReady: true,
   sandboxOtp: '123345',
+  allowance: { used: 0, limit: 3 },
+  problem: null,
   unit: null,
 }
 
@@ -65,10 +71,12 @@ describe('ZatcaOnboardingCard', () => {
     expect((await screen.findByRole('alert')).textContent).toMatch(/رمز التحقق غير صحيح أو منتهي/)
   })
 
-  it('shows the Pro requirement for real environments on the free plan', () => {
-    render(<ZatcaOnboardingCard lang="en" status={{ ...READY, env: 'production', gate: 'ZATCA_PRO_REQUIRED' }} onOnboard={vi.fn()} />)
-    expect(screen.getByText(/needs the Pro plan/)).toBeTruthy()
-    expect(screen.queryByRole('button', { name: /Connect to ZATCA/ })).toBeNull()
+  it('tells the owner how to get the OTP, per environment', () => {
+    const { rerender } = render(<ZatcaOnboardingCard lang="en" status={{ ...READY, env: 'production', sandboxOtp: null }} onOnboard={vi.fn()} />)
+    expect(screen.getByText(/Onboard new solution unit\/device/)).toBeTruthy()
+    expect(screen.queryByText(/Simulation Portal/)).toBeNull()
+    rerender(<ZatcaOnboardingCard lang="en" status={{ ...READY, env: 'simulation', sandboxOtp: null }} onOnboard={vi.fn()} />)
+    expect(screen.getByText(/Simulation Portal/)).toBeTruthy()
   })
 
   it('shows the connected device once onboarded', () => {
@@ -84,6 +92,7 @@ describe('ZatcaOnboardingCard', () => {
             egsSerial: '1-Qaftr|2-Web|3-x',
             certNotAfter: new Date('2031-11-13T00:00:00Z'),
             createdAt: new Date('2026-11-13T00:00:00Z'),
+            autoSend: true,
           },
         }}
         onOnboard={vi.fn()}
@@ -103,11 +112,48 @@ describe('ZatcaOnboardingCard', () => {
         lang="en"
         status={{
           ...READY,
-          unit: { id: 'u1', status: 'active', commonName: 'Qaftr-EGS-x', egsSerial: 's', certNotAfter: soon, createdAt: new Date() },
+          unit: { id: 'u1', status: 'active', commonName: 'Qaftr-EGS-x', egsSerial: 's', certNotAfter: soon, createdAt: new Date(), autoSend: true },
         }}
         onOnboard={vi.fn()}
       />,
     )
     expect(screen.getByRole('alert').textContent).toMatch(/expires in 10 days/)
+  })
+
+  const unit = { id: 'u1', status: 'active', commonName: 'Qaftr-EGS-x', egsSerial: 's', certNotAfter: new Date('2036-01-01'), createdAt: new Date(), autoSend: true }
+
+  it('renews the certificate with a new OTP', async () => {
+    const onRenew = vi.fn(async (_v: { otp?: string }) => undefined)
+    render(<ZatcaOnboardingCard lang="en" status={{ ...READY, env: 'production', sandboxOtp: null, unit, problem: 'RECONNECT_REQUIRED' }} onOnboard={vi.fn()} onRenew={onRenew} />)
+    expect(screen.getByRole('alert').textContent).toMatch(/no longer accepts/)
+    expect(screen.queryByText('Connected to ZATCA')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Renew certificate' }))
+    expect(screen.getByText(/Renewing Existing Cryptographic Stamp/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Renew certificate' }))
+    expect(await screen.findByText(/6 digits/)).toBeTruthy()
+    fireEvent.change(screen.getByLabelText(/One-time password/), { target: { value: '654321' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Renew certificate' }))
+    await waitFor(() => expect(onRenew).toHaveBeenCalledWith({ otp: '654321' }))
+    expect(await screen.findByText('Certificate renewed.')).toBeTruthy()
+  })
+
+  it('shows the free allowance, and none on Pro', () => {
+    const { rerender } = render(<ZatcaOnboardingCard lang="en" status={{ ...READY, unit, allowance: { used: 2, limit: 3 } }} onOnboard={vi.fn()} />)
+    expect(screen.getByTestId('zatca-allowance').textContent).toMatch(/2 of 3 invoices/)
+    rerender(<ZatcaOnboardingCard lang="en" status={{ ...READY, unit, allowance: { used: 40, limit: null } }} onOnboard={vi.fn()} />)
+    expect(screen.queryByTestId('zatca-allowance')).toBeNull()
+  })
+
+  it('turns automatic sending off', () => {
+    const onAutoSend = vi.fn(async (_on: boolean) => undefined)
+    render(<ZatcaOnboardingCard lang="en" status={{ ...READY, unit }} onOnboard={vi.fn()} onAutoSend={onAutoSend} />)
+    fireEvent.click(screen.getByRole('checkbox'))
+    expect(onAutoSend).toHaveBeenCalledWith(false)
+  })
+
+  it('offers to connect again when the VAT number changed', () => {
+    render(<ZatcaOnboardingCard lang="en" status={{ ...READY, env: 'production', sandboxOtp: null, unit, problem: 'VAT_NUMBER_CHANGED' }} onOnboard={vi.fn()} />)
+    expect(screen.getByRole('button', { name: /Connect to ZATCA/ })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Renew certificate' })).toBeNull()
   })
 })

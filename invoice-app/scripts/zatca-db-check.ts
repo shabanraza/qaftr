@@ -8,6 +8,7 @@ import { eq, sql } from 'drizzle-orm'
 import { FIRST_INVOICE_PIH } from '@zatca/shared/zatca-phase2'
 import { db } from '../src/db'
 import { businesses, egsUnits, invoices, user, zatcaReplacedDocuments, zatcaSubmissions } from '../src/db/schema'
+import { startOfCurrentMonth } from '../src/lib/billing/free-plan'
 import { claimChain, saveOutcome, zatcaUsage } from '../src/lib/zatca/egs-store'
 import type { ChainClaim, IssueOutcome } from '../src/lib/zatca/issue'
 
@@ -22,7 +23,7 @@ const party = { vatNumber: null, street: null, buildingNumber: null, additionalN
 const chain = async () => (await db.select().from(egsUnits).where(eq(egsUnits.id, id)))[0]!
 const get = async (n: number) => (await db.select().from(invoices).where(eq(invoices.id, `${id}-${n}`)))[0]!
 let seq = 0
-const add = async (kind: 'invoice' | 'credit-note' = 'invoice') => {
+const add = async (kind: ChainClaim['kind'] = 'invoice') => {
   const n = ++seq
   await db.insert(invoices).values({ id: `${id}-${n}`, ownerId: id, businessId: id, seqNumber: n, subtotal: '1', vatAmount: '0.15', total: '1.15', zatcaKind: kind })
   return n
@@ -73,9 +74,25 @@ try {
   check('two invoices race for the last free place: one gets it', last.filter(Boolean).length === 1 && (await zatcaUsage(id, 'sandbox')) === 3, last)
   const blocked = losers[1 + last.indexOf(false)]!
   check('fourth free invoice is refused', !(await next(blocked, 3)).won)
-  const note = await add('credit-note')
-  check('a credit note is still allowed at the limit', (await next(note, null, null, 'credit-note')).won)
-  check('and takes no place', (await zatcaUsage(id, 'sandbox')) === 3)
+  for (const kind of ['credit-note', 'debit-note'] as const) {
+    check(`a ${kind} is still allowed at the limit`, (await next(await add(kind), null, null, kind)).won)
+  }
+  check('and notes take no place', (await zatcaUsage(id, 'sandbox')) === 3)
+
+  // Month rollover: age two of the three places to the last moment of last month.
+  const lastMonth = new Date(startOfCurrentMonth().getTime() - 1000)
+  const setSigned = (n: number, signedAt: Date) => db.update(invoices).set({ signedAt }).where(eq(invoices.id, `${id}-${n}`))
+  const held = five.filter((n) => n !== blocked)
+  await setSigned(held[0]!, lastMonth)
+  check('an invoice sent last month frees its place this month', (await zatcaUsage(id, 'sandbox')) === 2)
+  const aged = await get(held[0]!)
+  await saveOutcome(id, aged.id, aged.zatcaUuid!, outcome('signed', { httpStatus: 0 }))
+  check('retrying it this month does not count it again', (await zatcaUsage(id, 'sandbox')) === 2)
+  await setSigned(held[0]!, startOfCurrentMonth())
+  check('the first moment of this month counts', (await zatcaUsage(id, 'sandbox')) === 3)
+  const again = await get(held[0]!)
+  await saveOutcome(id, again.id, again.zatcaUuid!, outcome('signed', { httpStatus: 0 }))
+  check('retrying in the same month counts once', (await zatcaUsage(id, 'sandbox')) === 3)
 
   const w = await get(winner)
   await saveOutcome(id, w.id, w.zatcaUuid!, outcome('rejected', { httpStatus: 400, lastError: { codes: ['X'], messages: [], retryable: false, httpStatus: 400 } }))

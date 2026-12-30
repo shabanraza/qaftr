@@ -7,8 +7,8 @@ import { computeInvoiceTotals, totalsMatch } from "@zatca/shared";
 import { createTRPCRouter, protectedProcedure } from "../init";
 import { isUniqueViolation, nextInvoiceSeq, retireInvoiceSeq } from "../invoice-seq";
 import { throwNotFound } from "../errors";
-import { FREE_INVOICE_LIMIT } from "./billing";
-import { isUnsent } from "#/lib/zatca/egs-store";
+import { FREE_INVOICE_LIMIT, startOfCurrentMonth } from "#/lib/billing/free-plan";
+import { isUnsent } from "#/lib/zatca/document-kind";
 import { initialZatcaStatus } from "#/lib/zatca/queue";
 import { withEffectiveStatus } from "#/lib/workspace/invoice-status";
 
@@ -145,9 +145,7 @@ export const invoicesRouter = createTRPCRouter({
 
     const isPro = entitlement?.plan === "pro" && entitlement.status === "active";
     if (!isPro) {
-      const monthStart = new Date();
-      monthStart.setDate(1);
-      monthStart.setHours(0, 0, 0, 0);
+      const monthStart = startOfCurrentMonth();
 
       const [countRow] = await db
         .select({ count: sql<number>`count(*)::int` })

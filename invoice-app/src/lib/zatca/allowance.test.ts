@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
+import { FREE_INVOICE_LIMIT } from '#/lib/billing/free-plan'
 import { FREE_ZATCA_INVOICE_LIMIT, allowanceLeft, limitFor, zatcaAllowance } from './allowance'
 
 const pro = { plan: 'pro', status: 'active' }
 
 describe('free ZATCA allowance', () => {
-  it('is three invoices in total', () => {
+  it('is three invoices a month, as for saved invoices', () => {
     expect(FREE_ZATCA_INVOICE_LIMIT).toBe(3)
+    expect(FREE_ZATCA_INVOICE_LIMIT).toBe(FREE_INVOICE_LIMIT)
     expect(allowanceLeft(zatcaAllowance(undefined, 2))).toBe(true)
     expect(allowanceLeft(zatcaAllowance(undefined, 3))).toBe(false)
     expect(allowanceLeft(zatcaAllowance({ plan: 'pro', status: 'past_due' }, 3))).toBe(false)

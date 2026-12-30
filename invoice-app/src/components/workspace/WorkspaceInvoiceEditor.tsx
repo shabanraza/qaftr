@@ -39,7 +39,7 @@ type Props = {
   /** Next invoice number, for the preview only (the server assigns the real one). */
   nextSeq: number
   zatcaConnected: boolean
-  onSave: (input: CreateInvoiceInput, opts: { sendToZatca: boolean }) => Promise<void>
+  onSave: (input: CreateInvoiceInput) => Promise<void>
   /** Save a new customer, or changes to the one with this id; resolves to the customer's id. */
   onSaveCustomer: (form: ClientForm, id?: string) => Promise<string>
 }
@@ -187,7 +187,7 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
     setLimitHit(false)
     try {
       const input = buildCreateInvoiceInput({ business, client, lines, notes, supplyDate, dueDate, poNumber, issueDate: new Date(), status })
-      await onSave(input, { sendToZatca: status === 'unpaid' && zatcaConnected && !issues.includes('BUYER_INCOMPLETE') })
+      await onSave(input)
       clearEditorDraft()
     } catch (err) {
       // Server error codes (e.g. FREE_INVOICE_LIMIT) have their own message.

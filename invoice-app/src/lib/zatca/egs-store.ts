@@ -8,6 +8,7 @@ import { db } from '#/db'
 import { egsUnits, invoices, zatcaCredentials, zatcaSubmissions } from '#/db/schema'
 import { keyRingFromProcessEnv, openCredentialSecrets } from './credential-crypto'
 import type { ChainClaim, IssueOutcome, SigningCredential } from './issue'
+import { startOfCurrentMonth } from '#/lib/billing/free-plan'
 import type { OnboardingEnv } from './onboarding'
 import { riyadhInstant } from './riyadh-time'
 
@@ -21,15 +22,16 @@ export async function readChain(egsUnitId: string) {
   return row
 }
 
-/** Statuses of invoices that never reached a ZATCA chain. */
-const UNSENT = ['not_required', 'draft', 'queued'] as const
-
-/** Invoices of this account that hold a place in the free allowance (see allowance.ts). */
+/**
+ * Invoices of this account that hold a place in this month's free allowance (see
+ * allowance.ts). signed_at is set once per document, so a retry never moves or adds one.
+ */
 const heldPlaces = (ownerId: string, env: OnboardingEnv, exceptInvoiceId: string | null) => sql`
   SELECT count(*)::int FROM invoices i JOIN egs_units u ON u.id = i.egs_unit_id
    WHERE i.owner_id = ${ownerId} AND u.env = ${env}
      AND coalesce(i.zatca_kind, 'invoice') = 'invoice'
      AND i.zatca_status NOT IN ('not_required', 'draft', 'queued', 'rejected')
+     AND i.signed_at >= ${startOfCurrentMonth().toISOString()}::timestamp
      AND i.id IS DISTINCT FROM ${exceptInvoiceId}::text`
 
 export async function zatcaUsage(ownerId: string, env: OnboardingEnv, exceptInvoiceId: string | null = null): Promise<number> {
@@ -45,7 +47,7 @@ export interface ClaimContext {
   env: OnboardingEnv
   /** UUID of the refused (or test-environment) document this one replaces. */
   replacesUuid: string | null
-  /** Free allowance to enforce; null = none. */
+  /** Free allowance for the month to enforce; null = none. */
   limit: number | null
 }
 
@@ -167,8 +169,6 @@ export async function unqueue(invoiceId: string, code: string): Promise<void> {
     .set({ zatcaStatus: 'not_required', zatcaLastError: { codes: [code], messages: [], retryable: false, httpStatus: 0 }, updatedAt: new Date() })
     .where(and(eq(invoices.id, invoiceId), eq(invoices.zatcaStatus, 'queued')))
 }
-
-export const isUnsent = (status: string) => (UNSENT as readonly string[]).includes(status)
 
 export async function submissionCount(invoiceId: string): Promise<number> {
   const [row] = await db

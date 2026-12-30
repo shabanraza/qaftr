@@ -9,8 +9,8 @@ import { createZatcaClient } from '@zatca/shared/zatca-phase2'
 import { db } from '#/db'
 import { businesses, clients, egsUnits, entitlements, invoices, lineItems } from '#/db/schema'
 import { limitFor } from './allowance'
-import { documentNumber } from './document-kind'
-import { claimChain, isUnsent, loadSigningCredential, readChain, saveOutcome, submissionCount, unqueue, zatcaUsage } from './egs-store'
+import { documentNumber, isUnsent } from './document-kind'
+import { claimChain, loadSigningCredential, readChain, saveOutcome, submissionCount, unqueue, zatcaUsage } from './egs-store'
 import { toZatcaDocument } from './invoice-mapping'
 import { IssueError, issueInvoice } from './issue'
 import type { ZatcaIssueStatus } from './issue'
@@ -35,7 +35,7 @@ export async function activeUnit(businessId: string, env: OnboardingEnv) {
 const refuse = (message: string) => new TRPCError({ code: 'PRECONDITION_FAILED', message })
 
 /** Codes that only the user can resolve; anything else is worth another try. */
-const TEMPORARY = new Set(['CHAIN_BUSY', 'CERT_EXPIRED', 'RECONNECT_REQUIRED'])
+const TEMPORARY = new Set(['CHAIN_BUSY', 'CERT_EXPIRED', 'RECONNECT_REQUIRED', 'ISSUE_DATE_IN_FUTURE'])
 
 export async function issueStored(ownerId: string, invoice: InvoiceRow, env: OnboardingEnv) {
   try {

@@ -12,7 +12,7 @@ import { db } from "#/db";
 import { businesses, clients, entitlements, invoices, lineItems } from "#/db/schema";
 import { createTRPCRouter, protectedProcedure } from "../init";
 import { isUniqueViolation, nextInvoiceSeq } from "../invoice-seq";
-import { FREE_INVOICE_LIMIT } from "./billing";
+import { FREE_INVOICE_LIMIT, startOfCurrentMonth } from "#/lib/billing/free-plan";
 import { numberForSavedInvoice } from "#/lib/instant-invoice/invoice-number";
 
 const lineItemInput = z.object({
@@ -100,9 +100,7 @@ export const instantInvoiceRouter = createTRPCRouter({
 
     const isPro = entitlement?.plan === "pro" && entitlement.status === "active";
     if (!isPro) {
-      const monthStart = new Date();
-      monthStart.setDate(1);
-      monthStart.setHours(0, 0, 0, 0);
+      const monthStart = startOfCurrentMonth();
 
       const [countRow] = await db
         .select({ count: sql<number>`count(*)::int` })

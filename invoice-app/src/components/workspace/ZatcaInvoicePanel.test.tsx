@@ -68,6 +68,45 @@ describe('ZatcaInvoicePanel', () => {
   })
 })
 
+describe('ZatcaInvoicePanel limits and refusals', () => {
+  const base = { lang: 'en' as const, connected: true, onIssue: vi.fn(async () => undefined), onRetry: vi.fn(async () => undefined) }
+  const rejected = {
+    ...unsigned,
+    zatcaStatus: 'rejected',
+    icv: 4,
+    zatcaLastError: { codes: ['BR-KSA-44'], messages: [{ code: 'BR-KSA-44', message: 'raw' }], retryable: false, httpStatus: 400 },
+  }
+
+  it('offers an upgrade instead of sending at the free limit', () => {
+    render(<ZatcaInvoicePanel {...base} invoice={unsigned} allowance={{ used: 3, limit: 3 }} />)
+    expect(screen.queryByRole('button', { name: /Send to ZATCA/ })).toBeNull()
+    expect(screen.getByTestId('zatca-limit').textContent).toMatch(/3 invoices to ZATCA this month/)
+    expect(screen.getByRole('link').getAttribute('href')).toBe('/workspace/billing?lang=en')
+  })
+
+  it('lets a refused invoice be corrected and sent again even at the limit, and says what is wrong', async () => {
+    const onIssue = vi.fn(async () => undefined)
+    render(<ZatcaInvoicePanel {...base} onIssue={onIssue} invoice={rejected} allowance={{ used: 3, limit: 3 }} />)
+    expect(screen.getByText(/customer’s VAT number is wrong/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Correct and send again' }))
+    await waitFor(() => expect(onIssue).toHaveBeenCalled())
+  })
+
+  it('does not offer to sign with an expired certificate, but still retries a signed invoice', () => {
+    const { rerender } = render(<ZatcaInvoicePanel {...base} invoice={unsigned} problem="CERT_EXPIRED" />)
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(screen.getByText(/certificate has expired/)).toBeTruthy()
+    rerender(<ZatcaInvoicePanel {...base} invoice={{ ...unsigned, zatcaStatus: 'signed', icv: 1 }} problem="CERT_EXPIRED" />)
+    expect(screen.getByRole('button', { name: 'Retry sending' })).toBeTruthy()
+  })
+
+  it('warns not to hand over an uncleared tax invoice, and offers no XML yet', () => {
+    render(<ZatcaInvoicePanel {...base} invoice={{ ...unsigned, zatcaStatus: 'pending_clearance', icv: 2 }} awaitingClearance onXml={vi.fn()} />)
+    expect(screen.getByText(/before ZATCA clears it/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /XML/ })).toBeNull()
+  })
+})
+
 describe('ZatcaInvoicePanel credit and debit notes', () => {
   const cleared = { zatcaStatus: 'cleared', icv: 7, zatcaSubtype: 'standard' as const, zatcaLastError: null }
   const originalLines = [{ description: 'Consulting', qty: '2', unitPrice: '100' }]

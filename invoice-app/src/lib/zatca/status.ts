@@ -14,7 +14,7 @@ export function buildZatcaStatus<Unit extends { vatNumber: string | null; creden
   business: StatusBusiness | undefined
   entitlement: { plan: string; status: string } | undefined
   unit: Unit | undefined
-  /** Invoices holding a place in the free allowance. */
+  /** Invoices holding a place in this month's free allowance. */
   used: number
   now?: Date
 }) {

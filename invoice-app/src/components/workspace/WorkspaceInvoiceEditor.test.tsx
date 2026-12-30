@@ -169,16 +169,15 @@ describe('WorkspaceInvoiceEditor', () => {
     fillFirstLine()
     fireEvent.click(screen.getAllByRole('button', { name: 'Save draft' })[0]!)
     await waitFor(() => expect(onSave).toHaveBeenCalled())
-    const [input, opts] = onSave.mock.calls[0] as unknown as [Record<string, unknown>, { sendToZatca: boolean }]
+    const [input] = onSave.mock.calls[0] as unknown as [Record<string, unknown>]
     expect(input).toMatchObject({ businessId: 'b1', clientId: 'c1', status: 'draft', total: '1150.00' })
-    expect(opts.sendToZatca).toBe(false)
   })
 
   it('offers to send to ZATCA when connected', async () => {
     const { onSave } = setup({ zatcaConnected: true })
     fillFirstLine()
     fireEvent.click(screen.getAllByRole('button', { name: 'Save and send to ZATCA' })[0]!)
-    await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ status: 'unpaid' }), { sendToZatca: true }))
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ status: 'unpaid' })))
   })
 
   it('warns when a business customer has no full address', () => {

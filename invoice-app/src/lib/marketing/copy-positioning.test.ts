@@ -280,8 +280,8 @@ describe('SEO titles and descriptions', () => {
 })
 
 describe('Phase 2 status: private beta with an early-access list', () => {
-  // Phase 2 runs on ZATCA's simulation environment with beta businesses only, so no
-  // page may say it is available, and none should still say "not yet" without the beta.
+  // Phase 2 is proven on ZATCA's public test environment only, never yet with a real
+  // taxpayer, so no page may say it is available or that businesses are testing it, and none should still say "not yet" without the beta.
   const PHASE2_Q = /Phase 2|المرحلة الثانية|الربط والتكامل/
   const SUPPORT_Q = /Does Qaftr (support|cover)|هل (يدعم|يغطي) قافتر|هل قافتر يدعم|enough for ZATCA|يكفي قافتر/
 
@@ -305,6 +305,7 @@ describe('Phase 2 status: private beta with an early-access list', () => {
       for (const a of answers) {
         expect(a).toMatch(lang === 'en' ? /private beta/ : /تجريبية خاصة/)
         expect(a).toContain('support@qaftr.com')
+        expect(a).not.toMatch(/group of businesses|عدد محدود من المنشآت/)
         expect(a).not.toMatch(/^(Not yet|ليس بعد)/)
       }
     })
@@ -323,7 +324,7 @@ describe('home sections below the hero', () => {
     it(`calls Phase 2 a private beta wherever the home page mentions it [${lang}]`, () => {
       const c = getHomeContent(lang)
       expect(c.phases.two.status).toMatch(lang === 'en' ? /private beta/i : /تجريبية خاصة/)
-      expect(c.phases.two.body).toMatch(lang === 'en' ? /simulation environment/ : /بيئة المحاكاة/)
+      expect(c.phases.two.body).toMatch(lang === 'en' ? /test environment/ : /بيئة الاختبار/)
       expect(text(c.features)).not.toMatch(/Phase 2|المرحلة الثانية|الربط والتكامل/)
       const phase2Row = getComparison(lang).rows.find((r) => r.id === 'phase2')!
       expect(phase2Row.cells[0].text).toMatch(lang === 'en' ? /private beta/i : /تجريبية خاصة/)

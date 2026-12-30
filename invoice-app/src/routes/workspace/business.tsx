@@ -66,9 +66,12 @@ function WorkspaceBusinessPage() {
     ...trpc.seat.revoke.mutationOptions(),
     onSuccess: () => void queryClient.invalidateQueries(trpc.seat.members.queryFilter()),
   })
+  const refreshZatca = () => void queryClient.invalidateQueries(trpc.zatca.status.queryFilter())
+  const renew = useMutation({ ...trpc.zatca.renew.mutationOptions(), onSuccess: refreshZatca })
+  const autoSend = useMutation({ ...trpc.zatca.setAutoSend.mutationOptions(), onSuccess: refreshZatca })
   const onboard = useMutation({
     ...trpc.zatca.onboard.mutationOptions(),
-    onSuccess: () => void queryClient.invalidateQueries(trpc.zatca.status.queryFilter()),
+    onSuccess: refreshZatca,
   })
 
   return (
@@ -105,7 +108,13 @@ function WorkspaceBusinessPage() {
             )}
           </div>
           {zatcaStatus ? (
-            <ZatcaOnboardingCard lang={lang} status={zatcaStatus} onOnboard={(values) => onboard.mutateAsync(values)} />
+            <ZatcaOnboardingCard
+              lang={lang}
+              status={zatcaStatus}
+              onOnboard={(values) => onboard.mutateAsync(values)}
+              onRenew={(values) => renew.mutateAsync(values)}
+              onAutoSend={(on) => autoSend.mutateAsync({ on })}
+            />
           ) : zatcaQuery.isError ? (
             <div className="border-b border-border">
               <WorkspaceError lang={lang} onRetry={() => void zatcaQuery.refetch()} />
