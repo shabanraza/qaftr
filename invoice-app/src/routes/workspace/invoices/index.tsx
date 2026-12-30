@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { documentNumber, isUnsent } from '#/lib/zatca/document-kind'
+import { documentNumber } from '#/lib/zatca/document-kind'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTRPC } from '#/integrations/trpc/react'
 import { NewDocumentButton, WorkspaceShell } from '#/components/workspace/WorkspaceShell'
@@ -201,7 +201,7 @@ function WorkspaceInvoicesPage() {
                   </td>
                   <td className="px-2 py-3 text-end">
                     {/* Documents sent to ZATCA are locked; they are corrected with a note. */}
-                    {isUnsent(invoice.zatcaStatus) ? (
+                    {!invoice.locked ? (
                       <DeleteDocumentButton
                         lang={lang}
                         name={documentNumber(invoice.seqNumber, invoice.zatcaKind)}

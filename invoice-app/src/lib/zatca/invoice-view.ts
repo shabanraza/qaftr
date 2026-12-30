@@ -10,7 +10,8 @@
 import type { SaudiInvoiceType } from '@zatca/shared'
 import type { invoices } from '#/db/schema'
 import type { OnboardingEnv } from './onboarding'
-import { riyadhInstant } from './riyadh-time'
+import { isUnsent } from './document-kind'
+import { riyadhDateTime, riyadhInstant } from './riyadh-time'
 
 type Row = typeof invoices.$inferSelect
 
@@ -48,9 +49,16 @@ export function viewInvoice<T extends Row>(row: T, units: ViewUnit[], env: Onboa
     /** The date printed on the invoice: the e-invoice's own once ZATCA has one (BT-2). */
     documentDate: live && row.issueDateKsa && row.issueTimeKsa ? new Date(riyadhInstant(row.issueDateKsa, row.issueTimeKsa)) : row.issueDate,
   }
-  if (!env || !sentTo || sentTo === env) return base
+  const view = {
+    ...base,
+    /** The user's own date, when the printed one is another day. Reports go by it. */
+    enteredDate: riyadhDateTime(base.documentDate).date === riyadhDateTime(row.issueDate).date ? null : row.issueDate,
+    /** Signed at some time, also as a test: the server refuses to delete or correct it. */
+    locked: row.icv !== null || !isUnsent(row.zatcaStatus),
+  }
+  if (!env || !sentTo || sentTo === env) return view
   // Tested earlier, before this deployment moved on: here it was never sent.
-  return { ...base, zatcaTest: env !== 'production', zatcaStatus: 'not_required' as const, zatcaLastError: null, icv: null, zatcaSubtype: null, clearedXmlMissing: false }
+  return { ...view, zatcaTest: env !== 'production', zatcaStatus: 'not_required' as const, zatcaLastError: null, icv: null, zatcaSubtype: null, clearedXmlMissing: false }
 }
 
 /** True while a tax invoice of a connected business may not be given to the customer. */

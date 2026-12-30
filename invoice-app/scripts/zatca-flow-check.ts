@@ -229,6 +229,9 @@ try {
     answer = 'accept'
     // Still the made-up ZATCA: no request leaves this machine.
     process.env.ZATCA_ENV = 'production'
+    const now = (await test.invoices.list())[0]!
+    check('tested before going live: locked, as the server refuses', now.locked === true && now.zatcaStatus === 'not_required', now)
+    check('it does', (await code(test.invoices.delete({ id: tested }))) === 'INVOICE_LOCKED' && (await code(test.invoices.recalculate({ id: tested }))) === 'INVOICE_LOCKED')
     check('gone live since, not connected there: not held', (await test.invoices.get({ id: tested })).zatcaHold === false)
     const live = (o: { autoSend?: boolean } = {}) => shop({ ...o, env: 'production' })
     const hold = async (a: Awaited<ReturnType<typeof shop>>, id: string) => (await a.invoices.get({ id })).zatcaHold

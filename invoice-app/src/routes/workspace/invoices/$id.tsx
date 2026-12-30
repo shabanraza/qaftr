@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { documentNumber, isNote, isUnsent } from '#/lib/zatca/document-kind'
+import { documentNumber, isNote } from '#/lib/zatca/document-kind'
 import { useEffect, useRef, useState } from 'react'
 import { Spinner } from '#/components/ui/spinner'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -220,7 +220,7 @@ function WorkspaceInvoiceDetailPage() {
   const connected = Boolean(zatcaStatus?.unit && !zatcaStatus.gate)
   const held = invoice.zatcaHold
   // Totals ZATCA would refuse. Only a halala of old VAT rounding can be corrected, and not once paid.
-  const totals = payable && isUnsent(invoice.zatcaStatus) ? checkSavedTotals(invoice, invoice.lineItems) : null
+  const totals = payable && !invoice.locked ? checkSavedTotals(invoice, invoice.lineItems) : null
   const newTotal = totals?.kind === 'vat-rounding' && !paid ? formatMoney(totals.total, lang) : null
   const totalsProblem =
     totals?.kind === 'line-totals' ? 'LINE_TOTALS_MISMATCH' : totals?.kind === 'vat-rounding' && paid ? 'INVOICE_TOTALS_MISMATCH' : null
@@ -327,6 +327,7 @@ function WorkspaceInvoiceDetailPage() {
         }}
         customer={{ name: invoice.client?.name ?? copy.walkIn, vatNumber: invoice.client?.vatNumber }}
         issueDate={invoice.documentDate}
+        enteredDate={invoice.enteredDate}
         poNumber={invoice.poNumber}
         secondDate={invoice.dueDate ? { label: copy.due, value: invoice.dueDate } : null}
         total={invoice.total}

@@ -17,6 +17,7 @@ const TEXT = {
     seller: 'البائع',
     customer: 'العميل',
     issued: 'تاريخ الإصدار',
+    entered: 'التاريخ الذي أدخلته',
     vatNumber: 'الرقم الضريبي',
     description: 'الوصف',
     qty: 'الكمية',
@@ -32,6 +33,7 @@ const TEXT = {
     seller: 'Seller',
     customer: 'Customer',
     issued: 'Issue date',
+    entered: 'Date you entered',
     vatNumber: 'VAT',
     description: 'Description',
     qty: 'Qty',
@@ -54,6 +56,7 @@ export function DocumentView({
   seller,
   customer,
   issueDate,
+  enteredDate = null,
   secondDate,
   poNumber,
   total,
@@ -71,6 +74,8 @@ export function DocumentView({
   seller: Party
   customer: Party
   issueDate: Date | string
+  /** The user's own date, when the e-invoice carries another: Reports go by this one. */
+  enteredDate?: Date | string | null
   secondDate?: { label: string; value: Date | string } | null
   poNumber?: string | null
   total: string
@@ -102,6 +107,7 @@ export function DocumentView({
           <PartyBlock label={t.seller} party={seller} vatLabel={t.vatNumber} />
           <PartyBlock label={t.customer} party={customer} vatLabel={t.vatNumber} />
           <DateBlock label={t.issued} value={formatDocDate(issueDate, lang)} />
+          {enteredDate ? <DateBlock label={t.entered} value={formatDocDate(enteredDate, lang)} /> : null}
           {secondDate ? <DateBlock label={secondDate.label} value={formatDocDate(secondDate.value, lang)} /> : null}
           {poNumber ? <DateBlock label={t.poNumber} value={poNumber} /> : null}
         </dl>

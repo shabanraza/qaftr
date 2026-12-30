@@ -24,6 +24,17 @@ describe('viewInvoice', () => {
   it('treats an invoice tested before going live as never sent', () => {
     expect(viewInvoice(row({ egsUnitId: 'test' }), units, 'production')).toMatchObject({ zatcaTest: false, zatcaStatus: 'not_required', icv: null, qrPayload: null })
   })
+  it('gives both dates when the e-invoice is dated another day than the user chose', () => {
+    expect(viewInvoice(row({ egsUnitId: 'live' }), units, 'production').enteredDate).toEqual(day(1))
+    // 22:30 UTC is the next day in Riyadh: the same day as the e-invoice.
+    expect(viewInvoice(row({ egsUnitId: 'live', issueDate: new Date('2026-12-21T22:30:00Z') }), units, 'production').enteredDate).toBeNull()
+    expect(viewInvoice(row({ egsUnitId: 'test' }), units, 'sandbox').enteredDate).toBeNull()
+  })
+  it('marks what the server will not delete or correct', () => {
+    expect(viewInvoice(row({ egsUnitId: 'test' }), units, 'production')).toMatchObject({ zatcaStatus: 'not_required', locked: true })
+    expect(viewInvoice(row({ egsUnitId: 'live' }), units, 'production').locked).toBe(true)
+    for (const zatcaStatus of ['not_required', 'draft', 'queued'] as const) expect(viewInvoice(row({ zatcaStatus, icv: null }), units, 'production').locked).toBe(false)
+  })
   it('never carries the XML, and flags a stamped copy that is missing', () => {
     const v = viewInvoice(row({ egsUnitId: 'live', clearedXmlKey: null, clearedXmlPending: '<Invoice/>' }), units, 'production')
     expect('clearedXmlPending' in v).toBe(false)

@@ -100,6 +100,7 @@ function InvoiceDetailPage() {
           simplifiedTaxInvoice: 'فاتورة ضريبية مبسطة',
           walkIn: 'بيع مباشر',
           issued: 'صدرت',
+          entered: 'التاريخ الذي أدخلته:',
           subtotal: 'الإجمالي قبل الضريبة',
           vat: 'ضريبة 15٪',
           total: 'الإجمالي',
@@ -115,6 +116,7 @@ function InvoiceDetailPage() {
           simplifiedTaxInvoice: 'Simplified tax invoice',
           walkIn: 'Walk-in sale',
           issued: 'Issued',
+          entered: 'Date you entered:',
           subtotal: 'Subtotal',
           vat: 'VAT 15%',
           total: 'Total',
@@ -200,6 +202,7 @@ function InvoiceDetailPage() {
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {copy.issued} {formatDocDate(invoice.documentDate, lang)}
+                    {invoice.enteredDate ? ` · ${copy.entered} ${formatDocDate(invoice.enteredDate, lang)}` : null}
                   </p>
                 </div>
                 <div className="flex flex-col items-end gap-2">

@@ -1,5 +1,5 @@
 import { createFileRoute, Link, redirect } from '@tanstack/react-router'
-import { documentNumber, isUnsent } from '#/lib/zatca/document-kind'
+import { documentNumber } from '#/lib/zatca/document-kind'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { authClient } from '#/lib/auth-client'
 import { buildSignedOutRedirect } from '#/lib/auth-guard'
@@ -150,7 +150,7 @@ function InvoicesPage() {
                       <Badge className={cn('border', documentBadge(invoice, lang).tone)} variant="outline">
                         {documentBadge(invoice, lang).label}
                       </Badge>
-                      {isUnsent(invoice.zatcaStatus) ? (
+                      {!invoice.locked ? (
                         <DeleteDocumentButton
                           lang={lang}
                           name={documentNumber(invoice.seqNumber, invoice.zatcaKind)}

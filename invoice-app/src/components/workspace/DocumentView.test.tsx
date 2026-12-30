@@ -55,3 +55,15 @@ describe('DocumentView', () => {
     expect(screen.getByText('Net 10 days')).toBeTruthy()
   })
 })
+
+describe('DocumentView dates', () => {
+  it('shows the date the user entered beside a different date on the invoice', () => {
+    render(<DocumentView lang="en" {...props} issueDate="2026-12-30T09:00:00Z" enteredDate="2026-11-20T09:00:00Z" />)
+    expect(screen.getByText('Issue date').nextElementSibling?.textContent).toBe('30 Dec 2026')
+    expect(screen.getByText('Date you entered').nextElementSibling?.textContent).toBe('20 Nov 2026')
+  })
+  it('shows one date when they are the same', () => {
+    render(<DocumentView lang="ar" {...props} enteredDate={null} />)
+    expect(screen.queryByText('التاريخ الذي أدخلته')).toBeNull()
+  })
+})
