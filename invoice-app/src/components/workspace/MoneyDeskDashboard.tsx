@@ -6,12 +6,12 @@ import {
   Clock3,
   Users,
   Wallet,
-  Send,
 } from 'lucide-react'
 import type { MarketingLang } from '#/lib/marketing/lang'
 import { formatMoney } from '#/lib/instant-invoice/copy'
 import { formatDocDate, formatQty, isAwaitingPayment, whatsappMessage, whatsappUrl } from '#/lib/workspace/document-display'
 import { documentBadge, monthSalesTotal } from '#/lib/workspace/money-totals'
+import { WhatsAppIcon } from '#/components/ui/whatsapp-icon'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { NewMenu, WorkspaceShell } from '#/components/workspace/WorkspaceShell'
@@ -169,7 +169,8 @@ export function MoneyDeskDashboard({ lang, invoices, clientCount }: MoneyDeskDas
       title={copy.overview}
       actions={<NewMenu lang={lang} />}
     >
-          <StatStrip stats={metrics} />
+        <div className="flex flex-col gap-4 p-4 sm:p-6 lg:px-8">
+          <StatStrip soft stats={metrics} />
 
           <section className="min-w-0">
             <SectionHeader title={copy.followUps} />
@@ -179,13 +180,12 @@ export function MoneyDeskDashboard({ lang, invoices, clientCount }: MoneyDeskDas
                 copy={copy}
                 invoices={followUps}
                 actionHeading={isArabic ? 'تذكير' : 'Follow up'}
-                actionLabel={isArabic ? 'واتساب' : 'WhatsApp'}
                 canRemind={() => true}
                 onRemind={handleQuickReminder}
               />
             ) : (
               <>
-                <p className="border-y border-border px-5 py-4 text-sm text-muted-foreground">{copy.noFollowUps}</p>
+                <p className="border-y border-border py-4 text-sm text-muted-foreground">{copy.noFollowUps}</p>
                 {recentInvoices.length ? (
                   <>
                     <SectionHeader title={copy.recentInvoices} />
@@ -195,7 +195,6 @@ export function MoneyDeskDashboard({ lang, invoices, clientCount }: MoneyDeskDas
                       invoices={recentInvoices}
                       dateField="issueDate"
                       actionHeading={isArabic ? 'تذكير' : 'Remind'}
-                      actionLabel={isArabic ? 'تذكير' : 'Remind'}
                       canRemind={isAwaitingPayment}
                       onRemind={handleQuickReminder}
                     />
@@ -204,6 +203,7 @@ export function MoneyDeskDashboard({ lang, invoices, clientCount }: MoneyDeskDas
               </>
             )}
           </section>
+        </div>
     </WorkspaceShell>
   )
 }
@@ -215,7 +215,6 @@ type TableProps = {
   /** Follow-ups need the due date; recent invoices the day they were issued. */
   dateField?: 'dueDate' | 'issueDate'
   actionHeading: string
-  actionLabel: string
   canRemind: (invoice: InvoiceSummary) => boolean
   onRemind: (invoice: InvoiceSummary) => void
 }
@@ -225,14 +224,14 @@ function InvoiceTable({ actionHeading, ...row }: TableProps) {
   return (
     <div className="relative overflow-x-auto">
       <table className="w-full text-sm">
-        <thead className="border-y border-border bg-background/50 text-xs font-medium text-muted-foreground">
+        <thead className="border-y border-border text-xs font-medium text-muted-foreground">
           <tr>
-            <th className="px-5 py-3 text-start">{copy.invoice}</th>
+            <th className="py-3 pe-5 text-start">{copy.invoice}</th>
             <th className="hidden px-5 py-3 text-start sm:table-cell">{copy.client}</th>
             <th className="hidden px-5 py-3 text-start sm:table-cell">{row.dateField === 'issueDate' ? copy.date : copy.due}</th>
             <th className="px-3 py-3 text-end sm:px-5">{copy.amount}</th>
             <th className="hidden px-5 py-3 text-start sm:table-cell">{copy.status}</th>
-            <th className="px-3 py-3 text-end sm:px-5">{actionHeading}</th>
+            <th className="py-3 ps-3 text-end sm:ps-5">{actionHeading}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border border-b border-border">
@@ -250,10 +249,10 @@ function InvoiceRow({
   lang,
   copy,
   dateField = 'dueDate',
-  actionLabel,
   canRemind,
   onRemind,
 }: Omit<TableProps, 'invoices' | 'actionHeading'> & { invoice: InvoiceSummary }) {
+  const remindLabel = lang === 'ar' ? 'تذكير عبر واتساب' : 'Remind on WhatsApp'
   const badge = documentBadge(invoice, lang)
   const customer = <bdi>{invoice.clientName ?? copy.unnamed}</bdi>
   const shownDate = invoice[dateField]
@@ -265,7 +264,7 @@ function InvoiceRow({
   )
   return (
     <tr className="hover:bg-background/50">
-      <td className="px-5 py-4">
+      <td className="py-4 pe-5">
         <Link
           to="/workspace/invoices/$id"
           params={{ id: invoice.id }}
@@ -285,11 +284,10 @@ function InvoiceRow({
         <div className="mt-1 sm:hidden">{status}</div>
       </td>
       <td className="hidden px-5 py-4 sm:table-cell">{status}</td>
-      <td className="px-3 py-4 text-end sm:px-5">
+      <td className="py-4 ps-3 text-end sm:ps-5">
         {canRemind(invoice) ? (
-          <Button type="button" size="xs" className="gap-1.5 qaftr-btn-primary" onClick={() => onRemind(invoice)}>
-            <Send className="size-3" />
-            {actionLabel}
+          <Button type="button" size="icon-sm" variant="outline" aria-label={remindLabel} title={remindLabel} onClick={() => onRemind(invoice)}>
+            <WhatsAppIcon className="size-5" />
           </Button>
         ) : (
           '—'
@@ -301,7 +299,7 @@ function InvoiceRow({
 
 function SectionHeader({ title }: { title: string }) {
   return (
-    <div className="flex h-14 items-center px-5">
+    <div className="flex h-12 items-center">
       <h2 className="text-sm font-semibold text-foreground">{title}</h2>
     </div>
   )

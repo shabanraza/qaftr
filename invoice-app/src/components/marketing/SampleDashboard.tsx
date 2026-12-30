@@ -1,5 +1,5 @@
-import { WhatsAppIcon } from '#/components/marketing/WhatsAppIcon'
 import { Badge } from '#/components/ui/badge'
+import { WhatsAppIcon } from '#/components/ui/whatsapp-icon'
 import { StatStrip } from '#/components/workspace/StatStrip'
 import { getWorkspaceNav } from '#/components/workspace/workspace-nav'
 import { formatMoney } from '#/lib/instant-invoice/copy'
@@ -45,23 +45,24 @@ export function SampleDashboard({ lang, className }: { lang: MarketingLang; clas
             </li>
           ))}
         </ul>
-        <div className="min-w-0 flex-1 [&_[data-testid=stat-strip]_p:nth-child(2)]:!text-base sm:[&_[data-testid=stat-strip]_p:nth-child(2)]:!text-lg">
+        <div className="min-w-0 flex-1 p-3 sm:p-4 [&_[data-testid=stat-strip]_p:nth-child(2)]:!text-base sm:[&_[data-testid=stat-strip]_p:nth-child(2)]:!text-lg">
           <StatStrip
+            soft
             stats={[
               { label: w.month, value: formatMoney(sum('all'), lang), hint: w.invoices(formatQty(INVOICES.length, lang)) },
               { label: w.awaiting, value: formatMoney(sum('open'), lang), hint: w.unpaid(formatQty(3, lang)) },
               { label: w.paid, value: formatMoney(sum('paid'), lang), hint: w.paidCount(formatQty(1, lang)) },
             ]}
           />
-          <p className="px-4 pb-2.5 pt-3.5 text-sm font-semibold sm:px-5">{w.followUps}</p>
+          <p className="pb-2.5 pt-3.5 text-sm font-semibold">{w.followUps}</p>
           <table className="w-full text-sm">
-            <thead className="border-y border-border bg-background/50 text-xs text-muted-foreground">
+            <thead className="border-y border-border text-xs text-muted-foreground">
               <tr>
-                <th className="px-4 py-2 text-start font-medium sm:px-5">{w.invoice}</th>
+                <th className="py-2 pe-3 text-start font-medium">{w.invoice}</th>
                 <th className="hidden px-3 py-2 text-start font-medium sm:table-cell">{w.customer}</th>
                 <th className="px-3 py-2 text-end font-medium">{w.amount}</th>
                 <th className="hidden px-3 py-2 text-start font-medium sm:table-cell">{w.status}</th>
-                <th className="px-4 py-2 sm:px-5" />
+                <th className="py-2 ps-3" />
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -69,7 +70,7 @@ export function SampleDashboard({ lang, className }: { lang: MarketingLang; clas
                 const badge = documentBadge(invoice, lang)
                 return (
                   <tr key={invoice.number}>
-                    <td className="whitespace-nowrap px-4 py-3 font-medium text-primary sm:px-5">
+                    <td className="whitespace-nowrap py-3 pe-3 font-medium text-primary">
                       <bdi dir="ltr" data-point={i === 2 ? 'notes' : undefined}>{invoice.number}</bdi>
                       <p className="mt-0.5 whitespace-normal text-xs font-normal text-muted-foreground sm:hidden">{customers[i]}</p>
                       <Badge variant="outline" className={cn('mt-1 border sm:hidden', badge.tone)}>
@@ -88,7 +89,7 @@ export function SampleDashboard({ lang, className }: { lang: MarketingLang; clas
                         {badge.label}
                       </Badge>
                     </td>
-                    <td className="px-4 py-3 text-end sm:px-5">
+                    <td className="py-3 ps-3 text-end">
                       <WhatsAppAction point={i === 1 ? 'reminders' : undefined} />
                     </td>
                   </tr>
@@ -104,8 +105,8 @@ export function SampleDashboard({ lang, className }: { lang: MarketingLang; clas
 
 export function WhatsAppAction({ point }: { point?: FeatureId }) {
   return (
-    <span data-point={point} className="inline-flex size-7 items-center justify-center rounded-md bg-primary text-white">
-      <WhatsAppIcon className="size-4" />
+    <span data-point={point} className="inline-flex size-7 items-center justify-center rounded-md border border-input bg-card">
+      <WhatsAppIcon className="size-5" />
     </span>
   )
 }

@@ -85,7 +85,7 @@ export function BillingPlanCard({ lang, usage, isLoading, pending, error, justPa
         </Alert>
       ) : null}
 
-      <section className="flex flex-col gap-4 rounded-lg border border-border p-5 text-sm">
+      <section className="flex flex-col gap-4 text-sm">
         <div>
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-base font-semibold">{isPro ? c.proName : c.freeName}</h2>
@@ -127,7 +127,7 @@ export function BillingPlanCard({ lang, usage, isLoading, pending, error, justPa
       </section>
 
       {!isPro ? (
-        <section className="flex flex-col gap-4 rounded-lg border border-primary/40 p-5 text-sm">
+        <section className="flex flex-col gap-4 border-t border-border pt-5 text-sm">
           <div>
             <h2 className="text-base font-semibold">{c.upgradeTitle}</h2>
             <p className="mt-1 text-muted-foreground">{c.proBody}</p>

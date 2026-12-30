@@ -68,6 +68,13 @@ describe('Dashboard tables', () => {
     expect(within(table).getAllByRole('columnheader')[3]!.className).toContain('text-end')
   })
 
+  it('reminds with the green WhatsApp icon alone, named for screen readers', async () => {
+    renderWithRouter(<MoneyDeskDashboard lang="en" clientCount={1} invoices={[inv(1, { status: 'unpaid' })]} />)
+    const button = await screen.findByRole('button', { name: 'Remind on WhatsApp' })
+    expect(button.textContent).toBe('')
+    expect(button.querySelector('[data-icon=whatsapp] path')?.getAttribute('fill')).toBe('#25D366')
+  })
+
   it('never asks for payment of a credit note', async () => {
     renderWithRouter(<MoneyDeskDashboard lang="en" clientCount={1} invoices={[inv(1, { status: 'unpaid', zatcaKind: 'credit-note' })]} />)
     await screen.findByRole('table')

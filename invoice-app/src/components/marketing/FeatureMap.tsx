@@ -1,9 +1,9 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { SampleDashboard, WhatsAppAction } from '#/components/marketing/SampleDashboard'
-import { WhatsAppIcon } from '#/components/marketing/WhatsAppIcon'
 import { sketchLine, sketchRing } from '#/components/marketing/sketch-line'
 import { Badge } from '#/components/ui/badge'
+import { WhatsAppIcon } from '#/components/ui/whatsapp-icon'
 import { getWorkspaceNav } from '#/components/workspace/workspace-nav'
 import { getHomeContent } from '#/lib/marketing/home-content'
 import type { FeatureId } from '#/lib/marketing/home-content'
@@ -67,7 +67,7 @@ export function FeatureMap({ lang }: { lang: MarketingLang }) {
                 {feature.id === 'reminders' ? (
                   <>
                     {' '}
-                    <WhatsAppIcon className="inline size-5 align-[-0.2em] text-primary" />
+                    <WhatsAppIcon className="inline size-5 align-[-0.2em]" />
                     <span className="sr-only">{lang === 'ar' ? 'واتساب' : 'WhatsApp'}</span>
                   </>
                 ) : null}
