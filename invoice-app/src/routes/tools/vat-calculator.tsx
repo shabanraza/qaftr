@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { MarketingLayout } from "#/components/marketing/MarketingLayout";
 import { ToolBreadcrumb } from "#/components/tools/ToolBreadcrumb";
-import { ToolFaqSection, buildFaqSchema } from "#/components/tools/ToolFaqSection";
+import { ToolPage } from "#/components/tools/ToolPage";
+import { buildFaqSchema } from "#/components/tools/ToolFaqSection";
 import { VatCalculatorTool } from "#/components/tools/VatCalculatorTool";
-import { langDir, marketingSearchSchema, resolveLang } from "#/lib/marketing/lang";
+import { marketingSearchSchema, resolveLang } from "#/lib/marketing/lang";
 import { buildMarketingHead } from "#/lib/marketing/seo";
 import { getToolsCopy } from "#/lib/tools/copy";
 
@@ -34,23 +34,19 @@ export const Route = createFileRoute("/tools/vat-calculator")({
 function VatCalculatorPage() {
   const { lang: searchLang } = Route.useSearch();
   const lang = resolveLang({ lang: searchLang });
-  const dir = langDir(lang);
   const copy = getToolsCopy(lang);
   const tool = copy.tools["vat-calculator"];
 
   return (
-    <MarketingLayout lang={lang} deadline>
-      <div dir={dir} lang={lang} className="mx-auto max-w-6xl px-5 pb-4 pt-10 md:px-8">
-        <ToolBreadcrumb lang={lang} current={tool.title} />
-        <h1 className="font-[family-name:var(--font-qaftr-display)] text-3xl font-bold text-balance text-foreground md:text-4xl">
-          {tool.title}
-        </h1>
-        <p className="mt-4 max-w-2xl text-muted-foreground">{tool.subtitle}</p>
-      </div>
-
+    <ToolPage
+      lang={lang}
+      breadcrumb={<ToolBreadcrumb lang={lang} current={tool.title} />}
+      title={tool.title}
+      subtitle={tool.subtitle}
+      faqTitle={copy.vatCalculator.faqTitle}
+      faq={copy.vatCalculator.faq}
+    >
       <VatCalculatorTool lang={lang} />
-
-      <ToolFaqSection title={copy.vatCalculator.faqTitle} items={copy.vatCalculator.faq} />
-    </MarketingLayout>
+    </ToolPage>
   );
 }

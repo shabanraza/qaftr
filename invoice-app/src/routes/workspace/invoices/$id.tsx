@@ -25,7 +25,7 @@ import { WhatsAppIcon } from '#/components/ui/whatsapp-icon'
 import { Button } from '#/components/ui/button'
 import { cn } from '#/lib/utils'
 import { renderInvoiceStatus } from '#/lib/workspace/invoice-status'
-import { documentBadge } from '#/lib/workspace/money-totals'
+import { documentBadge, isIssued } from '#/lib/workspace/money-totals'
 
 export const Route = createFileRoute('/workspace/invoices/$id')({
   validateSearch: marketingSearchSchema,
@@ -120,6 +120,7 @@ function WorkspaceInvoiceDetailPage() {
           back: 'الفواتير',
           loading: 'جاري التحميل…',
           markPaid: 'تعليم كمدفوعة',
+          markIssued: 'تعليم كصادرة',
           markUnpaid: 'إلغاء الدفع',
           taxInvoice: 'فاتورة ضريبية',
           simplifiedTaxInvoice: 'فاتورة ضريبية مبسطة',
@@ -141,6 +142,7 @@ function WorkspaceInvoiceDetailPage() {
           back: 'Invoices',
           loading: 'Loading…',
           markPaid: 'Mark as paid',
+          markIssued: 'Mark as issued',
           markUnpaid: 'Mark as unpaid',
           taxInvoice: 'Tax invoice',
           simplifiedTaxInvoice: 'Simplified tax invoice',
@@ -212,6 +214,8 @@ function WorkspaceInvoiceDetailPage() {
 
   const payable = !isNote(invoice.zatcaKind)
   const paid = invoice.status === 'paid'
+  // A draft is issued first: until then it is in no total or report.
+  const draft = !isIssued(invoice)
   const log = eventsToShow(events)
   const connected = Boolean(zatcaStatus?.unit && !zatcaStatus.gate)
   const held = invoice.zatcaHold
@@ -272,10 +276,10 @@ function WorkspaceInvoiceDetailPage() {
                 size="sm"
                 className="qaftr-btn-primary"
                 disabled={statusMutation.isPending}
-                onClick={() => statusMutation.mutate({ id: invoice.id, status: 'paid' })}
+                onClick={() => statusMutation.mutate({ id: invoice.id, status: draft ? 'unpaid' : 'paid' })}
               >
                 {statusMutation.isPending ? <Spinner className="size-4" /> : null}
-                {copy.markPaid}
+                {draft ? copy.markIssued : copy.markPaid}
               </Button>
             ) : null}
           </>

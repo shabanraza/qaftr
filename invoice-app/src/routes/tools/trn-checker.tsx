@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { MarketingLayout } from "#/components/marketing/MarketingLayout";
 import { ToolBreadcrumb } from "#/components/tools/ToolBreadcrumb";
-import { ToolFaqSection, buildFaqSchema } from "#/components/tools/ToolFaqSection";
+import { ToolPage } from "#/components/tools/ToolPage";
+import { buildFaqSchema } from "#/components/tools/ToolFaqSection";
 import { TrnCheckerTool } from "#/components/tools/TrnCheckerTool";
-import { langDir, marketingSearchSchema, resolveLang } from "#/lib/marketing/lang";
+import { marketingSearchSchema, resolveLang } from "#/lib/marketing/lang";
 import { buildMarketingHead } from "#/lib/marketing/seo";
 import { getToolsCopy } from "#/lib/tools/copy";
 
@@ -34,23 +34,19 @@ export const Route = createFileRoute("/tools/trn-checker")({
 function TrnCheckerPage() {
   const { lang: searchLang } = Route.useSearch();
   const lang = resolveLang({ lang: searchLang });
-  const dir = langDir(lang);
   const copy = getToolsCopy(lang);
   const tool = copy.tools["trn-checker"];
 
   return (
-    <MarketingLayout lang={lang} deadline>
-      <div dir={dir} lang={lang} className="mx-auto max-w-6xl px-5 pb-4 pt-10 md:px-8">
-        <ToolBreadcrumb lang={lang} current={tool.title} />
-        <h1 className="font-[family-name:var(--font-qaftr-display)] text-3xl font-bold text-balance text-foreground md:text-4xl">
-          {tool.title}
-        </h1>
-        <p className="mt-4 max-w-2xl text-muted-foreground">{tool.subtitle}</p>
-      </div>
-
+    <ToolPage
+      lang={lang}
+      breadcrumb={<ToolBreadcrumb lang={lang} current={tool.title} />}
+      title={tool.title}
+      subtitle={tool.subtitle}
+      faqTitle={copy.trnChecker.faqTitle}
+      faq={copy.trnChecker.faq}
+    >
       <TrnCheckerTool lang={lang} />
-
-      <ToolFaqSection title={copy.trnChecker.faqTitle} items={copy.trnChecker.faq} />
-    </MarketingLayout>
+    </ToolPage>
   );
 }

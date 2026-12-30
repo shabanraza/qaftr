@@ -76,7 +76,6 @@ export type XmlValidatorCopy = {
   officialNote: string
   privacyNote: string
   ctaTitle: string
-  ctaBody: string
   ctaLink: string
   faqTitle: string
   faq: { question: string; answer: string }[]
@@ -254,7 +253,6 @@ const ar: XmlValidatorCopy = {
     'هذا فحص محلي يساعدك على اكتشاف الأخطاء مبكراً، وليس تحققاً رسمياً. للتحقق الرسمي استخدم أدوات هيئة الزكاة والضريبة والجمارك: حزمة SDK والمدقق الإلكتروني وبيئة الاختبار في بوابة المطورين، ونتيجة منصة فاتورة عند الاعتماد أو الإبلاغ.',
   privacyNote: 'يتم الفحص داخل متصفحك، ولا يُرسل الملف إلى خوادمنا.',
   ctaTitle: 'تريد فواتير متوافقة دون فحص يدوي؟',
-  ctaBody: 'أنشئ فاتورة ضريبية مبسطة أو قياسية مجاناً من قافتر.',
   ctaLink: 'أنشئ فاتورة ضريبية',
   faqTitle: 'أسئلة شائعة عن ملف XML للفاتورة',
   faq: [
@@ -457,7 +455,6 @@ const en: XmlValidatorCopy = {
     "This is a local check to catch mistakes early, not an official validation. For official checks use ZATCA's own tools: the SDK, the web-based validator and the sandbox on the developer portal, and the FATOORA platform's response at clearance or reporting.",
   privacyNote: 'The check runs in your browser. The file is not sent to our servers.',
   ctaTitle: 'Want compliant invoices without manual checks?',
-  ctaBody: 'Create a simplified or standard tax invoice for free with Qaftr.',
   ctaLink: 'Create a tax invoice',
   faqTitle: 'E-invoice XML FAQ',
   faq: [

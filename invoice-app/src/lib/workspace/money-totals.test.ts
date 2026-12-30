@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { csvAmounts, documentBadge, groupByMonth, monthSalesTotal, overallTotals } from './money-totals'
+import { csvAmounts, documentBadge, groupByMonth, isIssued, monthSalesTotal, overallTotals } from './money-totals'
 
 const doc = (over: Partial<Parameters<typeof groupByMonth>[0][number]> = {}) => ({
   issueDate: new Date('2026-11-05T10:00:00Z'),
@@ -8,6 +8,8 @@ const doc = (over: Partial<Parameters<typeof groupByMonth>[0][number]> = {}) => 
   vatAmount: '15.00',
   total: '115.00',
   zatcaKind: 'invoice' as const,
+  // Notes are always sent to ZATCA; invoices need not be.
+  zatcaStatus: over.zatcaKind && over.zatcaKind !== 'invoice' ? 'cleared' : 'not_required',
   ...over,
 })
 
@@ -72,5 +74,27 @@ describe('documentBadge', () => {
   it('keeps the payment status for invoices', () => {
     expect(documentBadge({ status: 'paid', zatcaKind: 'invoice' }, 'en')).toMatchObject({ label: 'Paid' })
     expect(documentBadge({ status: 'unpaid', zatcaKind: null }, 'ar').label).toBe('غير مدفوعة')
+  })
+})
+
+describe('drafts', () => {
+  const now = new Date('2026-11-20T10:00:00Z')
+  const draft = doc({ status: 'draft', zatcaStatus: 'not_required' })
+
+  it('leaves draft invoices out of month sales, monthly statements and VAT', () => {
+    expect(monthSalesTotal([doc(), draft], now)).toBe('115.00')
+    expect(groupByMonth([doc(), draft])[0]).toMatchObject({ count: 1, vatAmount: '15.00', total: '115.00' })
+    expect(groupByMonth([draft])).toEqual([])
+    expect(overallTotals([doc(), draft])).toEqual({ salesCount: 1, totalVat: '15.00', totalSales: '115.00' })
+  })
+
+  it('counts a draft or note once it is signed, and not one that was refused or never sent', () => {
+    for (const zatcaKind of ['invoice', 'credit-note'] as const) {
+      const sent = (zatcaStatus: string) => isIssued(doc({ status: 'draft', zatcaKind, zatcaStatus }))
+      for (const status of ['signed', 'reporting', 'clearing', 'pending_clearance', 'reported', 'cleared_with_warnings', 'failed']) {
+        expect(sent(status)).toBe(true)
+      }
+      for (const status of ['not_required', 'draft', 'queued', 'rejected']) expect(sent(status)).toBe(false)
+    }
   })
 })

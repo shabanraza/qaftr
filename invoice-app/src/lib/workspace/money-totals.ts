@@ -1,29 +1,45 @@
 import { STATUS_TONE } from './status-tone'
 /**
  * Money totals for the dashboard and the accountant packet. Credit notes are
- * stored with positive amounts; here they count against sales and VAT.
+ * stored with positive amounts; here they count against sales and VAT. Draft
+ * invoices are not sales yet, so they are left out of every total.
  */
 import { amountSign, isNote } from '#/lib/zatca/document-kind'
 import type { DocumentKind } from '#/lib/zatca/document-kind'
 import { invoiceStatusTone, renderInvoiceStatus } from './invoice-status'
 
 type Money = { subtotal: string; vatAmount: string; total: string; zatcaKind?: DocumentKind | null }
-type Dated = Money & { issueDate: Date | string; status: string }
+type Issuable = { status: string; zatcaStatus: string }
+type Dated = Money & Issuable & { issueDate: Date | string }
+
+/** ZATCA statuses of a document not signed yet, or refused. Any other means it was signed. */
+export const NOT_SENT_TO_ZATCA = ['not_required', 'draft', 'queued', 'rejected'] as const
+
+/**
+ * Whether a document counts towards sales and VAT: not a draft, or signed for
+ * ZATCA. Credit and debit notes are stored as drafts, so theirs must be signed.
+ */
+export function isIssued(doc: Issuable): boolean {
+  return doc.status !== 'draft' || !(NOT_SENT_TO_ZATCA as readonly string[]).includes(doc.zatcaStatus)
+}
 
 const num = (v: string) => parseFloat(v) || 0
 const signed = (doc: Money, v: string) => amountSign(doc.zatcaKind) * num(v)
 
 /** Net sales (incl. VAT) issued since the start of `now`'s month. */
-export function monthSalesTotal(docs: Array<Pick<Dated, 'issueDate' | 'total' | 'zatcaKind'>>, now: Date = new Date()): string {
+export function monthSalesTotal(
+  docs: Array<Pick<Dated, 'issueDate' | 'total' | 'zatcaKind' | 'status' | 'zatcaStatus'>>,
+  now: Date = new Date(),
+): string {
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)
   let total = 0
-  for (const d of docs) if (new Date(d.issueDate) >= monthStart) total += amountSign(d.zatcaKind) * num(d.total)
+  for (const d of docs) if (isIssued(d) && new Date(d.issueDate) >= monthStart) total += amountSign(d.zatcaKind) * num(d.total)
   return total.toFixed(2)
 }
 
 export function groupByMonth<T extends Dated>(docs: T[]) {
   const groups = new Map<string, T[]>()
-  for (const d of docs) {
+  for (const d of docs.filter(isIssued)) {
     const date = new Date(d.issueDate)
     const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
     groups.set(key, [...(groups.get(key) ?? []), d])
@@ -53,7 +69,8 @@ export function groupByMonth<T extends Dated>(docs: T[]) {
     .sort((a, b) => b.monthKey.localeCompare(a.monthKey))
 }
 
-export function overallTotals(docs: Money[]) {
+export function overallTotals(allDocs: Array<Money & Issuable>) {
+  const docs = allDocs.filter(isIssued)
   let totalVat = 0
   let totalSales = 0
   for (const d of docs) {

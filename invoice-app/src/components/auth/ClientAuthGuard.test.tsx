@@ -16,17 +16,27 @@ describe('ClientAuthGuard', () => {
     session.value = { data: null, isPending: false }
   })
 
-  it('redirects signed-out visitors home to the invoice tool, keeping ?lang=en', async () => {
+  it('asks signed-out visitors to sign in, remembering the page and ?lang=en', async () => {
     const { router } = renderWithRouter(
       <ClientAuthGuard>
         <p>private shell</p>
       </ClientAuthGuard>,
-      '/workspace?lang=en',
+      '/workspace/invoices?lang=en',
     )
     await waitFor(() => expect(router.state.location.pathname).toBe('/'))
-    expect(router.state.location.hash).toBe('invoice-tool')
-    expect(router.state.location.search).toEqual({ lang: 'en' })
+    expect(router.state.location.search).toEqual({ lang: 'en', signin: '/workspace/invoices' })
     expect(screen.queryByText('private shell')).toBeNull()
+  })
+
+  it('still asks to sign in on a path it cannot remember', async () => {
+    const { router } = renderWithRouter(
+      <ClientAuthGuard>
+        <p>private shell</p>
+      </ClientAuthGuard>,
+      '/workspace/a.b',
+    )
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
+    expect(router.state.location.search).toEqual({ signin: '/workspace' })
   })
 
   it('shows a loading state, not the private shell, while the session is pending', async () => {

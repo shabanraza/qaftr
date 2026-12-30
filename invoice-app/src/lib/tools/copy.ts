@@ -16,34 +16,35 @@ export type ToolId =
   | "gosi-calculator"
   | "salary-certificate";
 
+/** Section of the /tools hub a tool is listed under. */
+export type ToolGroup = "documents" | "vat" | "employees";
+
 export type ToolDefinition = {
   id: ToolId;
   href: `/tools/${string}`;
-  accent: "green" | "gold" | "sage";
+  group: ToolGroup;
   live: boolean;
 };
 
 export const TOOL_DEFINITIONS: ToolDefinition[] = [
-  { id: "fatora", href: "/tools/fatora", accent: "green", live: true },
-  { id: "vat-calculator", href: "/tools/vat-calculator", accent: "gold", live: true },
-  { id: "trn-checker", href: "/tools/trn-checker", accent: "sage", live: true },
-  { id: "zatca-wave-checker", href: "/tools/zatca-wave-checker", accent: "gold", live: true },
-  { id: "quotation", href: "/tools/quotation", accent: "green", live: true },
-  { id: "receipt-voucher", href: "/tools/receipt-voucher", accent: "sage", live: true },
-  { id: "credit-note", href: "/tools/credit-note", accent: "gold", live: true },
-  { id: "non-tax-invoice", href: "/tools/non-tax-invoice", accent: "sage", live: true },
-  { id: "zatca-qr", href: "/tools/zatca-qr", accent: "green", live: true },
-  { id: "zatca-xml-validator", href: "/tools/zatca-xml-validator", accent: "gold", live: true },
-  { id: "end-of-service-calculator", href: "/tools/end-of-service-calculator", accent: "sage", live: true },
-  { id: "gosi-calculator", href: "/tools/gosi-calculator", accent: "green", live: true },
-  { id: "salary-certificate", href: "/tools/salary-certificate", accent: "gold", live: true },
+  { id: "fatora", href: "/tools/fatora", group: "documents", live: true },
+  { id: "vat-calculator", href: "/tools/vat-calculator", group: "vat", live: true },
+  { id: "trn-checker", href: "/tools/trn-checker", group: "vat", live: true },
+  { id: "zatca-wave-checker", href: "/tools/zatca-wave-checker", group: "vat", live: true },
+  { id: "quotation", href: "/tools/quotation", group: "documents", live: true },
+  { id: "receipt-voucher", href: "/tools/receipt-voucher", group: "documents", live: true },
+  { id: "credit-note", href: "/tools/credit-note", group: "documents", live: true },
+  { id: "non-tax-invoice", href: "/tools/non-tax-invoice", group: "documents", live: true },
+  { id: "zatca-qr", href: "/tools/zatca-qr", group: "vat", live: true },
+  { id: "zatca-xml-validator", href: "/tools/zatca-xml-validator", group: "vat", live: true },
+  { id: "end-of-service-calculator", href: "/tools/end-of-service-calculator", group: "employees", live: true },
+  { id: "gosi-calculator", href: "/tools/gosi-calculator", group: "employees", live: true },
+  { id: "salary-certificate", href: "/tools/salary-certificate", group: "employees", live: true },
 ];
 
 type ToolCopyEntry = {
   title: string;
   subtitle: string;
-  badge: string;
-  keywords: string;
 };
 
 type SeoEntry = { title: string; description: string };
@@ -55,8 +56,8 @@ type ToolsCopy = {
     title: string;
     subtitle: string;
     breadcrumb: string;
-    liveBadge: string;
-    cta: string;
+    groups: Record<ToolGroup | "uae", string>;
+    uaeAll: string;
   };
   breadcrumbRoot: string;
   tools: Record<ToolId, ToolCopyEntry>;
@@ -66,7 +67,6 @@ type ToolsCopy = {
     modeLabel: string;
     modeExclusive: string;
     modeInclusive: string;
-    rateNote: string;
     /** Badge above the calculator. */
     rateChip: string;
     resultsTitle: string;
@@ -128,8 +128,13 @@ const toolsCopyAr: ToolsCopy = {
     subtitle:
       "حاسبات وأدوات تحقق سريعة بالعربية لضريبة القيمة المضافة ١٥٪ والفاتورة الضريبية وفق المرحلة الأولى من زاتكا. دون تسجيل.",
     breadcrumb: "أدوات مجانية",
-    liveBadge: "متاح الآن",
-    cta: "افتح الأداة",
+    groups: {
+      documents: "الفواتير والمستندات",
+      vat: "الضريبة وزاتكا",
+      employees: "الموظفون والرواتب",
+      uae: "أدوات الإمارات",
+    },
+    uaeAll: "صفحة الإمارات",
   },
   breadcrumbRoot: "أدوات مجانية",
   tools: {
@@ -137,80 +142,54 @@ const toolsCopyAr: ToolsCopy = {
       title: "فاتورة ضريبية أو مبسطة مجاناً",
       subtitle:
         "أصدر فاتورة ضريبية للمنشآت أو فاتورة ضريبية مبسطة للأفراد، مع رمز QR وملف PDF، مجاناً ودون حساب.",
-      badge: "الأكثر طلباً",
-      keywords: "فاتورة ضريبية · QR · PDF",
     },
     "vat-calculator": {
       title: "حاسبة ضريبة القيمة المضافة ١٥٪",
       subtitle: "احسب الضريبة على المبلغ غير شامل الضريبة أو استخرجها من الإجمالي شامل الضريبة.",
-      badge: "حاسبة",
-      keywords: "ضريبة ١٥٪ · VAT · ريال",
     },
     "trn-checker": {
       title: "التحقق من الرقم الضريبي",
       subtitle: "تأكد أن الرقم الضريبي مكوّن من ١٥ رقماً يبدأ بـ ٣ وينتهي بـ ٣ قبل إصدار الفاتورة.",
-      badge: "تحقق",
-      keywords: "الرقم الضريبي · ضريبة القيمة المضافة · زاتكا",
     },
     "zatca-wave-checker": {
       title: "هل منشأتك ضمن الموجة ٢٥؟",
       subtitle: "قدّر موجتك في المرحلة الثانية (الموجة ٢٣ أو ٢٤ أو ٢٥)، وموعد الربط، والأيام المتبقية.",
-      badge: "جديد",
-      keywords: "الموجة ٢٥ · المرحلة الثانية · فاتورة",
     },
     quotation: {
       title: "عرض سعر مع الضريبة",
       subtitle: "جهّز عرض سعر بضريبة ١٥٪ وتاريخ صلاحية، ثم حوّله إلى فاتورة ضريبية عند القبول.",
-      badge: "جديد",
-      keywords: "عرض سعر · نموذج عرض سعر · PDF",
     },
     "receipt-voucher": {
       title: "سند قبض PDF",
       subtitle: "أصدر سند قبض مع المبلغ كتابةً وطريقة الدفع وسطر توقيع المستلم.",
-      badge: "جديد",
-      keywords: "سند قبض · نموذج سند قبض pdf · المبلغ كتابةً",
     },
     "credit-note": {
       title: "إشعار دائن",
       subtitle: "أصدر إشعاراً دائناً مرتبطاً بالفاتورة الضريبية الأصلية مع سبب الإصدار والضريبة.",
-      badge: "جديد",
-      keywords: "إشعار دائن · مرتجع · خصم لاحق",
     },
     "non-tax-invoice": {
       title: "فاتورة غير ضريبية",
       subtitle: "فاتورة دون ضريبة للمنشآت غير المسجلة في ضريبة القيمة المضافة، جاهزة PDF.",
-      badge: "جديد",
-      keywords: "فاتورة غير ضريبية · منشأة غير مسجلة · PDF",
     },
     "zatca-qr": {
       title: "قارئ رمز QR للفاتورة",
       subtitle: "اقرأ بيانات رمز QR في الفاتورة الإلكترونية وافحص صيغة حقوله، من النص أو الصورة.",
-      badge: "جديد",
-      keywords: "رمز QR · فاتورة إلكترونية · فحص",
     },
     "zatca-xml-validator": {
       title: "مدقق ملف XML للفاتورة",
       subtitle: "افحص ملف XML لفاتورة زاتكا: الحقول الإلزامية والقواعد والإجماليات ورمز QR والتوقيع.",
-      badge: "جديد",
-      keywords: "XML · UBL · فحص الفاتورة",
     },
     "end-of-service-calculator": {
       title: "حاسبة مكافأة نهاية الخدمة",
       subtitle: "احسب مكافأة نهاية الخدمة وفق نظام العمل السعودي من آخر أجر ومدة الخدمة وسبب انتهاء العلاقة، مع خطوات الحساب.",
-      badge: "جديد",
-      keywords: "حاسبة نهاية الخدمة · مكافأة نهاية الخدمة · نظام العمل",
     },
     "gosi-calculator": {
       title: "حاسبة التأمينات والراتب الصافي",
       subtitle: "احسب خصم التأمينات الاجتماعية من راتب الموظف وحصة صاحب العمل والراتب الصافي، مع بيان النسب.",
-      badge: "جديد",
-      keywords: "حاسبة التأمينات · حاسبة الراتب · الراتب الصافي",
     },
     "salary-certificate": {
       title: "خطاب تعريف بالراتب PDF",
       subtitle: "أصدر خطاب تعريف بالراتب لموظفك مع تفصيل الأساسي والبدلات والإجمالي كتابةً، بالعربية أو الإنجليزية.",
-      badge: "جديد",
-      keywords: "خطاب تعريف بالراتب · تعريف بالراتب · PDF",
     },
   },
   vatCalculator: {
@@ -219,7 +198,6 @@ const toolsCopyAr: ToolsCopy = {
     modeLabel: "طريقة الحساب",
     modeExclusive: "غير شامل الضريبة",
     modeInclusive: "شامل الضريبة",
-    rateNote: "النسبة الأساسية لضريبة القيمة المضافة في السعودية ١٥٪.",
     rateChip: "ضريبة ١٥٪",
     resultsTitle: "النتيجة",
     subtotal: "المبلغ غير شامل الضريبة",
@@ -300,8 +278,13 @@ const toolsCopyEn: ToolsCopy = {
     subtitle:
       "Fast calculators and checkers for 15% VAT and ZATCA Phase 1 tax invoices. No signup required.",
     breadcrumb: "Free tools",
-    liveBadge: "Live now",
-    cta: "Open tool",
+    groups: {
+      documents: "Invoices and documents",
+      vat: "VAT and ZATCA",
+      employees: "Employees and salaries",
+      uae: "UAE tools",
+    },
+    uaeAll: "UAE page",
   },
   breadcrumbRoot: "Free tools",
   tools: {
@@ -309,80 +292,54 @@ const toolsCopyEn: ToolsCopy = {
       title: "Free tax invoice or simplified invoice",
       subtitle:
         "Issue a tax invoice for businesses (B2B) or a simplified tax invoice for consumers (B2C), with a QR code and PDF, free and without an account.",
-      badge: "Most popular",
-      keywords: "Tax invoice · QR · PDF",
     },
     "vat-calculator": {
       title: "15% VAT calculator",
       subtitle: "Add VAT to a net amount or extract it from a VAT-inclusive total, for invoices and quotes.",
-      badge: "Calculator",
-      keywords: "15% VAT · SAR · KSA",
     },
     "trn-checker": {
       title: "VAT number checker",
       subtitle: "Check that a Saudi VAT number has 15 digits and starts and ends with 3 before you invoice.",
-      badge: "Checker",
-      keywords: "VAT number · ZATCA · KSA",
     },
     "zatca-wave-checker": {
       title: "Is your business in ZATCA Wave 25?",
       subtitle: "Estimate your Phase 2 wave (23, 24 or 25), integration deadline and days remaining.",
-      badge: "New",
-      keywords: "Wave 25 · Phase 2 · FATOORA",
     },
     quotation: {
       title: "Quotation with VAT",
       subtitle: "Prepare a quotation with 15% VAT and a validity date, then convert it into a tax invoice once accepted.",
-      badge: "New",
-      keywords: "Quotation · Quote template · PDF",
     },
     "receipt-voucher": {
       title: "Receipt voucher (PDF)",
       subtitle: "Issue a receipt voucher with the amount in words, payment method and a receiver signature line.",
-      badge: "New",
-      keywords: "Receipt voucher · Amount in words · PDF",
     },
     "credit-note": {
       title: "Credit note",
       subtitle: "Issue a credit note linked to the original tax invoice, with the reason and the VAT adjustment.",
-      badge: "New",
-      keywords: "Credit note · Returns · Later discount",
     },
     "non-tax-invoice": {
       title: "Non-tax invoice",
       subtitle: "An invoice without VAT for businesses not registered for VAT, ready as a PDF.",
-      badge: "New",
-      keywords: "Non-tax invoice · Not VAT-registered · PDF",
     },
     "zatca-qr": {
       title: "ZATCA QR decoder",
       subtitle: "Read the QR code on a Saudi e-invoice and check its fields, from text or an image.",
-      badge: "New",
-      keywords: "QR code · E-invoice · Check",
     },
     "zatca-xml-validator": {
       title: "ZATCA XML validator",
       subtitle: "Check a ZATCA invoice XML: mandatory fields, rules, totals, QR code and signature.",
-      badge: "New",
-      keywords: "XML · UBL · Invoice check",
     },
     "end-of-service-calculator": {
       title: "End-of-service calculator",
       subtitle: "Calculate the end-of-service award under the Saudi Labor Law from the last wage, service period and reason for leaving, with the steps.",
-      badge: "New",
-      keywords: "End-of-service award · ESB · Labor Law",
     },
     "gosi-calculator": {
       title: "GOSI and net salary calculator",
       subtitle: "Calculate the GOSI deduction from an employee's salary, the employer contribution and the net salary, with the rates shown.",
-      badge: "New",
-      keywords: "GOSI · Net salary · Employer cost",
     },
     "salary-certificate": {
       title: "Salary certificate letter (PDF)",
       subtitle: "Issue a salary certificate for an employee with basic salary, allowances and the total in words, in Arabic or English.",
-      badge: "New",
-      keywords: "Salary certificate · Salary letter · PDF",
     },
   },
   vatCalculator: {
@@ -391,7 +348,6 @@ const toolsCopyEn: ToolsCopy = {
     modeLabel: "Calculation mode",
     modeExclusive: "VAT exclusive",
     modeInclusive: "VAT inclusive",
-    rateNote: "Saudi Arabia standard VAT rate: 15%",
     rateChip: "15% VAT",
     resultsTitle: "Result",
     subtotal: "Subtotal (excl. VAT)",

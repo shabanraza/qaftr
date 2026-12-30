@@ -19,7 +19,6 @@ vi.mock('#/lib/marketing/region-geo', () => ({
 
 const { MarketingLayout } =
   await import('#/components/marketing/MarketingLayout')
-const { AeCrossLinkCard } = await import('./AeCrossLinkCard')
 
 describe('UAE wiring', () => {
   it('links to UAE from the footer only; the header has the region picker (Arabic)', async () => {
@@ -46,11 +45,5 @@ describe('UAE wiring', () => {
     expect(links.map((l) => l.getAttribute('href'))).toEqual([
       '/ae?lang=en',
     ])
-  })
-
-  it('renders a cross-link card to the UAE hub for /tools', async () => {
-    renderWithRouter(<AeCrossLinkCard lang="en" />)
-    const link = await screen.findByRole('link', { name: /UAE/ })
-    expect(link.getAttribute('href')).toBe('/ae?lang=en')
   })
 })
