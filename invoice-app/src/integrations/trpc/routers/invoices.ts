@@ -48,18 +48,28 @@ const viewUnit = { id: egsUnits.id, env: egsUnits.env, status: egsUnits.status, 
 export const invoicesRouter = createTRPCRouter({
   list: protectedProcedure.query(async ({ ctx }) => {
     try {
-      const [rows, units] = await db.batch([
+      const [rows, units, buyers] = await db.batch([
         db.select().from(invoices).where(eq(invoices.ownerId, ctx.userId)).orderBy(sql`${invoices.createdAt} desc`),
         db
           .select({ ...viewUnit, businessId: egsUnits.businessId })
           .from(egsUnits)
           .innerJoin(businesses, eq(businesses.id, egsUnits.businessId))
           .where(eq(businesses.ownerId, ctx.userId)),
+        db
+          .select({ id: clients.id, name: clients.name, vatNumber: clients.vatNumber, idScheme: clients.idScheme, idValue: clients.idValue })
+          .from(clients)
+          .where(eq(clients.ownerId, ctx.userId)),
       ]);
+      const buyerById = new Map(buyers.map((c) => [c.id, c]));
       const env = resolveZatcaEnv(process.env);
       // Overdue is derived on read (no UPDATE per list call).
       const now = new Date();
-      return rows.map((row) => withEffectiveStatus(viewInvoice(row, units.filter((u) => u.businessId === row.businessId), env), now));
+      return rows.map((row) => {
+        const own = units.filter((u) => u.businessId === row.businessId);
+        const invoice = viewInvoice(row, own, env);
+        const type = savedInvoiceType({ zatcaSubtype: invoice.zatcaSubtype, client: buyerById.get(row.clientId ?? "") ?? null });
+        return { ...withEffectiveStatus(invoice, now), zatcaHold: heldForClearance(invoice, type, own, env) };
+      });
     } catch (err) {
       console.error("[invoices.list] fetch failed:", err);
       throw new TRPCError({

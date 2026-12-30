@@ -124,6 +124,6 @@ describe('ZATCA_ENV unset, never connected: the new fields say nothing', () => {
     const quiet = { zatcaTest: false, locked: false, enteredDate: null, clearedXmlMissing: false, documentDate: new Date('2026-11-20T09:00:00Z') }
     const caller = invoicesRouter.createCaller(ctx)
     expect(await caller.get({ id: 'i1' })).toMatchObject({ ...quiet, zatcaHold: false })
-    expect((await caller.list())[0]).toMatchObject(quiet)
+    expect((await caller.list())[0]).toMatchObject({ ...quiet, zatcaHold: false })
   })
 })

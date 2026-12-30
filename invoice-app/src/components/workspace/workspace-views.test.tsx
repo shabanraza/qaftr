@@ -26,7 +26,7 @@ const inv = (n: number, over: Record<string, unknown> = {}) => ({
   subtotal: '100.00',
   vatAmount: '15.00',
   clientName: 'Horizon',
-  zatcaStatus: 'not_required', zatcaTest: false,
+  zatcaStatus: 'not_required', zatcaTest: false, zatcaHold: false,
   ...over,
 })
 
@@ -80,6 +80,14 @@ describe('Dashboard tables', () => {
     renderWithRouter(<MoneyDeskDashboard lang="en" clientCount={1} invoices={[inv(1, { status: 'unpaid', zatcaKind: 'credit-note' })]} />)
     await screen.findByRole('table')
     expect(screen.queryByRole('button', { name: /WhatsApp|Remind/ })).toBeNull()
+  })
+
+  it('does not offer a reminder for an invoice the customer may not have yet, but still lists it', async () => {
+    const held = inv(2, { status: 'unpaid', dueDate: null, zatcaHold: true })
+    renderWithRouter(<MoneyDeskDashboard lang="en" clientCount={1} invoices={[inv(1, { status: 'unpaid', dueDate: null }), held]} />)
+    const table = await screen.findByRole('table')
+    expect(within(table).getAllByRole('row')).toHaveLength(3)
+    expect(screen.getAllByRole('button', { name: 'Remind on WhatsApp' })).toHaveLength(1)
   })
 
   it('uses the same columns for recent invoices', async () => {

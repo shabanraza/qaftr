@@ -102,3 +102,25 @@ describe('a price with more than two decimals', () => {
     await expect(save('0.13').invoice()).rejects.toThrow('INVALID_INVOICE_TOTALS')
   })
 })
+
+describe('the list says which invoices are held for clearance, as the invoice page does', () => {
+  const held = async (env: string) => {
+    vi.stubEnv('ZATCA_ENV', env)
+    const row = { ownerId: 'u', businessId: 'b', status: 'unpaid', icv: null, zatcaKind: null, zatcaSubtype: null, egsUnitId: null, issueDate: new Date(), createdAt: new Date(), dueDate: null }
+    load({
+      egs_units: [{ id: 'e', businessId: 'b', env, status: 'active', createdAt: new Date(0) }],
+      clients: [{ id: 'company', vatNumber: '310000000000003', idScheme: null, idValue: null }, { id: 'person', vatNumber: null, idScheme: null, idValue: null }],
+      invoices: [
+        { ...row, id: 'waiting', clientId: 'company', zatcaStatus: 'queued' },
+        { ...row, id: 'cleared', clientId: 'company', zatcaStatus: 'cleared' },
+        { ...row, id: 'consumer', clientId: 'person', zatcaStatus: 'queued' },
+        { ...row, id: 'walk-in', clientId: null, zatcaStatus: 'queued' },
+      ],
+    })
+    return (await invoicesRouter.createCaller(ctx).list()).filter((i) => i.zatcaHold).map((i) => i.id)
+  }
+  it('for a live connection only', async () => {
+    expect(await held('production')).toEqual(['waiting'])
+    expect(await held('sandbox')).toEqual([])
+  })
+})

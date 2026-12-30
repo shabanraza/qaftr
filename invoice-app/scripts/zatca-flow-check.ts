@@ -234,7 +234,12 @@ try {
     check('it does', (await code(test.invoices.delete({ id: tested }))) === 'INVOICE_LOCKED' && (await code(test.invoices.recalculate({ id: tested }))) === 'INVOICE_LOCKED')
     check('gone live since, not connected there: not held', (await test.invoices.get({ id: tested })).zatcaHold === false)
     const live = (o: { autoSend?: boolean } = {}) => shop({ ...o, env: 'production' })
-    const hold = async (a: Awaited<ReturnType<typeof shop>>, id: string) => (await a.invoices.get({ id })).zatcaHold
+    const hold = async (a: Awaited<ReturnType<typeof shop>>, id: string) => {
+      const { zatcaHold } = await a.invoices.get({ id })
+      const listed = (await a.invoices.list()).find((i) => i.id === id)?.zatcaHold
+      if (listed !== zatcaHold) check('the list and the invoice page agree', false, { listed, zatcaHold })
+      return zatcaHold
+    }
     const a = await live({ autoSend: false })
     const id = await a.create({ b2b: true })
     check('automatic sending off: held', (await hold(a, id)) === true)

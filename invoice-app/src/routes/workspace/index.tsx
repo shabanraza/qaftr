@@ -93,6 +93,7 @@ function WorkspacePageIndex() {
             zatcaKind: invoice.zatcaKind,
             zatcaStatus: invoice.zatcaStatus,
             zatcaTest: invoice.zatcaTest,
+            zatcaHold: invoice.zatcaHold,
           }))}
           clientCount={clients.length}
         />
