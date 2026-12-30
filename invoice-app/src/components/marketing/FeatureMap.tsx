@@ -13,9 +13,9 @@ import { documentBadge } from '#/lib/workspace/money-totals'
 
 /** Where each note sits on wide screens, and how its line runs. */
 const PLACES: Record<FeatureId, { cell: string; bend: number; ring?: boolean }> = {
-  payment: { cell: 'xl:col-start-1 xl:row-start-1', bend: 0.24 },
-  quotes: { cell: 'xl:col-start-1 xl:row-start-2', bend: -0.2 },
-  accountant: { cell: 'xl:col-start-1 xl:row-start-3', bend: 0.28 },
+  quotes: { cell: 'xl:col-start-1 xl:row-start-1', bend: 0.24 },
+  accountant: { cell: 'xl:col-start-1 xl:row-start-2', bend: -0.2 },
+  payment: { cell: 'xl:col-start-1 xl:row-start-3', bend: 0.28 },
   overdue: { cell: 'xl:col-start-3 xl:row-start-1', bend: -0.2, ring: true },
   reminders: { cell: 'xl:col-start-3 xl:row-start-2 xl:row-span-2', bend: 0.26 },
   notes: { cell: 'xl:col-start-2 xl:row-start-4 xl:ms-80 xl:mt-4 xl:w-72', bend: 0.22, ring: true },
@@ -41,6 +41,7 @@ export function FeatureMap({ lang }: { lang: MarketingLang }) {
     draw()
     const observer = new ResizeObserver(draw)
     observer.observe(box)
+    box.querySelectorAll('[data-note], [data-point]').forEach((el) => observer.observe(el))
     // Text widths move once the web font replaces the fallback.
     void document.fonts?.ready.then(draw)
     return () => observer.disconnect()
@@ -56,7 +57,7 @@ export function FeatureMap({ lang }: { lang: MarketingLang }) {
             data-note={feature.id}
             className={cn('flex min-w-0 items-start gap-2 xl:block xl:self-center', PLACES[feature.id].cell)}
           >
-            <div className="flex w-32 shrink-0 items-center justify-between gap-1 pt-0.5 xl:hidden" aria-hidden>
+            <div className="flex w-32 shrink-0 items-center justify-end gap-1.5 pt-0.5 xl:hidden" aria-hidden>
               <Thing id={feature.id} lang={lang} />
               <SmallArrow />
             </div>
@@ -97,7 +98,7 @@ export function FeatureMap({ lang }: { lang: MarketingLang }) {
   )
 }
 
-function measure(box: HTMLElement): Drawing[] {
+export function measure(box: HTMLElement): Drawing[] {
   const origin = box.getBoundingClientRect()
   const rtl = getComputedStyle(box).direction === 'rtl'
   return Object.entries(PLACES).flatMap(([id, { bend, ring }]) => {
@@ -140,7 +141,7 @@ function Thing({ id, lang }: { id: FeatureId; lang: MarketingLang }): ReactNode 
     const badge = documentBadge({ status: 'overdue' }, lang)
     return <Badge variant="outline" className={cn('border', badge.tone)}>{badge.label}</Badge>
   }
-  const section = { payment: 'invoices', quotes: 'quotes', accountant: 'settings' }[id]
+  const section = { quotes: 'quotes', accountant: 'reports', payment: 'settings' }[id]
   const item = getWorkspaceNav(lang).find((nav) => nav.id === section)
   if (!item) return null
   return (

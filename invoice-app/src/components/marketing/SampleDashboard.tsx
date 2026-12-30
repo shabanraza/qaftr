@@ -18,7 +18,7 @@ const INVOICES = [
 ] as const
 
 /** What the notes in FeatureMap point at, by navigation item. */
-const NAV_POINTS: Record<string, FeatureId> = { invoices: 'payment', quotes: 'quotes', settings: 'accountant' }
+const NAV_POINTS: Record<string, FeatureId> = { quotes: 'quotes', reports: 'accountant', settings: 'payment' }
 
 /**
  * The workspace dashboard with example invoices, built from the workspace's own
@@ -72,6 +72,9 @@ export function SampleDashboard({ lang, className }: { lang: MarketingLang; clas
                     <td className="whitespace-nowrap px-4 py-3 font-medium text-primary sm:px-5">
                       <bdi dir="ltr" data-point={i === 2 ? 'notes' : undefined}>{invoice.number}</bdi>
                       <p className="mt-0.5 whitespace-normal text-xs font-normal text-muted-foreground sm:hidden">{customers[i]}</p>
+                      <Badge variant="outline" className={cn('mt-1 border sm:hidden', badge.tone)}>
+                        {badge.label}
+                      </Badge>
                     </td>
                     <td className="hidden px-3 py-2.5 sm:table-cell">
                       {customers[i]}
