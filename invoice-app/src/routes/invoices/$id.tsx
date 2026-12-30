@@ -40,12 +40,12 @@ const searchSchema = marketingSearchSchema.extend({
 
 export const Route = createFileRoute('/invoices/$id')({
   validateSearch: searchSchema,
-  beforeLoad: async ({ search }) => {
+  beforeLoad: async ({ search, location }) => {
     if (typeof window === 'undefined') return
 
     const session = await authClient.getSession()
     if (!session.data?.user) {
-      throw redirect(buildSignedOutRedirect(search))
+      throw redirect(buildSignedOutRedirect(search, location.pathname))
     }
   },
   loader: async ({ context, params }) => {

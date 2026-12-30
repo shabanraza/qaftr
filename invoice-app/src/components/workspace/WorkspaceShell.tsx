@@ -1,4 +1,4 @@
-import { Link, useRouterState } from '@tanstack/react-router'
+import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui'
 import { FilePenLine, LogOut, Plus, ReceiptText, UserPlus } from 'lucide-react'
@@ -36,6 +36,7 @@ export function WorkspaceLayout({ lang, children }: { lang: MarketingLang; child
   const [hasMounted, setHasMounted] = useState(false)
   const [open, setOpen] = useState(true)
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
   const isArabic = lang === 'ar'
   const dir = isArabic ? 'rtl' : 'ltr'
   const tooltipSide = isArabic ? 'left' : 'right'
@@ -54,6 +55,8 @@ export function WorkspaceLayout({ lang, children }: { lang: MarketingLang; child
   }, [])
 
   async function signOut() {
+    // Leave first: the auth guard would otherwise ask them to sign straight back in.
+    await navigate({ to: '/', search: isArabic ? {} : { lang: 'en' } })
     clearCachedSession(queryClient)
     await authClient.signOut()
     queryClient.clear()

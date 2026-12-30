@@ -10,7 +10,7 @@ import {
 import type { MarketingLang } from '#/lib/marketing/lang'
 import { formatMoney } from '#/lib/instant-invoice/copy'
 import { formatDocDate, formatQty, isAwaitingPayment, whatsappMessage, whatsappUrl } from '#/lib/workspace/document-display'
-import { documentBadge, monthSalesTotal } from '#/lib/workspace/money-totals'
+import { documentBadge, isIssued, monthSalesTotal } from '#/lib/workspace/money-totals'
 import { WhatsAppIcon } from '#/components/ui/whatsapp-icon'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
@@ -31,6 +31,7 @@ type InvoiceSummary = {
   clientName: string | null
   clientPhone?: string | null
   zatcaKind?: 'invoice' | 'credit-note' | 'debit-note' | null
+  zatcaStatus: string
 }
 
 type MoneyDeskDashboardProps = {
@@ -65,7 +66,7 @@ export function MoneyDeskDashboard({ lang, invoices, clientCount }: MoneyDeskDas
 
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)
 
-  const monthInvoices = invoices.filter((invoice) => invoice.issueDate >= monthStart)
+  const monthInvoices = invoices.filter((invoice) => isIssued(invoice) && invoice.issueDate >= monthStart)
   const unpaidInvoices = invoices.filter((invoice) => invoice.status === 'unpaid')
   const overdueInvoices = invoices.filter((invoice) => invoice.status === 'overdue')
   const paidInvoices = invoices.filter((invoice) => invoice.status === 'paid')
@@ -76,7 +77,7 @@ export function MoneyDeskDashboard({ lang, invoices, clientCount }: MoneyDeskDas
     .sort((a, b) => b.issueDate.getTime() - a.issueDate.getTime())
     .slice(0, 5)
 
-  // Credit notes reduce the month's sales.
+  // Credit notes reduce the month's sales; drafts are not sales yet.
   const monthTotal = monthSalesTotal(invoices, now)
   const unpaidTotal = sumAmounts(
     invoices

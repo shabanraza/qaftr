@@ -294,6 +294,12 @@ export const invoicesRouter = createTRPCRouter({
       }),
     )
     .mutation(async ({ ctx, input }) => {
+      const [owned] = await db
+        .select({ id: invoices.id })
+        .from(invoices)
+        .where(and(eq(invoices.id, input.invoiceId), eq(invoices.ownerId, ctx.userId)))
+        .limit(1);
+      if (!owned) throwNotFound("INVOICE_NOT_FOUND");
       return await db.insert(invoiceEvents).values({
         id: crypto.randomUUID(),
         invoiceId: input.invoiceId,

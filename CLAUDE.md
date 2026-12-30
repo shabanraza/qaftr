@@ -28,7 +28,23 @@ Write the test first. Run the tests for what you touched; the full browser suite
 - Database changes go to the dev branch first, and to production only with the owner's OK. Never point local dev at production.
 - Billing changes need the owner's explicit yes.
 
+## Safety rules
+
+- A signed invoice is locked: never edit, re-sign or delete it. A retry resends the stored XML; a mistake is corrected with a credit or debit note.
+- Work against the ZATCA sandbox. Use simulation or production only when the owner asks. The sandbox accepts tampered invoices, so a pass there doesn't prove a signature is right.
+- ZATCA signing keys, certificate secrets and tokens stay on the server, encrypted. Never log them or send them to a browser or the mobile app.
+- Every API procedure that touches business data checks that the signed-in user may access that business.
+- Webhooks prove who sent them before doing anything: Polar by its signature, RevenueCat by its shared secret.
+- The server reads `entitlements` to know who is on Pro. Polar (web) and RevenueCat (mobile) both write to it.
+- Never edit a migration that has been applied. Change `src/db/schema.ts`, run `bun run db:generate`, and read the SQL.
+- The database driver has no interactive transactions: use one atomic SQL statement, as `lib/zatca/egs-store.ts` does. Keep the cron hourly; running it more often keeps Neon awake and costs money.
+- Never put customer names in error messages. No analytics cookies before consent: Google tags start in the denied state (`docs/ANALYTICS.md`).
+- VAT calculation, validation and ZATCA XML, signing and QR code live in `packages/shared` with a test beside them; never copy that logic into an app.
+- `src/routeTree.gen.ts` is generated: don't edit it.
+
 ## Product rules
+
+- Draft invoices never count in sales, VAT, Reports or the CSV file (`isIssued` in `lib/workspace/money-totals.ts`).
 
 - Saudi Arabia is the focus. `/ae` (UAE) stays free tools only: no accounts, no e-invoicing service.
 - Free plan: 3 saved invoices a month. Pro: SAR 39 a month or SAR 349 a year, unlimited. In code the limit is `FREE_INVOICE_LIMIT`; reuse it, never write the number again.

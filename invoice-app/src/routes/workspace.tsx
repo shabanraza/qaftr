@@ -8,13 +8,13 @@ import { buildMarketingHead } from '#/lib/marketing/seo'
 
 export const Route = createFileRoute('/workspace')({
   validateSearch: marketingSearchSchema,
-  beforeLoad: async ({ search, context }) => {
+  beforeLoad: async ({ search, context, location }) => {
     if (typeof window === 'undefined') return
 
     // Cached: one auth round trip per session, not one per click or hover.
     const session = await getCachedSession(context.queryClient)
     if (!session?.user) {
-      throw redirect(buildSignedOutRedirect(search))
+      throw redirect(buildSignedOutRedirect(search, location.pathname))
     }
   },
   head: ({ match }) => {
