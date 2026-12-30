@@ -13,8 +13,8 @@ import { amountChars } from '#/lib/workspace/number-input'
 import { cn } from '#/lib/utils'
 
 /**
- * One item per line where the form is wide enough (container query, so opening
- * the preview beside it also switches), two compact lines on a phone.
+ * One item per line where the form is wide enough (container query), two compact
+ * lines on a phone.
  */
 const ITEM_GRID =
   'grid grid-cols-[4.5rem_7rem_minmax(0,1fr)_2rem] gap-2 @2xl:grid-cols-[1.5rem_minmax(0,1fr)_5rem_8rem_9rem_2rem]'
@@ -81,7 +81,7 @@ export function LineItemsEditor({ lang, lines, setLines, problemsOf, onEdit }: P
   return (
     <section className="flex flex-col gap-2" ref={tableRef}>
       <h2 className="sr-only">{copy.items}</h2>
-      <div className="overflow-hidden rounded-md border border-border">
+      <div className="border-y border-border">
         <div
           data-testid="item-columns"
           aria-hidden
