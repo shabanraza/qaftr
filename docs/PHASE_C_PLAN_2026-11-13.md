@@ -48,10 +48,12 @@ The `/ae` section stays as free tools that need no official certification: the P
      at once, the hourly job sends any left over. With it off, or when a draft is marked as issued, the invoice waits (`draft`) for
      the user to press Send. A draft never goes to ZATCA by itself.
    - **Mapping** (`invoice-mapping.ts`): standard if the client has a VAT number or other ID, else simplified. Totals must equal the saved
-     ones. Totals rounded by older code are corrected by the user on the invoice page (`invoices.recalculate`).
+     ones (`checkSavedTotals`, shared). Amounts are never worked out again from saved prices, which have 2 decimals: a converted quote keeps
+     its amounts. Only a halala of VAT that older code rounded differently is corrected: when a connected business converts a quote, or by
+     the user on an unpaid, unsigned invoice (`invoices.recalculate`). Any other difference can't be sent, and the page says why.
    - **Dates:** `issue_date` is the user's and decides the VAT month. The e-invoice is issued when it is signed (`issue_date_ksa`,
      `issue_time_ksa`), because "Invoice Issue Date must be the date on which final Tax Invoice is generated" (ZATCA Detailed Guidelines v2,
-     FAQ). That date is printed; an earlier user date goes out as the supply date.
+     FAQ). That date is printed; an earlier user date goes out as the supply date. When the two differ, the invoice page shows both.
    - **Chain:** one compare-and-swap statement (`egs-store.ts`, `claimChain`) locks the invoice, checks the free allowance and the credit
      cap, advances `egs_units.last_icv` and stamps the invoice. A counter value is never used without its document.
    - **After signing:** a document ZATCA could not be reached for is resent as it is. One ZATCA refused is corrected and sent as a new
@@ -59,12 +61,14 @@ The `/ae` section stays as free tools that need no official certification: the P
      invoices can't be deleted (`INVOICE_LOCKED`). Every call is logged in `zatca_submissions`.
    - **Stamped copy:** cleared XML goes to R2. If R2 fails, the invoice is still cleared and the XML waits in
      `invoices.cleared_xml_pending`, from where the hourly job stores it.
-   - **Held invoices** (`invoice-view.ts`): a standard invoice of a connected business can't be downloaded or shared until it is cleared, on
-     the invoice pages, in the editor and in the mobile app. Invoices issued before the business connected are not held.
+   - **Held invoices** (`invoice-view.ts`): a standard invoice of a business connected to production can't be downloaded or shared until it is
+     cleared: on the invoice pages, in the editor, the free invoice tool and the mobile app. A test connection never holds a real invoice, and
+     neither does an unset `ZATCA_ENV`. Invoices issued before the business connected are not held.
    - **Tests are tests:** a document sent to the sandbox or simulation is labelled "Test only". Its seller details (ZATCA's example VAT
-     number), QR code and date never reach the invoice or its PDF.
-6. **Done (sandbox):** free plan: `FREE_INVOICE_LIMIT` invoices a month may be sent, counted in the month each was first signed. Refused
-   invoices, resends and notes take no place. An invoice stopped by the limit stays on the list with the reason. Pro has no limit.
+     number), QR code and date never reach the invoice or its PDF, and a test note changes no sales or VAT figure (`isIssued`), for the owner
+     or the accountant.
+6. **Done (sandbox):** free plan: `FREE_INVOICE_LIMIT` invoices a month may be sent, counted in the month each was first signed. An
+   invoice keeps that place while refused, so it can always be corrected and no month has more than the limit. Notes take no place. An invoice stopped by the limit stays on the list with the reason. Pro has no limit.
 7. **Done (sandbox):**
    - **Hourly job** (`src/server.ts`, `lib/zatca/resubmit.ts`, `sweeper.ts`): signed documents first (nearest deadline first, overdue last,
      up to 150, 50 a device), then queued ones (up to 100, 20 a business, longest-waiting first). It leaves out devices that cannot sign
