@@ -3,6 +3,7 @@ import { formatMoney } from '#/lib/instant-invoice/copy'
 import type { MarketingLang } from '#/lib/marketing/lang'
 import { cn } from '#/lib/utils'
 import { formatDocDate, formatQty } from '#/lib/workspace/document-display'
+import { ListTable } from './WorkspaceList'
 
 type Party = {
   name: string
@@ -88,7 +89,7 @@ export function DocumentView({
   const t = TEXT[lang]
   return (
     <>
-      <div className="border-b border-border p-5">
+      <div>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             {status ? (
@@ -113,16 +114,16 @@ export function DocumentView({
         </dl>
       </div>
 
-      <table className="w-full text-sm">
-        <thead className="border-b border-border bg-background/50 text-xs font-medium text-muted-foreground">
-          <tr>
+      <ListTable
+        head={
+          <>
             <th className="px-5 py-3 text-start">{t.description}</th>
             <th className="hidden px-5 py-3 text-end sm:table-cell">{t.qty}</th>
             <th className="hidden px-5 py-3 text-end sm:table-cell">{t.price}</th>
             <th className="px-5 py-3 text-end">{t.lineTotal}</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border border-b border-border">
+          </>
+        }
+      >
           {items.map((item) => (
             <tr key={item.id}>
               <td className="px-5 py-4 text-foreground [overflow-wrap:anywhere]">
@@ -142,17 +143,16 @@ export function DocumentView({
               </td>
             </tr>
           ))}
-        </tbody>
-      </table>
+      </ListTable>
 
-      <dl className="ms-auto w-full space-y-2 px-5 py-4 text-sm sm:max-w-xs">
+      <dl className="ms-auto w-full space-y-2 text-sm sm:max-w-xs">
         <TotalRow label={t.subtotal} value={formatMoney(subtotal, lang)} />
         <TotalRow label={t.vat} value={formatMoney(vatAmount, lang)} />
         <TotalRow label={t.total} value={formatMoney(total, lang)} strong />
       </dl>
 
       {notes ? (
-        <section className="border-t border-border p-5">
+        <section className="border-t border-border pt-4">
           <h2 className="text-sm font-semibold text-foreground">{t.notes}</h2>
           <p className="mt-2 whitespace-pre-line text-sm text-muted-foreground" dir="auto">
             {notes}

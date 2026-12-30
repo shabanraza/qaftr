@@ -19,6 +19,16 @@ const type = (label: RegExp | string, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } })
 
 describe('BusinessProfileForm', () => {
+  it('puts every label beside its box from tablet width up, one field a row', () => {
+    const { container } = render(<BusinessProfileForm lang="en" initial={COMPLETE} onSave={vi.fn()} />)
+    const fields = [...container.querySelectorAll('[data-slot=field]')]
+    expect(fields).toHaveLength(12)
+    for (const field of fields) {
+      expect(field.className).toContain('sm:grid-cols-[13rem_minmax(0,28rem)]')
+      expect(field.parentElement!.className).not.toContain('sm:grid-cols-2')
+    }
+  })
+
   it('shows what is still missing for ZATCA Phase 2 and updates as fields are filled', () => {
     render(<BusinessProfileForm lang="en" initial={{ nameAr: 'Qaftr', vatNumber: '300000000000003' }} onSave={vi.fn()} />)
     const status = screen.getByTestId('zatca-readiness')

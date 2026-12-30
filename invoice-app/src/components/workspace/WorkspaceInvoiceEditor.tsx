@@ -29,6 +29,7 @@ import { CustomerDialog } from './CustomerDialog'
 import { newLine } from '#/lib/workspace/new-line'
 import { DocumentTotals } from './DocumentTotals'
 import { LineItemsEditor } from './LineItemsEditor'
+import { WorkspaceBar, WorkspacePage } from './WorkspaceList'
 import { InvoicePagePreview } from './InvoicePagePreview'
 
 export type CreateInvoiceInput = ReturnType<typeof buildCreateInvoiceInput>
@@ -412,8 +413,8 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
   return (
     <div ref={rootRef} className="flex flex-1 flex-col">
       {/* Both stay mounted, so going back finds the form as it was left. */}
-      <div className="flex-1 p-5 lg:py-4" hidden={previewing}>
-        {form}
+      <div className="flex-1" hidden={previewing}>
+        <WorkspacePage>{form}</WorkspacePage>
       </div>
       <div className="flex-1 bg-muted/40 lg:py-6" hidden={!previewing}>
         <div className="mx-auto max-w-[794px]">
@@ -425,7 +426,7 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
           />
         </div>
       </div>
-      <div className="sticky bottom-0 z-10 border-t border-border bg-card p-3 lg:px-5">{summary}</div>
+      <WorkspaceBar>{summary}</WorkspaceBar>
       {customerDialog ? (
         <CustomerDialog
           lang={lang}

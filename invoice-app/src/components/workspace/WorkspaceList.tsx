@@ -5,7 +5,12 @@ import type { MarketingLang } from '#/lib/marketing/lang'
 import { formatQty } from '#/lib/workspace/document-display'
 import { cn } from '#/lib/utils'
 
-/** The space around the content of the dashboard, the lists and Reports. */
+/** The bar at the bottom of a form or a saved document, in line with the page above it. */
+export function WorkspaceBar({ className, ...props }: React.ComponentProps<'div'>) {
+  return <div className={cn('sticky bottom-0 z-10 border-t border-border bg-card px-4 py-3 sm:px-6 lg:px-8', className)} {...props} />
+}
+
+/** The space around the content of every workspace page. */
 export function WorkspacePage({ children }: { children: React.ReactNode }) {
   return (
     <div data-testid="workspace-page" className="flex flex-col gap-4 p-4 sm:p-6 lg:px-8">

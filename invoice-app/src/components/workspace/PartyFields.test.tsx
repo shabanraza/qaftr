@@ -34,6 +34,15 @@ describe.each([
   })
 })
 
+describe('PartyFields layout', () => {
+  it('keeps labels above the boxes in the narrow customer pop-up', () => {
+    const { container } = render(
+      <PartyFields idPrefix="t" keys={['city']} values={{}} onChange={vi.fn()} issues={[]} copy={getPartyCopy('en')} />,
+    )
+    expect(container.querySelector('[data-slot=field]')!.className).not.toContain('sm:grid')
+  })
+})
+
 describe('PartyFields number fields', () => {
   const type = (country: string | undefined, key: 'postalCode' | 'vatNumber', value: string) => {
     const onChange = vi.fn()

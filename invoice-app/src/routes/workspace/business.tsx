@@ -9,6 +9,7 @@ import { ZatcaOnboardingCard } from '#/components/workspace/ZatcaOnboardingCard'
 import { AccountantAccessCard } from '#/components/workspace/AccountantAccessCard'
 import { getBillingCopy } from '#/lib/billing/copy'
 import { FormSection } from '#/components/workspace/FormSection'
+import { WorkspacePage } from '#/components/workspace/WorkspaceList'
 import { WorkspaceError } from '#/components/workspace/WorkspaceState'
 import { trackConnection } from '#/lib/zatca/track-zatca'
 import { Skeleton } from '#/components/ui/skeleton'
@@ -87,7 +88,8 @@ function WorkspaceBusinessPage() {
         // No form here: saving an empty one would overwrite the saved profile.
         <WorkspaceError lang={lang} onRetry={() => void businessQuery.refetch()} />
       ) : (
-        <div className="max-w-4xl p-5">
+        <WorkspacePage>
+        <div className="w-full max-w-4xl">
           <div className="border-b border-border pb-6">
             {isLoading ? (
               <div aria-busy="true" className="flex flex-col gap-4">
@@ -150,6 +152,7 @@ function WorkspaceBusinessPage() {
             />
           ) : null}
         </div>
+        </WorkspacePage>
       )}
     </WorkspaceShell>
   )

@@ -17,6 +17,10 @@ export function issueFor(issues: PartyIssue[], key: PartyFormKey): PartyIssue | 
   return issues.find((i) => i.field === key || (key === 'nameAr' && i.field === 'name'))
 }
 
+/** Settings: the label beside its box, with the hint or error under the box. On a phone the label stays above. */
+export const INLINE_FIELD =
+  'sm:grid sm:grid-cols-[13rem_minmax(0,28rem)] sm:items-center sm:gap-x-4 sm:gap-y-1.5 sm:[&>:not([data-slot=field-label])]:col-start-2'
+
 /** A grid of labelled inputs for seller or buyer profile fields. */
 export function PartyFields({
   idPrefix,
@@ -26,6 +30,7 @@ export function PartyFields({
   issues,
   copy,
   className,
+  inline = false,
 }: {
   idPrefix: string
   keys: PartyFormKey[]
@@ -34,12 +39,14 @@ export function PartyFields({
   issues: PartyIssue[]
   copy: PartyCopy
   className?: string
+  /** One field a row, the label beside its box. */
+  inline?: boolean
 }) {
   // Only Saudi numbers are digits only; "SW1A 1AA" is a fine postal code elsewhere.
   const country = values.country?.trim().toUpperCase()
   const digitsOnly = (key: PartyFormKey) => NUMERIC.has(key) && (!country || country === 'SA')
   return (
-    <div className={cn('grid gap-4 sm:grid-cols-2', className)}>
+    <div className={cn('grid', inline ? 'gap-4 sm:gap-3' : 'gap-4 sm:grid-cols-2', className)}>
       {keys.map((key) => {
         const f = copy.fields[key]
         const id = `${idPrefix}-${key}`
@@ -47,7 +54,7 @@ export function PartyFields({
         const hintId = `${id}-hint`
         if (key === 'idScheme') {
           return (
-            <Field key={key} data-invalid={issue ? true : undefined}>
+            <Field key={key} className={inline ? INLINE_FIELD : undefined} data-invalid={issue ? true : undefined}>
               <FieldLabel htmlFor={id}>{f.label}</FieldLabel>
               <select
                 id={id}
@@ -69,7 +76,7 @@ export function PartyFields({
           )
         }
         return (
-          <Field key={key} data-invalid={issue ? true : undefined}>
+          <Field key={key} className={inline ? INLINE_FIELD : undefined} data-invalid={issue ? true : undefined}>
             <FieldLabel htmlFor={id}>{f.label}</FieldLabel>
             <Input
               id={id}

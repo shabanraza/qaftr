@@ -12,6 +12,7 @@ import { digitChars } from '#/lib/workspace/number-input'
 import { formatQty } from '#/lib/workspace/document-display'
 import { STATUS_TONE } from '#/lib/workspace/status-tone'
 import { cn } from '#/lib/utils'
+import { INLINE_FIELD } from './PartyFields'
 
 export interface ZatcaOnboardingStatus {
   env: 'sandbox' | 'simulation' | 'production' | null
@@ -162,7 +163,7 @@ function OtpSteps({ lang, env, renewal = false }: { lang: MarketingLang; env: Za
 
 function OtpField({ lang, id, value, error, onChange }: { lang: MarketingLang; id: string; value: string; error?: string; onChange: (v: string) => void }) {
   return (
-    <Field data-invalid={Boolean(error)}>
+    <Field className={INLINE_FIELD} data-invalid={Boolean(error)}>
       <FieldLabel htmlFor={id}>{TEXT[lang].otp}</FieldLabel>
       <Input
         id={id}
@@ -376,8 +377,8 @@ export function ZatcaOnboardingCard({
               <p className="text-sm text-muted-foreground">{status.hasBusiness ? t.notReady : t.noBusiness}</p>
             ) : null}
             {needsOtp ? <OtpSteps lang={lang} env={status.env} /> : null}
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field data-invalid={Boolean(fieldErrors.industry)}>
+            <div className="grid gap-4 sm:gap-3">
+              <Field className={INLINE_FIELD} data-invalid={Boolean(fieldErrors.industry)}>
                 <FieldLabel htmlFor="zatca-industry">{t.industry}</FieldLabel>
                 <Input
                   id="zatca-industry"
@@ -389,7 +390,7 @@ export function ZatcaOnboardingCard({
                 />
                 {fieldErrors.industry ? <FieldError>{fieldErrors.industry}</FieldError> : null}
               </Field>
-              <Field>
+              <Field className={INLINE_FIELD}>
                 <FieldLabel htmlFor="zatca-branch">{t.branch}</FieldLabel>
                 <Input id="zatca-branch" placeholder={t.branchPh} value={branchName} maxLength={100} onChange={(e) => setBranchName(e.target.value)} />
               </Field>
