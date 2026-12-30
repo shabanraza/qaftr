@@ -159,7 +159,8 @@ export const seatRouter = createTRPCRouter({
     const egs = await db
       .select({ businessId: egsUnits.businessId, status: egsUnits.status })
       .from(egsUnits)
-      .where(inArray(egsUnits.businessId, ids));
+      // A connection to ZATCA's test environment is not Phase 2.
+      .where(and(inArray(egsUnits.businessId, ids), eq(egsUnits.env, "production")));
     return memberships.map((m) => {
       const s = stats.find((x) => x.businessId === m.businessId);
       const units = egs.filter((e) => e.businessId === m.businessId);
@@ -185,7 +186,7 @@ export const seatRouter = createTRPCRouter({
       .where(and(eq(invoices.businessId, input.businessId), eq(invoices.ownerId, access.ownerId)))
       .orderBy(sql`${invoices.createdAt} desc`);
     const now = new Date();
-    return rows.map((row) => withEffectiveStatus(row, now));
+    return rows.map(({ clearedXmlPending: _, ...row }) => withEffectiveStatus(row, now));
   }),
 
   clientProfile: protectedProcedure.input(z.object({ businessId: z.string() })).query(async ({ ctx, input }) => {

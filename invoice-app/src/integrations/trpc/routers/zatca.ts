@@ -192,8 +192,11 @@ export const zatcaRouter = createTRPCRouter({
   /** The signed XML; for a cleared invoice, the copy ZATCA stamped. Business customers are entitled to it. */
   xml: protectedProcedure.input(z.object({ invoiceId: z.string() })).mutation(async ({ ctx, input }) => {
     const invoice = await loadOwnedInvoice(ctx.userId, input.invoiceId);
+    const cleared = invoice.zatcaStatus === "cleared" || invoice.zatcaStatus === "cleared_with_warnings";
+    // Never hand out our own copy of a cleared invoice as if ZATCA had stamped it.
+    if (cleared && !invoice.clearedXmlKey && !invoice.clearedXmlPending) throw new TRPCError({ code: "NOT_FOUND", message: "CLEARED_XML_MISSING" });
     const key = invoice.clearedXmlKey ?? invoice.signedXmlKey;
-    const xml = key ? await (await r2XmlStore()).get(key) : null;
+    const xml = invoice.clearedXmlPending ?? (key ? await (await r2XmlStore()).get(key) : null);
     if (!xml) throw new TRPCError({ code: "NOT_FOUND", message: "INVOICE_NOT_FOUND" });
     return { xml, fileName: `${documentNumber(invoice.seqNumber, invoice.zatcaKind)}.xml` };
   }),

@@ -206,6 +206,17 @@ describe('WorkspaceInvoiceEditor', () => {
     await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ status: 'unpaid' })))
   })
 
+  it('does not hand out a business invoice before ZATCA clears it', () => {
+    setup({ clearanceFirst: true })
+    fillFirstLine()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Preview' })[0]!)
+    const pdf = () => screen.getAllByRole('button', { name: 'Download PDF' })[0] as HTMLButtonElement
+    expect(pdf().disabled).toBe(false)
+    fireEvent.change(screen.getByLabelText('Customer'), { target: { value: 'c1' } })
+    expect(pdf().disabled).toBe(true)
+    expect(screen.getAllByText(/once it is saved and ZATCA has cleared it/).length).toBeGreaterThan(0)
+  })
+
   it('warns when a business customer has no full address', () => {
     setup({ clients: [{ ...b2b, city: null }] })
     fireEvent.change(screen.getByLabelText('Customer'), { target: { value: 'c1' } })

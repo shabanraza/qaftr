@@ -1,0 +1,379 @@
+/**
+ * Drives the ZATCA flow (routers, signing, hourly job) against a real Postgres
+ * (the dev branch) with a made-up ZATCA: races, refusals and failures the real
+ * sandbox cannot produce. No request leaves for ZATCA. Works under the
+ * "simulation" environment, which nothing else on the dev branch uses, and
+ * deletes its accounts after.
+ *   bun scripts/zatca-flow-check.ts          (all parts; one run at a time)
+ *   bun scripts/zatca-flow-check.ts 4,9      (some parts)
+ */
+import { eq, inArray, like } from 'drizzle-orm'
+import pg from 'pg'
+import { FIRST_INVOICE_PIH } from '@zatca/shared/zatca-phase2'
+import { TEST_SIGNER_KEY, createTestCertificate } from '../../packages/shared/src/zatca-phase2/fixtures'
+import { privateKeyToPem } from '../../packages/shared/src/zatca-phase2/keys'
+
+const dbUrl = process.env.DATABASE_URL ?? ''
+if (process.env.ZATCA_ENV !== 'sandbox' || !dbUrl) throw new Error('Run this against the development database only')
+process.env.ZATCA_ENV = 'simulation'
+
+// ---- made-up ZATCA and storage -------------------------------------------------
+const xmlFiles = new Map<string, string>()
+let storeFails: (key: string) => boolean = () => false
+declare const Bun: { plugin(p: { name: string; setup(build: { module(name: string, load: () => object): void }): void }): void }
+Bun.plugin({
+  name: 'worker-bindings',
+  setup(build) {
+    build.module('cloudflare:workers', () => ({
+      loader: 'object',
+      exports: {
+        env: {
+          ZATCA_XML: {
+            put: async (k: string, v: string) => {
+              if (storeFails(k)) throw new Error('storage is down')
+              xmlFiles.set(k, v)
+            },
+            get: async (k: string) => (xmlFiles.has(k) ? { text: async () => xmlFiles.get(k)! } : null),
+          },
+        },
+      },
+    }))
+  },
+})
+let answer: 'accept' | 'refuse' | 'down' = 'accept'
+let calls: string[] = []
+const realFetch = globalThis.fetch
+globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+  const url = String(input instanceof Request ? input.url : input)
+  if (!url.includes('zatca.gov.sa')) return realFetch(input, init)
+  const doc = JSON.parse(String(init?.body)) as { uuid: string; invoice: string }
+  calls.push(doc.uuid)
+  const clearance = url.includes('/clearance/')
+  if (answer === 'down') return new Response('', { status: 503 })
+  const refused = answer === 'refuse'
+  return Response.json(
+    {
+      validationResults: { status: refused ? 'ERROR' : 'PASS', errorMessages: refused ? [{ code: 'BR-KSA-44', message: 'wrong' }] : [] },
+      ...(clearance ? { clearanceStatus: refused ? 'NOT_CLEARED' : 'CLEARED', clearedInvoice: refused ? null : doc.invoice } : { reportingStatus: refused ? 'NOT_REPORTED' : 'REPORTED' }),
+    },
+    { status: refused ? 400 : 200 },
+  )
+}) as typeof fetch
+
+const { db } = await import('../src/db')
+const s = await import('../src/db/schema')
+const { invoicesRouter } = await import('../src/integrations/trpc/routers/invoices')
+const { zatcaRouter } = await import('../src/integrations/trpc/routers/zatca')
+const { quotesRouter } = await import('../src/integrations/trpc/routers/quotes')
+const { instantInvoiceRouter } = await import('../src/integrations/trpc/routers/instant-invoice')
+const { claimChain, zatcaUsage } = await import('../src/lib/zatca/egs-store')
+const { runZatcaSweep } = await import('../src/lib/zatca/resubmit')
+const { r2XmlStore } = await import('../src/lib/zatca/xml-store')
+const { keyRingFromProcessEnv, sealCredentialSecrets } = await import('../src/lib/zatca/credential-crypto')
+const { startOfCurrentMonth } = await import('../src/lib/billing/free-plan')
+
+/** Everything this script ever made, also by a run that was stopped halfway. */
+async function cleanUp() {
+  const owners = (await db.select({ id: s.user.id }).from(s.user).where(like(s.user.id, 'check-%'))).map((u) => u.id)
+  if (!owners.length) return
+  const units = (await db.select({ id: s.egsUnits.id }).from(s.egsUnits).where(inArray(s.egsUnits.businessId, owners))).map((u) => u.id)
+  await db.delete(s.zatcaSubmissions).where(inArray(s.zatcaSubmissions.egsUnitId, units))
+  await db.delete(s.zatcaReplacedDocuments).where(inArray(s.zatcaReplacedDocuments.egsUnitId, units))
+  await db.update(s.invoices).set({ billingReferenceInvoiceId: null }).where(inArray(s.invoices.ownerId, owners))
+  await db.delete(s.quotes).where(inArray(s.quotes.ownerId, owners))
+  await db.delete(s.invoices).where(inArray(s.invoices.ownerId, owners))
+  await db.delete(s.egsUnits).where(inArray(s.egsUnits.businessId, owners))
+  await db.delete(s.user).where(inArray(s.user.id, owners))
+}
+await cleanUp()
+
+const only = process.argv[2]
+let failures = 0
+const check = (label: string, ok: boolean, detail: unknown = '') => {
+  if (!ok) failures += 1
+  console.log(ok ? 'ok  ' : 'FAIL', label, ok ? '' : JSON.stringify(detail))
+}
+const code = async (p: Promise<unknown>) => p.then(() => 'OK', (e: Error) => e.message)
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+const DAY = 86_400_000
+
+const VAT = '300000000000003'
+const address = { street: 'King Fahd Road', buildingNumber: '1234', additionalNumber: null, district: 'Al Olaya', city: 'Riyadh', postalCode: '12211' }
+
+/** One connected business with a customer that has a VAT number. */
+async function shop(o: { pro?: boolean; autoSend?: boolean; certNotAfter?: Date; env?: 'sandbox' | 'simulation' } = {}) {
+  const id = `check-${crypto.randomUUID()}`
+  await db.insert(s.user).values({ id, name: 'ZATCA check', email: `delivered+${id}@resend.dev` } as typeof s.user.$inferInsert)
+  await db.insert(s.businesses).values({ id, ownerId: id, nameAr: 'مؤسسة قافتر', vatNumber: VAT, crNumber: '1010010000', ...address })
+  await db.insert(s.clients).values({ id, ownerId: id, name: 'Buyer LLC', vatNumber: '310000000000003', country: 'SA', ...address })
+  if (o.pro !== false) await db.insert(s.entitlements).values({ ownerId: id, plan: 'pro', status: 'active' })
+  const notAfter = o.certNotAfter ?? new Date(Date.now() + 300 * DAY)
+  const secrets = await sealCredentialSecrets(id, { privateKeyPem: privateKeyToPem(TEST_SIGNER_KEY), binarySecurityToken: 'token', secret: 'secret' }, keyRingFromProcessEnv())
+  await db.insert(s.egsUnits).values({
+    id, businessId: id, env: o.env ?? 'simulation', commonName: 'c', branchName: 'b', egsSerial: id, invoiceTypeFlags: '1100', location: 'l', industry: 'i',
+    status: 'active', lastPih: FIRST_INVOICE_PIH, activeCredentialId: id, certNotAfter: notAfter, vatNumber: VAT, autoSend: o.autoSend ?? true,
+  })
+  await db.insert(s.zatcaCredentials).values({
+    id, egsUnitId: id, kind: 'production', certificateB64: Buffer.from(createTestCertificate(TEST_SIGNER_KEY)).toString('base64'), publicKeyMatches: true, issuedAt: new Date(), notAfter, ...secrets,
+  })
+  const ctx = { userId: id, request: new Request('http://localhost') }
+  const line = (unitPrice: string) => ({ description: 'Item', qty: '1', unitPrice, lineTotal: unitPrice })
+  const money = (n: number) => ({ subtotal: n.toFixed(2), vatAmount: (n * 0.15).toFixed(2), total: (n * 1.15).toFixed(2) })
+  return {
+    id,
+    invoices: invoicesRouter.createCaller(ctx),
+    zatca: zatcaRouter.createCaller(ctx),
+    quotes: quotesRouter.createCaller(ctx),
+    instant: instantInvoiceRouter.createCaller(ctx),
+    line,
+    money,
+    async create(over: { b2b?: boolean; amount?: number; status?: 'draft' | 'unpaid'; issueDate?: Date } = {}) {
+      const n = over.amount ?? 100
+      const row = await this.invoices.create({
+        businessId: id, issueDate: (over.issueDate ?? new Date()).toISOString(), status: over.status ?? 'unpaid', ...money(n), lineItems: [{ ...line(n.toFixed(2)), sortOrder: 0 }],
+        ...(over.b2b ? { clientId: id } : {}),
+      })
+      return row!.id
+    },
+    send(invoiceId: string) {
+      return this.zatca.issueInvoice({ invoiceId })
+    },
+  }
+}
+const row = async (id: string) => (await db.select().from(s.invoices).where(eq(s.invoices.id, id)))[0]
+const unit = async (id: string) => (await db.select().from(s.egsUnits).where(eq(s.egsUnits.id, id)))[0]!
+const set = (id: string, v: Partial<typeof s.invoices.$inferInsert>) => db.update(s.invoices).set(v).where(eq(s.invoices.id, id))
+const sweep = async (over: object = {}) => runZatcaSweep({ env: 'simulation', store: await r2XmlStore(), ...over })
+/** Holds a row lock in another connection while `during` runs, as a slower request would. */
+async function whileLocked(sql: string, params: unknown[], during: () => Promise<unknown>) {
+  const c = new pg.Client({ connectionString: dbUrl })
+  await c.connect()
+  try {
+    await c.query('begin')
+    await c.query(sql, params)
+    const running = during()
+    running.catch(() => {})
+    await wait(2500)
+    await c.query('commit')
+    return await running.then((v) => v, (e: Error) => e.message)
+  } finally {
+    await c.end()
+  }
+}
+
+const part = async (n: string, title: string, run: () => Promise<void>) => {
+  if (only && !only.split(',').includes(n)) return
+  console.log(`\n${n}. ${title}`)
+  answer = 'accept'
+  storeFails = () => false
+  try {
+    await run()
+  } catch (e) {
+    check(`stopped: ${(e as Error).message}`, false, (e as Error).stack?.split('\n').slice(1, 4))
+  }
+}
+
+try {
+  await part('1', 'a test environment never changes the real invoice', async () => {
+    const a = await shop()
+    const id = await a.create({ b2b: true })
+    await a.send(id)
+    const signed = (await row(id))!
+    await set(id, { zatcaParties: { ...signed.zatcaParties!, seller: { ...signed.zatcaParties!.seller, vatNumber: '399999999900003' } } })
+    const got = await a.invoices.get({ id })
+    check('the customer sees the real VAT number', got.business?.vatNumber === VAT, got.business?.vatNumber)
+    check('and not the QR code of the test document', got.qrPayload === null, got.qrPayload?.slice(0, 20))
+    check('the invoice is marked as a test', got.zatcaTest === true)
+    check('so is its row in the list', (await a.invoices.list())[0]!.zatcaTest === true)
+  })
+
+  await part('2', 'the hourly job is fair', async () => {
+    const stuck = await shop({ certNotAfter: new Date(Date.now() - DAY) })
+    const busy = await shop()
+    const other = await shop()
+    const old = new Date(Date.now() - DAY)
+    const queue = async (a: Awaited<ReturnType<typeof shop>>, n: number, createdAt: Date) => {
+      const ids = Array.from({ length: n }, () => crypto.randomUUID())
+      await db.insert(s.invoices).values(ids.map((id, i) => ({ id, ownerId: a.id, businessId: a.id, seqNumber: i + 1, status: 'unpaid' as const, ...a.money(100), zatcaStatus: 'queued' as const, createdAt, updatedAt: createdAt })))
+      await db.insert(s.lineItems).values(ids.map((id) => ({ id, invoiceId: id, ...a.line('100.00') })))
+      return ids
+    }
+    await queue(stuck, 100, new Date(old.getTime() - DAY))
+    const many = await queue(busy, 30, old)
+    const [mine] = await queue(other, 1, new Date(old.getTime() + 1000))
+    // A signed one of the same shop that ZATCA has not received yet.
+    answer = 'down'
+    const pending = await other.create()
+    await other.send(pending)
+    await db.update(s.zatcaSubmissions).set({ requestedAt: old }).where(eq(s.zatcaSubmissions.invoiceId, pending))
+    answer = 'accept'
+    calls = []
+    await sweep()
+    check('a business with an expired certificate does not hold up another', (await row(mine!))!.zatcaStatus === 'reported', (await row(mine!))!.zatcaStatus)
+    const sent = (await db.select().from(s.invoices).where(inArray(s.invoices.id, many))).filter((r) => r.icv).length
+    check('one business gets a share of the run, not all of it', sent > 0 && sent < 30, sent)
+    check('signed invoices waiting for ZATCA go first', calls[0] === (await row(pending))!.zatcaUuid, calls.indexOf((await row(pending))!.zatcaUuid!))
+    calls = []
+    await sweep({ budgetMs: 0 })
+    check('no time left: nothing new is started', calls.length === 0, calls.length)
+  })
+
+  await part('3', 'a business invoice is held until ZATCA clears it', async () => {
+    const hold = async (a: Awaited<ReturnType<typeof shop>>, id: string) => (await a.invoices.get({ id })).zatcaHold
+    const a = await shop({ autoSend: false })
+    const id = await a.create({ b2b: true })
+    check('automatic sending off: held', (await hold(a, id)) === true)
+    check('a simplified invoice is not held', (await hold(a, await a.create())) === false)
+    check('a draft is held', (await hold(a, await a.create({ b2b: true, status: 'draft' }))) === true)
+    const b = await shop()
+    await db.update(s.clients).set({ city: null }).where(eq(s.clients.id, b.id))
+    const bad = await b.create({ b2b: true })
+    check('not sent because of missing customer details', (await code(b.send(bad))) === 'BUYER_NOT_READY')
+    check('still held', (await hold(b, bad)) === true)
+    await a.send(id)
+    check('cleared: free to share', (await hold(a, id)) === false)
+    const before = await a.create({ b2b: true })
+    await set(before, { createdAt: new Date(Date.now() - 10 * DAY), zatcaStatus: 'not_required' })
+    check('an invoice given out before the business connected is not held', (await hold(a, before)) === false)
+  })
+
+  await part('4', 'credit notes never exceed the invoice', async () => {
+    const a = await shop()
+    const id = await a.create()
+    await a.send(id)
+    answer = 'refuse'
+    const first = await a.zatca.createNote({ invoiceId: id, kind: 'credit-note', reason: 'Returned' })
+    answer = 'accept'
+    await a.zatca.createNote({ invoiceId: id, kind: 'credit-note', reason: 'Returned' })
+    check('the refused note cannot be sent again after another took its place', (await code(a.send(first.noteId))) === 'CREDIT_EXCEEDS_INVOICE')
+    check('and stays refused', (await row(first.noteId))!.zatcaStatus === 'rejected', (await row(first.noteId))!.zatcaStatus)
+    const id2 = await a.create()
+    await a.send(id2)
+    answer = 'refuse'
+    const x = await a.zatca.createNote({ invoiceId: id2, kind: 'credit-note', reason: 'Returned' })
+    const y = await a.zatca.createNote({ invoiceId: id2, kind: 'credit-note', reason: 'Returned' })
+    answer = 'accept'
+    const both = await Promise.all([code(a.send(x.noteId)), code(a.send(y.noteId))])
+    check('two refused notes sent at the same moment: one goes', both.filter((r) => r === 'OK').length === 1, both)
+  })
+
+  await part('5', 'signing keeps the date the user gave the invoice', async () => {
+    const a = await shop()
+    const issueDate = new Date(Date.now() - 40 * DAY)
+    const id = await a.create({ issueDate })
+    await a.send(id)
+    const r = (await row(id))!
+    check('issue date unchanged', r.issueDate.getTime() === issueDate.getTime(), r.issueDate)
+    check('the e-invoice carries the day it was signed', r.issueDateKsa === new Date(Date.now() + 3 * 3_600_000).toISOString().slice(0, 10), r.issueDateKsa)
+    check('and the earlier date as the supply date', r.supplyDate === new Date(issueDate.getTime() + 3 * 3_600_000).toISOString().slice(0, 10), r.supplyDate)
+  })
+
+  await part('6', 'changing the payment status never undoes a signature', async () => {
+    const a = await shop()
+    const id = await a.create()
+    await whileLocked(`update invoices set zatca_status = 'reported', icv = 1 where id = $1`, [id], () => a.invoices.updateStatus({ id, status: 'draft' }))
+    check('signed while the user pressed draft', (await row(id))!.zatcaStatus === 'reported', (await row(id))!.zatcaStatus)
+    const back = await a.create()
+    await a.invoices.updateStatus({ id: back, status: 'draft' })
+    check('taken back to draft before sending: not sent', (await row(back))!.zatcaStatus === 'not_required')
+    const race = await a.create()
+    await whileLocked(`update invoices set status = 'draft', zatca_status = 'not_required' where id = $1`, [race], () => a.send(race))
+    check('taken back to draft while being sent: not signed', (await row(race))!.icv === null, (await row(race))!.icv)
+  })
+
+  await part('7', 'old rounding does not block an invoice', async () => {
+    const a = await shop()
+    const q = crypto.randomUUID()
+    // 3 x 33.35 + 0.05: older code rounded VAT on 100.10 down.
+    await db.insert(s.quotes).values({ id: q, ownerId: a.id, businessId: a.id, seqNumber: 1, subtotal: '100.10', vatAmount: '15.01', total: '115.11' })
+    await db.insert(s.quoteLineItems).values({ id: q, quoteId: q, description: 'Item', qty: '1', unitPrice: '100.10', lineTotal: '100.10' })
+    const made = await a.quotes.convertToInvoice({ id: q })
+    check('a converted quote gets totals ZATCA accepts', made!.vatAmount === '15.02' && made!.total === '115.12', [made!.vatAmount, made!.total])
+    const old = await a.create({ amount: 100.1 })
+    await set(old, { vatAmount: '15.01', total: '115.11' })
+    check('an older invoice is stopped with the reason', (await code(a.send(old))) === 'INVOICE_TOTALS_MISMATCH')
+    check('the user can correct it', (await code(a.invoices.recalculate({ id: old }))) === 'OK')
+    check('and send it', (await code(a.send(old))) === 'OK')
+    check('but never change a signed one', (await code(a.invoices.recalculate({ id: old }))) === 'INVOICE_LOCKED')
+  })
+
+  await part('8', 'the instant tool queues like the workspace', async () => {
+    const a = await shop()
+    const saved = await a.instant.save({
+      sellerName: 'مؤسسة قافتر', sellerVat: VAT, sellerAddress: 'Riyadh', clientName: 'Walk-in', issueDate: new Date().toISOString(), seqNumber: 1,
+      ...a.money(100), lineItems: [{ ...a.line('100.00'), sortOrder: 0 }],
+    } as Parameters<typeof a.instant.save>[0])
+    check('queued', (await row(saved.id))!.zatcaStatus === 'queued', (await row(saved.id))!.zatcaStatus)
+  })
+
+  await part('9', 'the free allowance counts the first signing month', async () => {
+    const a = await shop({ pro: false })
+    const id = await a.create()
+    answer = 'refuse'
+    await a.send(id)
+    await set(id, { signedAt: new Date(startOfCurrentMonth().getTime() - DAY) })
+    answer = 'accept'
+    await a.send(id)
+    check('refused last month, accepted now: no place taken this month', (await zatcaUsage(a.id, 'simulation')) === 0, await zatcaUsage(a.id, 'simulation'))
+    for (let i = 0; i < 2; i++) await a.send(await a.create())
+    const extra = crypto.randomUUID()
+    const over = async (n: number) => {
+      const iid = `${extra}-${n}`
+      await db.insert(s.invoices).values({ id: iid, ownerId: a.id, businessId: a.id, seqNumber: 50 + n, status: 'unpaid', ...a.money(100), zatcaStatus: 'queued', updatedAt: new Date(Date.now() - DAY) })
+      await db.insert(s.lineItems).values({ id: iid, invoiceId: iid, ...a.line('100.00') })
+      return iid
+    }
+    const third = await over(1)
+    const fourth = await over(2)
+    await sweep()
+    const states = [await row(third), await row(fourth)]
+    const left = states.find((r) => !r!.icv)
+    check('one place was left; the other invoice is not sent', states.filter((r) => r!.icv).length === 1, states.map((r) => r!.zatcaStatus))
+    check('it says why', JSON.stringify(left?.zatcaLastError ?? '').includes('ZATCA_FREE_LIMIT'), left?.zatcaLastError)
+  })
+
+  await part('10', 'deleting while signing leaves no hole in the chain', async () => {
+    const a = await shop()
+    const id = await a.create()
+    const r = (await row(id))!
+    const c = { kind: 'invoice', prevIcv: 0, icv: 1, pih: FIRST_INVOICE_PIH, invoiceHash: 'h', uuid: crypto.randomUUID(), subtype: 'simplified', invoiceTypeName: '0200000', qrPayload: 'q', signedXmlKey: 'k', issueDateKsa: '2026-12-30', issueTimeKsa: '10:00:00', supplyDate: null, signedAt: new Date(), reportDueAt: null, parties: { seller: { nameAr: 'x', nameEn: null, vatNumber: null, crNumber: null, ...address }, buyer: null } } as const
+    const ctx = { egsUnitId: a.id, credentialId: a.id, invoiceId: id, ownerId: a.id, env: 'simulation', replacesUuid: null, limit: null, fromStatus: r.zatcaStatus, credit: null } as const
+    await whileLocked('delete from invoices where id = $1', [id], () => claimChain(ctx, c))
+    check('the counter did not move for a deleted invoice', (await unit(a.id)).lastIcv === 0, (await unit(a.id)).lastIcv)
+    const late = await a.create()
+    const res = await whileLocked(`update invoices set zatca_status = 'signed', icv = 9 where id = $1`, [late], () => a.invoices.delete({ id: late }))
+    check('deleting an invoice that was just signed is refused, not ignored', res === 'INVOICE_LOCKED' && Boolean(await row(late)), res)
+  })
+
+  await part('11', 'a storage failure after clearance loses nothing', async () => {
+    const a = await shop()
+    const id = await a.create({ b2b: true })
+    storeFails = (k) => k.includes('-cleared')
+    const sent = await code(a.send(id))
+    const r = (await row(id))!
+    check('the invoice is cleared', sent === 'OK' && r.zatcaStatus === 'cleared', [sent, r.zatcaStatus])
+    const xml = await a.zatca.xml({ invoiceId: id }).then((x) => x.xml, (e: Error) => e.message)
+    check('the stamped copy can still be downloaded', xml.includes('<Invoice'), xml.slice(0, 80))
+    storeFails = () => false
+    await sweep()
+    const later = (await row(id))!
+    check('the hourly job stores it', Boolean(later.clearedXmlKey && xmlFiles.has(later.clearedXmlKey)), later.clearedXmlKey)
+    check('it is never sent to the browser with the invoice', !('clearedXmlPending' in (await a.invoices.get({ id }))) && !('clearedXmlPending' in (await a.invoices.list())[0]!))
+  })
+
+  await part('12', 'issuing a draft never sends it by itself', async () => {
+    const a = await shop()
+    const id = await a.create({ status: 'draft' })
+    await a.invoices.updateStatus({ id, status: 'unpaid' })
+    await set(id, { updatedAt: new Date(Date.now() - DAY) })
+    calls = []
+    await sweep()
+    check('not queued, not sent', calls.length === 0 && (await row(id))!.icv === null, (await row(id))!.zatcaStatus)
+    check('but shown as waiting to be sent', (await row(id))!.zatcaStatus === 'draft', (await row(id))!.zatcaStatus)
+    check('the user can send it', (await code(a.send(id))) === 'OK')
+  })
+} finally {
+  await cleanUp()
+}
+console.log(failures ? `\n${failures} failed` : '\nall passed')
+process.exit(failures ? 1 : 0)

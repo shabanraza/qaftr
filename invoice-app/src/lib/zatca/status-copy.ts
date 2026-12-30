@@ -52,20 +52,71 @@ export const ZATCA_STATUS: Record<string, StatusCopy> = {
   rejected: { ar: 'رفضتها هيئة الزكاة', en: 'Rejected by ZATCA', short: { ar: 'رفضتها الهيئة', en: 'Rejected by ZATCA' }, tone: 'bad' },
 }
 
-/** Badge for the invoice list; null for invoices that have nothing to do with ZATCA. */
-export function zatcaBadge(doc: { zatcaStatus: string; zatcaLastError?: unknown }, lang: MarketingLang): { label: string; tone: Tone } | null {
-  // An unsent invoice with an error was meant to be sent and could not be.
-  if (isUnsent(doc.zatcaStatus) && doc.zatcaStatus !== 'queued' && !doc.zatcaLastError) return null
-  const s = ZATCA_STATUS[doc.zatcaStatus]
-  return s ? { label: s.short[lang], tone: isUnsent(doc.zatcaStatus) && doc.zatcaStatus !== 'queued' ? 'bad' : s.tone } : null
+/** The same steps in ZATCA's test environment: never to be mistaken for the real thing. */
+const TEST_STATUS: Record<string, StatusCopy> = {
+  not_required: {
+    ar: 'لم تُرسل إلى بيئة الاختبار لدى هيئة الزكاة بعد',
+    en: 'Not sent to ZATCA’s test environment yet',
+    short: { ar: 'تجربة: لم تُرسل', en: 'Test: not sent' },
+    tone: 'neutral',
+  },
+  queued: {
+    ar: 'جارٍ الإرسال إلى بيئة الاختبار لدى هيئة الزكاة',
+    en: 'Being sent to ZATCA’s test environment',
+    short: { ar: 'تجربة: قيد الإرسال', en: 'Test: sending' },
+    tone: 'waiting',
+  },
+  signed: {
+    ar: 'تجربة: بانتظار بيئة الاختبار لدى هيئة الزكاة',
+    en: 'Test only: waiting for ZATCA’s test environment',
+    short: { ar: 'تجربة: بانتظار الرد', en: 'Test: waiting' },
+    tone: 'waiting',
+  },
+  reported: {
+    ar: 'تجربة فقط: أُبلغت في بيئة الاختبار، ولم تُرسل إلى هيئة الزكاة فعلياً',
+    en: 'Test only: reported in ZATCA’s test environment, not to ZATCA itself',
+    short: { ar: 'تجربة: أُبلغت', en: 'Test: reported' },
+    tone: 'info',
+  },
+  cleared: {
+    ar: 'تجربة فقط: اعتُمدت في بيئة الاختبار، ولم تعتمدها هيئة الزكاة فعلياً',
+    en: 'Test only: cleared in ZATCA’s test environment, not by ZATCA itself',
+    short: { ar: 'تجربة: معتمدة', en: 'Test: cleared' },
+    tone: 'info',
+  },
+  rejected: {
+    ar: 'تجربة: رُفضت في بيئة الاختبار لدى هيئة الزكاة',
+    en: 'Test only: rejected in ZATCA’s test environment',
+    short: { ar: 'تجربة: مرفوضة', en: 'Test: rejected' },
+    tone: 'bad',
+  },
+}
+const SAME_TEST: Record<string, string> = {
+  draft: 'not_required',
+  pending_clearance: 'signed',
+  reported_with_warnings: 'reported',
+  cleared_with_warnings: 'cleared',
 }
 
-/**
- * A tax invoice for a business may go to the customer only after ZATCA clears
- * it (technical guideline v2 §4.3.2). True while that is still to come.
- */
-export function awaitsClearance(doc: { zatcaStatus: string }, type: 'standard' | 'simplified'): boolean {
-  return type === 'standard' && ['queued', 'signed', 'pending_clearance', 'rejected'].includes(doc.zatcaStatus)
+export function zatcaStatusCopy(status: string, test = false): StatusCopy {
+  if (test) return TEST_STATUS[SAME_TEST[status] ?? status] ?? TEST_STATUS.not_required!
+  return ZATCA_STATUS[status] ?? NOT_SENT
+}
+
+const LIMIT_BADGE = { ar: 'لم تُرسل: حد الخطة المجانية', en: 'Not sent: free plan limit' }
+
+/** Badge for the invoice list; null for invoices that have nothing to do with ZATCA. */
+export function zatcaBadge(
+  doc: { zatcaStatus: string; zatcaLastError?: unknown; zatcaTest?: boolean },
+  lang: MarketingLang,
+): { label: string; tone: Tone } | null {
+  const waitsForUser = isUnsent(doc.zatcaStatus) && doc.zatcaStatus !== 'queued'
+  // Saved before the business connected, or still a draft.
+  if (doc.zatcaStatus === 'not_required' && !doc.zatcaLastError) return null
+  const codes = (doc.zatcaLastError as { codes?: unknown } | null | undefined)?.codes
+  if (waitsForUser && Array.isArray(codes) && codes.includes('ZATCA_FREE_LIMIT')) return { label: LIMIT_BADGE[lang], tone: 'bad' }
+  const s = zatcaStatusCopy(doc.zatcaStatus, doc.zatcaTest)
+  return { label: s.short[lang], tone: waitsForUser ? 'bad' : s.tone }
 }
 
 /** What to do about the refusals a shop owner can cause; others show ZATCA's own message. */

@@ -8,8 +8,12 @@ import { db } from '#/db'
 import { egsUnits } from '#/db/schema'
 import { resolveZatcaEnv } from './egs-records'
 
-/** ZATCA status for a new invoice. Never fails the save: Phase 1 invoicing does not depend on ZATCA. */
-export async function initialZatcaStatus(businessId: string, status: string): Promise<'queued' | 'not_required'> {
+/**
+ * ZATCA status for a new invoice of a connected business: queued, or 'draft'
+ * (waits for the user to press Send) when automatic sending is off. Never fails
+ * the save: Phase 1 invoicing does not depend on ZATCA.
+ */
+export async function initialZatcaStatus(businessId: string, status: string): Promise<'queued' | 'draft' | 'not_required'> {
   const env = resolveZatcaEnv(process.env)
   if (!env || status === 'draft') return 'not_required'
   try {
@@ -18,7 +22,7 @@ export async function initialZatcaStatus(businessId: string, status: string): Pr
       .from(egsUnits)
       .where(and(eq(egsUnits.businessId, businessId), eq(egsUnits.env, env), eq(egsUnits.status, 'active')))
       .limit(1)
-    return unit?.autoSend ? 'queued' : 'not_required'
+    return !unit ? 'not_required' : unit.autoSend ? 'queued' : 'draft'
   } catch (e) {
     console.error('[zatca] could not check automatic sending', (e as Error).message)
     return 'not_required'

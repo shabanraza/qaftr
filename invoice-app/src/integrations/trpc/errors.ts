@@ -46,6 +46,7 @@ export const CLIENT_ERROR_CODES = new Set([
   "VAT_NUMBER_CHANGED",
   "INVOICE_NOT_NOTEABLE",
   "CREDIT_EXCEEDS_INVOICE",
+  "CLEARED_XML_MISSING",
   // Accountant seat (routers/seat.ts)
   "NO_ACCESS",
   "TOO_MANY_ACCOUNTANTS",

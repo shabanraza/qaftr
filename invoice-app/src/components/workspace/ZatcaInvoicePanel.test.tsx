@@ -107,6 +107,42 @@ describe('ZatcaInvoicePanel limits and refusals', () => {
   })
 })
 
+describe('ZatcaInvoicePanel test results, totals and missing copies', () => {
+  const base = { lang: 'en' as const, connected: true, onIssue: vi.fn(async () => undefined), onRetry: vi.fn(async () => undefined) }
+
+  it('never says ZATCA cleared an invoice that went to its test environment', () => {
+    render(<ZatcaInvoicePanel {...base} invoice={{ ...unsigned, zatcaStatus: 'cleared', icv: 1, zatcaTest: true }} />)
+    expect(screen.getByText(/Test only: cleared in ZATCA’s test environment/)).toBeTruthy()
+    expect(screen.queryByText(/^Cleared by ZATCA/)).toBeNull()
+  })
+
+  it('offers to correct a total rounded the old way, instead of a send that would fail', async () => {
+    const onFixTotals = vi.fn(async () => undefined)
+    render(<ZatcaInvoicePanel {...base} invoice={{ ...unsigned, zatcaLastError: { codes: ['INVOICE_TOTALS_MISMATCH'] } }} newTotal="SAR 115.12" onFixTotals={onFixTotals} />)
+    expect(screen.queryByRole('button', { name: /Send to ZATCA/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Change the total to SAR 115.12' }))
+    await waitFor(() => expect(onFixTotals).toHaveBeenCalled())
+  })
+
+  it('says when an invoice was left out by the free limit, also after the month has changed', () => {
+    render(<ZatcaInvoicePanel {...base} invoice={{ ...unsigned, zatcaStatus: 'draft', zatcaLastError: { codes: ['ZATCA_FREE_LIMIT'] } }} allowance={{ used: 0, limit: 3 }} />)
+    expect(screen.getByText(/not sent because the free plan’s monthly limit/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Send to ZATCA/ })).toBeTruthy()
+  })
+
+  it('flags a cleared invoice without ZATCA’s copy, and shows why an XML download failed', async () => {
+    const cleared = { ...unsigned, zatcaStatus: 'cleared', icv: 1 }
+    const onXml = vi.fn(async () => {
+      throw new Error('CLEARED_XML_MISSING')
+    })
+    const { rerender } = render(<ZatcaInvoicePanel {...base} invoice={cleared} onXml={onXml} />)
+    fireEvent.click(screen.getByRole('button', { name: /XML/ }))
+    expect((await screen.findByRole('alert')).textContent).toMatch(/stamped copy/)
+    rerender(<ZatcaInvoicePanel {...base} invoice={{ ...cleared, clearedXmlMissing: true }} onXml={onXml} />)
+    expect(screen.queryByRole('button', { name: /XML/ })).toBeNull()
+  })
+})
+
 describe('ZatcaInvoicePanel credit and debit notes', () => {
   const cleared = { zatcaStatus: 'cleared', icv: 7, zatcaSubtype: 'standard' as const, zatcaLastError: null }
   const originalLines = [{ description: 'Consulting', qty: '2', unitPrice: '100' }]
