@@ -233,6 +233,8 @@ export const quotesRouter = createTRPCRouter({
         });
       }
 
+      // Not the quote's own totals: older ones were rounded in a way ZATCA does not accept.
+      const { lineItems: computedItems, subtotal, vatAmount, total } = computeInvoiceTotals(items);
       const zatcaStatus = await initialZatcaStatus(quote.businessId, "unpaid");
       for (let attempt = 0; attempt < MAX_SEQ_RETRIES; attempt++) {
         const invoiceId = crypto.randomUUID();
@@ -250,9 +252,9 @@ export const quotesRouter = createTRPCRouter({
               issueDate: new Date(),
               dueDate: null,
               status: "unpaid",
-              subtotal: quote.subtotal,
-              vatAmount: quote.vatAmount,
-              total: quote.total,
+              subtotal,
+              vatAmount,
+              total,
               currency: quote.currency,
               notes: quote.notes,
               zatcaStatus,
@@ -260,7 +262,7 @@ export const quotesRouter = createTRPCRouter({
             .returning();
 
           await db.insert(lineItems).values(
-            items.map((item) => ({
+            computedItems.map((item) => ({
               id: crypto.randomUUID(),
               invoiceId,
               description: item.description,

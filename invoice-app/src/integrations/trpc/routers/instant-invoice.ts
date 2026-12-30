@@ -12,6 +12,7 @@ import { db } from "#/db";
 import { businesses, clients, entitlements, invoices, lineItems } from "#/db/schema";
 import { createTRPCRouter, protectedProcedure } from "../init";
 import { isUniqueViolation, nextInvoiceSeq } from "../invoice-seq";
+import { initialZatcaStatus } from "#/lib/zatca/queue";
 import { FREE_INVOICE_LIMIT, startOfCurrentMonth } from "#/lib/billing/free-plan";
 import { numberForSavedInvoice } from "#/lib/instant-invoice/invoice-number";
 
@@ -157,6 +158,7 @@ export const instantInvoiceRouter = createTRPCRouter({
       })
       .returning();
 
+    const zatcaStatus = await initialZatcaStatus(businessId, "unpaid");
     for (let attempt = 0; attempt < 3; attempt++) {
       const invoiceId = crypto.randomUUID();
       const seqNumber = numberForSavedInvoice(await nextInvoiceSeq(businessId), input.seqNumber);
@@ -179,6 +181,7 @@ export const instantInvoiceRouter = createTRPCRouter({
             subtotal: computed.subtotal,
             vatAmount: computed.vatAmount,
             total: computed.total,
+            zatcaStatus,
           })
           .returning();
 
