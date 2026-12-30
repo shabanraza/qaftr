@@ -61,8 +61,49 @@ keys like name/email/phone/trn/address and any string containing an email or
 | `tool_used` | `tool` (`vat_calculator` \| `trn_checker` \| `zatca_wave_checker` \| `zatca_qr_decoder` \| `zatca_xml_validator` \| `end_of_service_calculator` \| `gosi_calculator` \| `uae_vat_calculator` \| `uae_trn_checker` \| `uae_readiness_quiz`), `result` (mode / `valid`/`invalid` / status or phase; QR decoder: `phase1_ok` \| `phase1_issues` \| `phase2_ok` \| `phase2_issues` \| `invalid`; XML validator: `simplified_ok` \| `simplified_issues` \| `standard_ok` \| `standard_issues` \| `unknown_ok` \| `unknown_issues` \| `invalid` — outcome only, never invoice data; end-of-service calculator: the reason code; GOSI calculator: `legacy` \| `new_entrant` \| `non_saudi` — never salary figures) | Live tools (calculators, TRN checkers, QR decoder, XML validator): once a result has been stable for 1.5 s, and not again for the same result. Submit tools (wave checker, readiness quiz): on each submitted result |
 | `cta_click` | `cta` (link path/hash or `data-cta` name), `cta_location` (`header` \| `nav` \| `main` \| `footer` \| `dialog` \| `page`) | Click on any `.qaftr-btn-primary` or `[data-cta]` element (one delegated listener; add `data-cta="name"` to tag more) |
 | `cta_click` (wave reminder) | `cta` (`wave_reminder_ics` \| `wave_reminder_google` \| `wave_reminder_whatsapp`), `cta_location` (`wave_checker_result`) | `/tools/zatca-wave-checker` result with a future deadline: "Add to calendar (.ics)" download, "Add to Google Calendar" link, "Send to my accountant on WhatsApp" link. Client-only; no email/phone is collected and nothing is sent to Qaftr |
+| `zatca_connect_start`, `zatca_connect_success` | `environment` (`sandbox` \| `simulation` \| `production`), `mode` (`connect` \| `renew`) | `/workspace/business`: a valid form was sent; the device is connected, or its certificate renewed |
+| `zatca_connect_failed` | `environment`, `mode`, `error_code` | The same, refused or failed |
+| `zatca_send_result` | `environment`, `invoice_type` (`simplified` \| `full`), `document` (`invoice` \| `credit_note` \| `debit_note`), `trigger` (`automatic`: the page sent a newly saved invoice \| `manual`: a button), `result` (`cleared` \| `cleared_with_warnings` \| `reported` \| `reported_with_warnings` \| `refused` \| `unavailable` \| `not_sent`), `error_code` (only with `not_sent`) | A send from the invoice page ended. `unavailable`: signed, and the hourly job tries again |
+| `zatca_resend_click` | `environment`, `invoice_type`, `document` | "Retry sending" or "Correct and send again" clicked; a `zatca_send_result` follows |
+| `zatca_limit_reached` | `environment` | The invoice page shows that this month's free ZATCA limit is reached. Such an invoice gives no `zatca_send_result` |
 | `language_switch` | `from`, `to` | A navigation changes `?lang` |
 | `region_switch` | `from`, `to` | A navigation moves between Saudi and `/ae` |
+
+ZATCA events (`src/lib/zatca/track-zatca.ts`): `error_code` comes from the fixed list `ERROR_CODES`; anything else is
+`OTHER`. Unlike the events above, they are sent **only after the visitor accepts** the banner, not even cookieless before.
+
+### ZATCA results in the database
+
+GA does not see visitors who did not accept, the hourly job, or a tab closed before the answer. For real counts use
+`zatca_submissions`: one row for every invoice or note sent to ZATCA and its answer. It does not hold what never reached the
+sending step (incomplete customer, signing error, free limit: Sentry has those that are failures) or connection attempts.
+Clearance switched off by ZATCA (303) and the report that follows are one row.
+
+Read-only, no personal data. A refusal with several codes gives a row for each, so do not add those rows up:
+
+```sql
+select (s.requested_at at time zone 'UTC' at time zone 'Asia/Riyadh')::date as day,
+       u.env,
+       case
+         when s.http_status in (208, 409) or (s.http_status in (200, 202) and coalesce(s.status, '') <> 'ERROR') then 'accepted'
+         when s.http_status in (200, 202) or (s.http_status = 400 and s.status is not null) then 'refused'
+         when s.http_status = 401 then 'certificate refused'
+         when s.http_status in (0, 429) or s.http_status >= 500 then 'unavailable'
+         else 'call refused'
+       end as result,
+       coalesce(e.code, case when s.http_status in (200, 202, 208, 409) then '' else 'HTTP ' || s.http_status end) as code,
+       count(distinct s.id) as attempts,
+       count(distinct s.invoice_id) as invoices
+  from zatca_submissions s
+  join egs_units u on u.id = s.egs_unit_id
+  left join lateral (
+    select distinct m ->> 'code' as code
+      from jsonb_array_elements(case when jsonb_typeof(s.errors) = 'array' then s.errors else '[]'::jsonb end) m
+  ) e on true
+ where s.requested_at >= now() - interval '30 days'
+ group by 1, 2, 3, 4
+ order by 1 desc, 2, 3, 5 desc;
+```
 
 Page views: GA4 enhanced measurement ("Page changes based on browser history
 events") records SPA navigations; keep it on.
@@ -75,7 +116,7 @@ events") records SPA navigations; keep it on.
 - `invoice_save_click`
 
 Register custom dimensions (Admin → Custom definitions, event scope) for `region`,
-`lang`, `tool`, `invoice_type`, `currency`, `cta`, `cta_location`, `result`, `output_lang`, `payment_method`, `reason`, and a
+`lang`, `tool`, `invoice_type`, `currency`, `cta`, `cta_location`, `result`, `output_lang`, `payment_method`, `reason`, `environment`, `document`, `trigger`, `mode`, `error_code`, and a
 custom metric for `line_count`, otherwise they are not reportable.
 
 ## Link GA4 ↔ Search Console
