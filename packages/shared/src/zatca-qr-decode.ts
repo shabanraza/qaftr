@@ -99,10 +99,13 @@ export function decodeZatcaQrPayload(input: string): ZatcaQrDecodeResult {
   let i = 0;
   while (i < bytes.length) {
     const tag = bytes[i] as number;
-    const len = bytes[i + 1];
-    if (len === undefined || i + 2 + len > bytes.length) return { ok: false, error: "TLV_TRUNCATED" };
-    raw.set(tag, bytes.slice(i + 2, i + 2 + len));
-    i += 2 + len;
+    // ZATCA writes lengths above 127 as 0x81 followed by the length.
+    const long = bytes[i + 1] === 0x81 && (bytes[i + 2] ?? 0) > 127;
+    const start = i + (long ? 3 : 2);
+    const len = bytes[start - 1];
+    if (len === undefined || start + len > bytes.length) return { ok: false, error: "TLV_TRUNCATED" };
+    raw.set(tag, bytes.slice(start, start + len));
+    i = start + len;
   }
   if (![1, 2, 3, 4, 5].some((t) => raw.has(t))) return { ok: false, error: "NOT_ZATCA" };
 

@@ -122,3 +122,23 @@ describe("decodeZatcaQrPayload — not a ZATCA QR", () => {
     expect(codes(decodeZatcaQrPayload(btoa("hello world")))).toEqual(["fail:NOT_ZATCA"]);
   });
 });
+
+describe("seller names longer than 127 bytes", () => {
+  // ZATCA writes these lengths as 0x81 + length on the QR codes it issues.
+  it("reads the QR ZATCA puts on a cleared invoice", async () => {
+    const { encodeQrTlv } = await import("./zatca-phase2/qr");
+    const name = "ش".repeat(80);
+    const payload = encodeQrTlv({
+      sellerName: name,
+      vatNumber: "399999999900003",
+      timestamp: "2026-12-30T10:00:00",
+      totalWithVat: "115.00",
+      vatTotal: "15.00",
+      invoiceHash: "h",
+      signature: "s",
+      publicKey: new Uint8Array(88),
+    });
+    const r = decodeZatcaQrPayload(payload);
+    expect(r.ok && r.qr.sellerName).toBe(name);
+  });
+});

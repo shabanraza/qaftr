@@ -24,6 +24,11 @@ export interface ZatcaCredentials {
 export interface CsidResult extends ZatcaCredentials {
   requestId: string;
   dispositionMessage?: string;
+  /**
+   * Renewal only (HTTP 428): this is a compliance certificate. Pass the
+   * compliance checks with it, then request the production certificate.
+   */
+  complianceRequired?: boolean;
 }
 
 export interface ZatcaMessage {
@@ -35,8 +40,12 @@ export interface ZatcaMessage {
 }
 
 export interface SubmissionResult {
-  /** True for HTTP 200/202 (accepted, possibly with warnings). */
+  /** Accepted, possibly with warnings (HTTP 200/202), or already accepted earlier. */
   ok: boolean;
+  /** ZATCA validated the document and refused it. Nothing else is a rejection. */
+  rejected: boolean;
+  /** ZATCA already had this document: 208 (clearance) or 409 (reporting). */
+  alreadySubmitted?: boolean;
   httpStatus: number;
   status: "PASS" | "WARNING" | "ERROR" | string;
   reportingStatus?: string;
@@ -58,12 +67,15 @@ export class ZatcaApiError extends Error {
   readonly httpStatus: number;
   readonly retryable: boolean;
   readonly body: unknown;
+  /** ZATCA did not accept the certificate/secret: expired, revoked or wrong. */
+  readonly credentialRejected: boolean;
   constructor(message: string, httpStatus: number, retryable: boolean, body?: unknown) {
     super(message);
     this.name = "ZatcaApiError";
     this.httpStatus = httpStatus;
     this.retryable = retryable;
     this.body = body;
+    this.credentialRejected = httpStatus === 401;
   }
 }
 
@@ -73,7 +85,11 @@ export interface ZatcaClientOptions {
   language?: "en" | "ar";
   /** Override base URL (e.g. a mock server). */
   baseUrl?: string;
+  /** Give up on a call after this long; it can be repeated with the same document. */
+  timeoutMs?: number;
 }
+
+const DEFAULT_TIMEOUT_MS = 30_000;
 
 type Json = Record<string, unknown>;
 
@@ -94,15 +110,21 @@ function messages(v: unknown): ZatcaMessage[] {
 
 export function parseSubmission(httpStatus: number, body: Json): SubmissionResult {
   const vr = (body.validationResults ?? {}) as Json;
+  // 409's body says NOT_REPORTED / ERROR, but it means "reported successfully earlier".
+  const alreadySubmitted = httpStatus === 208 || httpStatus === 409;
+  const refused = body.reportingStatus === "NOT_REPORTED" || body.clearanceStatus === "NOT_CLEARED";
+  const ok = alreadySubmitted || ((httpStatus === 200 || httpStatus === 202) && !refused);
   const result: SubmissionResult = {
-    ok: httpStatus === 200 || httpStatus === 202,
+    ok,
+    rejected: !ok,
     httpStatus,
-    status: String(vr.status ?? (httpStatus === 400 ? "ERROR" : "")),
+    status: httpStatus === 409 ? "PASS" : String(vr.status ?? (httpStatus === 400 ? "ERROR" : "")),
     info: messages(vr.infoMessages),
     warnings: messages(vr.warningMessages),
-    errors: messages(vr.errorMessages),
+    errors: ok ? [] : messages(vr.errorMessages),
     retryable: false,
   };
+  if (alreadySubmitted) result.alreadySubmitted = true;
   if (typeof body.reportingStatus === "string") result.reportingStatus = body.reportingStatus;
   if (typeof body.clearanceStatus === "string") result.clearanceStatus = body.clearanceStatus;
   if (typeof body.clearedInvoice === "string") result.clearedInvoiceXml = fromUtf8(fromBase64(body.clearedInvoice));
@@ -122,6 +144,7 @@ function csid(body: Json): CsidResult {
 export function createZatcaClient(options: ZatcaClientOptions) {
   const base = options.baseUrl ?? ZATCA_BASE_URLS[options.environment];
   const doFetch = options.fetch ?? fetch;
+  const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
 
   async function call(
     method: "POST" | "PATCH",
@@ -131,6 +154,7 @@ export function createZatcaClient(options: ZatcaClientOptions) {
     acceptedStatuses: number[],
   ): Promise<{ status: number; json: Json }> {
     let res: Response;
+    let text: string;
     try {
       res = await doFetch(`${base}${path}`, {
         method,
@@ -144,11 +168,12 @@ export function createZatcaClient(options: ZatcaClientOptions) {
         body: JSON.stringify(body),
         // 303 on clearance means "clearance disabled, report instead": never follow it.
         redirect: "manual",
+        signal: AbortSignal.timeout(timeoutMs),
       });
+      text = await res.text();
     } catch (e) {
       throw new ZatcaApiError(`ZATCA network error: ${(e as Error).message}`, 0, true);
     }
-    const text = await res.text();
     let json: Json = {};
     try {
       json = text ? (JSON.parse(text) as Json) : {};
@@ -174,10 +199,14 @@ export function createZatcaClient(options: ZatcaClientOptions) {
       path,
       { invoiceHash: doc.invoiceHash, uuid: doc.uuid, invoice: toBase64(utf8(doc.signedXml)) },
       { Authorization: basicAuth(creds), ...extra },
-      [200, 202, 400, 409, ...extraStatuses],
+      [200, 202, 208, 400, 409, ...extraStatuses],
     );
+    // A 400 from the gateway itself carries no verdict on the document.
+    if (status === 400 && !json.validationResults) {
+      throw new ZatcaApiError(`ZATCA POST ${path} failed with HTTP 400`, 400, false, json);
+    }
     if (status === 303) {
-      return { ok: false, httpStatus: 303, status: "CLEARANCE_DISABLED", info: [], warnings: [], errors: [], retryable: false };
+      return { ok: false, rejected: false, httpStatus: 303, status: "CLEARANCE_DISABLED", info: [], warnings: [], errors: [], retryable: false };
     }
     return parseSubmission(status, json);
   };
@@ -205,14 +234,16 @@ export function createZatcaClient(options: ZatcaClientOptions) {
     },
     /** Renew a production CSID (new CSR + OTP, authenticated with the current one). */
     async renewProductionCsid(creds: ZatcaCredentials, p: { csrBase64: string; otp: string }): Promise<CsidResult> {
-      const { json } = await call(
+      const { status, json } = await call(
         "PATCH",
         "/production/csids",
         { csr: p.csrBase64 },
         { Authorization: basicAuth(creds), OTP: p.otp },
-        [200, 202],
+        [200, 202, 428],
       );
-      return csid(json);
+      if (status !== 428) return csid(json);
+      // ZATCA's documented 428 example nests the certificate under "value".
+      return { ...csid((json.value ?? json) as Json), complianceRequired: true };
     },
     /** Simplified (B2C) invoices/notes: report within 24h. */
     reportInvoice(creds: ZatcaCredentials, doc: SubmitDocument): Promise<SubmissionResult> {
