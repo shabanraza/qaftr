@@ -4,7 +4,7 @@ import { Check, ChevronDown } from 'lucide-react'
 import { MarketingLayout } from '#/components/marketing/MarketingLayout'
 import { ProCardCta } from '#/components/marketing/ProCardCta'
 import { ComparisonTable } from '#/components/marketing/ComparisonTable'
-import { SampleDashboard } from '#/components/marketing/SampleDashboard'
+import { FeatureMap } from '#/components/marketing/FeatureMap'
 import { buildFaqSchema } from '#/components/tools/ToolFaqSection'
 import { marketingSearchSchema, resolveLang } from '#/lib/marketing/lang'
 import type { MarketingLang } from '#/lib/marketing/lang'
@@ -90,17 +90,7 @@ function HomePage() {
         <div className="qaftr-wrap">
           <h2 className="qaftr-h2">{home.features.title}</h2>
           <p className="qaftr-lead mt-2 text-muted-foreground">{home.features.subtitle}</p>
-          <div className="mt-8 grid items-start gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
-            <SampleDashboard lang={lang} />
-            <ul className="divide-y divide-border">
-              {home.features.list.map((feature) => (
-                <li key={feature.id} className="py-3.5 first:pt-0 last:pb-0">
-                  <h3 className="qaftr-h3">{feature.title}</h3>
-                  <p className="text-sm text-muted-foreground">{feature.body}</p>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <FeatureMap lang={lang} />
         </div>
       </section>
 

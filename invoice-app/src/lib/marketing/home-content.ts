@@ -4,6 +4,10 @@ import type { MarketingLang } from './lang'
 import type { SeoLandingSlug } from './seo-landing-pages'
 import { seoLandingSlugs } from './seo-landing-pages'
 
+/** Features with a note and a line in FeatureMap. */
+export type FeatureId = 'payment' | 'quotes' | 'accountant' | 'overdue' | 'reminders' | 'notes'
+type Feature = { id: FeatureId; title: string; body: string }
+
 /**
  * Home page sections below the hero. Kept out of t(lang).home so the Phase 1
  * H1 rule keeps covering the hero only; everything here that mentions Phase 2
@@ -92,12 +96,13 @@ const en = {
     },
     customers: ['Example Contracting Co.', 'Example Hotel', 'Example Clinic', 'Example Trading Est.'],
     list: [
-      { id: 'reminders', title: 'Remind on WhatsApp', body: 'Open a ready message with the invoice number and amount.' },
-      { id: 'quotes', title: 'Turn a quote into an invoice', body: 'Send the quote first, then convert it when the customer accepts.' },
-      { id: 'notes', title: 'Correct an invoice properly', body: 'Issue a credit or debit note linked to the original invoice.' },
       { id: 'payment', title: 'Put your IBAN on the invoice', body: 'Add bank details, a due date and the customer’s PO number.' },
+      { id: 'quotes', title: 'Turn a quote into an invoice', body: 'Send the quote first, then convert it when the customer accepts.' },
       { id: 'accountant', title: 'Give your accountant access', body: 'Read-only invoices, monthly VAT totals and CSV files.' },
-    ],
+      { id: 'overdue', title: 'Late invoices come first', body: 'Overdue invoices sit at the top of your follow-up list.' },
+      { id: 'reminders', title: 'Remind on', body: 'Open a ready message with the invoice number and amount.' },
+      { id: 'notes', title: 'Correct an invoice properly', body: 'Issue a credit or debit note linked to the original invoice.' },
+    ] satisfies Feature[] as Feature[],
   },
   comparisonCta: 'See the full comparison',
   resourcesTitle: 'Free tools, no account',
@@ -165,12 +170,13 @@ const ar: typeof en = {
     },
     customers: ['شركة مثال للمقاولات', 'فندق مثال', 'عيادة مثال', 'مؤسسة مثال التجارية'],
     list: [
-      { id: 'reminders', title: 'ذكّر عميلك عبر واتساب', body: 'افتح رسالة جاهزة فيها رقم الفاتورة ومبلغها.' },
-      { id: 'quotes', title: 'حوّل عرض السعر إلى فاتورة', body: 'أرسل العرض أولاً، ثم حوّله عند موافقة العميل.' },
-      { id: 'notes', title: 'صحّح الفاتورة بالطريقة الصحيحة', body: 'أصدر إشعاراً دائناً أو مديناً مرتبطاً بالفاتورة الأصلية.' },
       { id: 'payment', title: 'أضف الآيبان إلى الفاتورة', body: 'مع بيانات البنك وتاريخ الاستحقاق ورقم أمر الشراء.' },
+      { id: 'quotes', title: 'حوّل عرض السعر إلى فاتورة', body: 'أرسل العرض أولاً، ثم حوّله عند موافقة العميل.' },
       { id: 'accountant', title: 'أعطِ محاسبك صلاحية الاطلاع', body: 'يرى الفواتير وإجماليات الضريبة الشهرية وينزّل ملفات CSV.' },
-    ],
+      { id: 'overdue', title: 'المتأخرة أولاً', body: 'تظهر الفواتير المتأخرة في أعلى قائمة المتابعة.' },
+      { id: 'reminders', title: 'ذكّر عميلك عبر', body: 'افتح رسالة جاهزة فيها رقم الفاتورة ومبلغها.' },
+      { id: 'notes', title: 'صحّح الفاتورة بالطريقة الصحيحة', body: 'أصدر إشعاراً دائناً أو مديناً مرتبطاً بالفاتورة الأصلية.' },
+    ] satisfies Feature[] as Feature[],
   },
   comparisonCta: 'اطّلع على المقارنة كاملة',
   resourcesTitle: 'أدوات مجانية بلا حساب',
