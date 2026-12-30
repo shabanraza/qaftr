@@ -1,5 +1,6 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
+import { z } from 'zod'
 import { Check, ChevronDown } from 'lucide-react'
 import { MarketingLayout } from '#/components/marketing/MarketingLayout'
 import { ProCardCta } from '#/components/marketing/ProCardCta'
@@ -14,6 +15,8 @@ import { HOME_TOOLS, getHomeContent } from '#/lib/marketing/home-content'
 import { buildJsonLdScript, buildMarketingHead } from '#/lib/marketing/seo'
 import { InstantInvoiceTool } from '#/components/instant-invoice/InstantInvoiceTool'
 import { AuthGateDialog } from '#/components/instant-invoice/AuthGateDialog'
+import { SignInPrompt } from '#/components/auth/SignInPrompt'
+import { safeSignInTarget } from '#/lib/auth-guard'
 import { getInstantInvoiceCopy } from '#/lib/instant-invoice/copy'
 import { getBillingCopy } from '#/lib/billing/copy'
 import { getToolsCopy } from '#/lib/tools/copy'
@@ -32,8 +35,13 @@ const COMPARISON_ROWS = ['price', 'no-signup', 'whatsapp', 'notes', 'phase2', 'a
 
 const textLink = '!text-primary !underline underline-offset-4 decoration-primary/40 hover:decoration-primary'
 
+const homeSearchSchema = marketingSearchSchema.extend({
+  /** Private page a signed-out visitor asked for; opens the sign-in dialog. */
+  signin: z.string().optional().catch(undefined).transform(safeSignInTarget),
+})
+
 export const Route = createFileRoute('/')({
-  validateSearch: marketingSearchSchema,
+  validateSearch: homeSearchSchema,
   head: ({ match }) => {
     const lang = resolveLang(match.search)
     const seo = seoCopy(lang).home
@@ -46,7 +54,7 @@ export const Route = createFileRoute('/')({
 })
 
 function HomePage() {
-  const { lang: searchLang } = Route.useSearch()
+  const { lang: searchLang, signin } = Route.useSearch()
   const lang = resolveLang({ lang: searchLang })
   const copy = t(lang).home
   const home = getHomeContent(lang)
@@ -171,6 +179,7 @@ function HomePage() {
         </div>
       </section>
 
+      {signin ? <SignInPrompt lang={lang} target={signin} /> : null}
       <AuthGateDialog
         lang={lang}
         open={signupOpen}

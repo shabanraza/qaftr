@@ -26,12 +26,12 @@ import { Skeleton } from '#/components/ui/skeleton'
 
 export const Route = createFileRoute('/invoices/')({
   validateSearch: marketingSearchSchema,
-  beforeLoad: async ({ search }) => {
+  beforeLoad: async ({ search, location }) => {
     if (typeof window === 'undefined') return
 
     const session = await authClient.getSession()
     if (!session.data?.user) {
-      throw redirect(buildSignedOutRedirect(search))
+      throw redirect(buildSignedOutRedirect(search, location.pathname))
     }
   },
   loader: async ({ context }) => {

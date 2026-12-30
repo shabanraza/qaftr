@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, max, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, max, ne, notInArray, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { db } from "#/db";
@@ -11,6 +11,7 @@ import {
   newInviteToken,
   normalizeEmail,
 } from "#/lib/accountant/seat";
+import { NOT_SENT_TO_ZATCA } from "#/lib/workspace/money-totals";
 import { withEffectiveStatus } from "#/lib/workspace/invoice-status";
 import { createTRPCRouter, protectedProcedure } from "../init";
 
@@ -154,7 +155,8 @@ export const seatRouter = createTRPCRouter({
         lastIssued: max(invoices.issueDate),
       })
       .from(invoices)
-      .where(inArray(invoices.businessId, ids))
+      // Same rule as isIssued(), so this count matches the client's Reports.
+      .where(and(inArray(invoices.businessId, ids), or(ne(invoices.status, "draft"), notInArray(invoices.zatcaStatus, [...NOT_SENT_TO_ZATCA]))))
       .groupBy(invoices.businessId);
     const egs = await db
       .select({ businessId: egsUnits.businessId, status: egsUnits.status })

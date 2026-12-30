@@ -59,7 +59,8 @@ Thumbs.db
 
 # Agent / personal tooling (not for public repo)
 .cursor/
-.claude/
+**/.claude/*
+!/.claude/skills/
 .cursorrules
 **/.cursorrules
 

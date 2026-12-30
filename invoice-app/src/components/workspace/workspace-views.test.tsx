@@ -26,6 +26,7 @@ const inv = (n: number, over: Record<string, unknown> = {}) => ({
   subtotal: '100.00',
   vatAmount: '15.00',
   clientName: 'Horizon',
+  zatcaStatus: 'not_required',
   ...over,
 })
 
@@ -86,6 +87,14 @@ describe('Dashboard tables', () => {
     const table = await screen.findByRole('table')
     expect(headers(table)).toEqual(['Invoice', 'Customer', 'Date', 'Amount', 'Status', 'Remind'])
     expect(table.textContent).toContain('2 Dec 2026')
+  })
+
+  it('leaves drafts out of the month total and count', async () => {
+    const today = { issueDate: new Date() }
+    renderWithRouter(<MoneyDeskDashboard lang="en" clientCount={1} invoices={[inv(1, today), inv(2, { ...today, status: 'draft', total: '999.00' })]} />)
+    const strip = await screen.findByTestId('stat-strip')
+    expect(within(strip).getByText('1 invoice')).toBeTruthy()
+    expect(strip.textContent).not.toMatch(/999|1,114/)
   })
 
   it('writes counts in Arabic-Indic digits', async () => {

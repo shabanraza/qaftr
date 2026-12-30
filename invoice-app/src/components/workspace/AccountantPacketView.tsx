@@ -28,9 +28,8 @@ type Props = {
  */
 export function AccountantPacketView({ lang, invoices, isLoading, filePrefix = 'Qaftr_Accountant_Packet' }: Props) {
   const isArabic = lang === 'ar'
-  const rows = invoices as PacketInvoice[]
 
-  // Credit notes count against sales and VAT (lib/workspace/money-totals).
+  // Drafts are left out; credit notes count against sales and VAT (lib/workspace/money-totals).
   const monthlyGroups = useMemo(() => groupByMonth(invoices), [invoices])
   const overallTotals = useMemo(() => computeOverallTotals(invoices), [invoices])
 
@@ -78,7 +77,7 @@ export function AccountantPacketView({ lang, invoices, isLoading, filePrefix = '
         total: 'الإجمالي شامل الضريبة',
         actions: 'تصدير البيانات',
         exportCsv: 'تصدير CSV',
-        empty: 'لا توجد فواتير بعد.',
+        empty: 'لا توجد فواتير صادرة بعد. المسودات لا تُحتسب.',
       }
     : {
         salesCount: 'Sales count',
@@ -91,7 +90,7 @@ export function AccountantPacketView({ lang, invoices, isLoading, filePrefix = '
         total: 'Total (incl. VAT)',
         actions: 'Export',
         exportCsv: 'Export CSV',
-        empty: 'No invoices found.',
+        empty: 'No issued invoices yet. Drafts are not counted.',
       }
 
   if (isLoading) {
@@ -111,7 +110,7 @@ export function AccountantPacketView({ lang, invoices, isLoading, filePrefix = '
     )
   }
 
-  if (!rows.length) return <WorkspaceEmpty text={copy.empty} />
+  if (!monthlyGroups.length) return <WorkspaceEmpty text={copy.empty} />
 
   return (
     <div>

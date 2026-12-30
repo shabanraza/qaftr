@@ -58,10 +58,13 @@ test.describe('routing', () => {
     })
 
     for (const lang of ['ar', 'en'] as const) {
-      test(`${path} logged out redirects home keeping lang [${lang}]`, async ({ page }) => {
+      test(`${path} logged out asks to sign in on the home page keeping lang [${lang}]`, async ({ page }) => {
         await page.goto(pageUrl(path, lang), { waitUntil: 'domcontentloaded' })
         await expect(page).toHaveURL(
-          lang === 'en' ? /\/\?lang=en#invoice-tool$/ : /\/#invoice-tool$/,
+          (url) =>
+            url.pathname === '/' &&
+            url.searchParams.get('signin') === path &&
+            url.searchParams.get('lang') === (lang === 'en' ? 'en' : null),
           { timeout: 15_000 },
         )
         await expect(page.locator('html')).toHaveAttribute('lang', lang === 'en' ? 'en' : 'ar-SA')
