@@ -13,6 +13,20 @@ needs a UAE entity, 2 years' experience, Peppol certification, ISO 27001/22301 a
 The `/ae` section stays as free tools that need no official certification: the PDF tax-invoice generator, TRN format checker,
 5% VAT calculator, readiness quiz and the 2027 guide. They say plainly that Qaftr is not an ASP, and they promise no UAE account features.
 
+**Decided by the owner, 2026-12-30:**
+
+- The free plan sends 3 invoices a month to ZATCA (`FREE_INVOICE_LIMIT`).
+- A refused invoice that is never corrected keeps its place in the 3.
+- Credit and debit notes stay outside the limit.
+- Automatic sending is on by default.
+- Prices follow what ZATCA allows. ZATCA sets no limit on the decimals of a unit price (XML Implementation Standard v1.2, §7.3; Detailed
+  Technical Guideline v2, §7 Business FAQs); line amounts and totals have 2. Qaftr saves prices with 2, so for now a new price may have at
+  most 2 (`priceDecimalsOk`, shared): the form and the server refuse more and never round. Older documents stay as they are. Allowing more
+  needs a wider `unit_price` column.
+
+**Open to an accountant's correction:** Reports group by the date the user entered, not the e-invoice date. This is our choice, not a tax
+rule, and is not presented to users as one.
+
 ## 2. Saudi Arabia: no licence needed (verified)
 
 - ZATCA: "Taxpayers may choose any e-invoicing solution provider as long as it is compliant with the e-invoicing requirements." ZATCA
@@ -49,7 +63,7 @@ The `/ae` section stays as free tools that need no official certification: the P
      the user to press Send. A draft never goes to ZATCA by itself.
    - **Mapping** (`invoice-mapping.ts`): standard if the client has a VAT number or other ID, else simplified. Totals must equal the saved
      ones (`checkSavedTotals`, shared). Amounts are never worked out again from saved prices, which have 2 decimals: a converted quote keeps
-     its amounts. Only a halala of VAT that older code rounded differently is corrected: when a connected business converts a quote, or by
+     its amounts. Only a halala of VAT that older code rounded differently is corrected: when a business connected to production converts a quote, or by
      the user on an unpaid, unsigned invoice (`invoices.recalculate`). Any other difference can't be sent, and the page says why.
    - **Dates:** `issue_date` is the user's and decides the VAT month. The e-invoice is issued when it is signed (`issue_date_ksa`,
      `issue_time_ksa`), because "Invoice Issue Date must be the date on which final Tax Invoice is generated" (ZATCA Detailed Guidelines v2,
@@ -63,7 +77,8 @@ The `/ae` section stays as free tools that need no official certification: the P
      `invoices.cleared_xml_pending`, from where the hourly job stores it.
    - **Held invoices** (`invoice-view.ts`): a standard invoice of a business connected to production can't be downloaded or shared until it is
      cleared: on the invoice pages, in the editor, the free invoice tool and the mobile app. A test connection never holds a real invoice, and
-     neither does an unset `ZATCA_ENV`. Invoices issued before the business connected are not held.
+     neither does an unset `ZATCA_ENV`. While the connection is being looked up the buttons wait; if the lookup fails they work. The dashboard
+     offers no payment reminder for a held invoice. Invoices issued before the business connected are not held.
    - **Tests are tests:** a document sent to the sandbox or simulation is labelled "Test only". Its seller details (ZATCA's example VAT
      number), QR code and date never reach the invoice or its PDF, and a test note changes no sales or VAT figure (`isIssued`), for the owner
      or the accountant.
@@ -89,8 +104,10 @@ pages fail, even with `ZATCA_ENV` unset.
 
 ## 4. Notes and risks
 
-- **Deleting a user account** now fails once the user has an EGS unit or submitted invoices. The `restrict` foreign keys do this on
-  purpose so tax records are kept. Before Phase 2 ships, the account-deletion flow needs a soft delete or a retention path. That is
+- **Deleting a user account** is done by hand: there is no button, the policies ask people to write to support. The database refuses it once
+  the business has ever connected, even to the sandbox and with nothing sent (`egs_units_business_id_businesses_id_fk`), and deletes
+  nothing. The `restrict` foreign keys do this on purpose: VAT records are kept at least 6 years from the end of the tax period (ZATCA
+  Guideline for Tax Invoicing and Records, §8.3.3). Before Phase 2 ships, the account-deletion flow needs a soft delete or a retention path. That is
   auth work and needs sign-off.
 - The `0000` snapshot predates `quotes`, `quote_line_items` and `invoice_events`, which were created with `db:push`. `0002` therefore
   creates them only if missing. Apply `0002` to a Neon branch of production before production itself. The production endpoint is

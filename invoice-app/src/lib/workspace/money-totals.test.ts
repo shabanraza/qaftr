@@ -109,3 +109,8 @@ describe('drafts', () => {
     }
   })
 })
+
+it('Reports go by the date the user entered, not the later e-invoice date', () => {
+  const sentInDecember = { ...doc({ issueDate: new Date('2026-11-28T10:00:00Z') }), documentDate: new Date('2026-12-02T10:00:00Z') }
+  expect(groupByMonth([sentInDecember]).map((m) => m.monthKey)).toEqual(['2026-11'])
+})
