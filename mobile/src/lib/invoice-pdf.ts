@@ -4,6 +4,9 @@ import { encodeZatcaQr } from "@zatca/shared";
 export interface InvoiceForPdf {
   seqNumber: number;
   issueDate: Date | string;
+  /** The e-invoice's own date and QR code, once ZATCA has it. */
+  documentDate?: Date | string;
+  qrPayload?: string | null;
   subtotal: string;
   vatAmount: string;
   total: string;
@@ -53,13 +56,13 @@ function padNum(n: number) {
 }
 
 export async function buildInvoiceHtml(invoice: InvoiceForPdf): Promise<string> {
-  // Build ZATCA Phase 1 QR
+  // The signed document's QR code, else the Phase 1 one.
   let qrSvg = "";
-  if (invoice.business?.vatNumber) {
+  if (invoice.qrPayload || invoice.business?.vatNumber) {
     try {
-      const tlvBase64 = encodeZatcaQr({
-        sellerName: invoice.business.nameAr,
-        vatNumber: invoice.business.vatNumber,
+      const tlvBase64 = invoice.qrPayload ?? encodeZatcaQr({
+        sellerName: invoice.business?.nameAr ?? "",
+        vatNumber: invoice.business?.vatNumber ?? "",
         timestamp: fmtTimestamp(invoice.issueDate),
         invoiceTotal: invoice.total,
         vatTotal: invoice.vatAmount,
