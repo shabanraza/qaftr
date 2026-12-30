@@ -97,7 +97,7 @@ export const entitlementStatusEnum = pgEnum("entitlement_status", [
 
 export const languageEnum = pgEnum("language", ["ar", "en"]);
 
-// ZATCA Phase 2 (integration). See docs/PHASE2_DATA_MODEL_PROPOSAL.md.
+// ZATCA Phase 2 (integration). See docs/PHASE_C_PLAN_2026-11-13.md.
 export const zatcaEnvEnum = pgEnum("zatca_env", ["sandbox", "simulation", "production"]);
 
 export const egsStatusEnum = pgEnum("egs_status", [

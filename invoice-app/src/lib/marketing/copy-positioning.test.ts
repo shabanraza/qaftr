@@ -21,7 +21,7 @@ import type { MarketingLang } from './lang'
 import { getSeoLandingPage, seoLandingSlugs } from './seo-landing-pages'
 
 /**
- * Copy rules (docs/COMPETITOR_UX_SPEC_2026-11-09.md, docs/COPY_CHANGES_2026-11-09.md):
+ * Copy rules (CLAUDE.md, "Product rules"):
  * - Qaftr sells to B2B and B2C businesses. Freelancer wording is a traffic
  *   channel only: dedicated landing page, guides and tool FAQs.
  * - KSA uses ZATCA terms, UAE uses FTA terms.

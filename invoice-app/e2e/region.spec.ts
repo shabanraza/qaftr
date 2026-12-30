@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test'
 import { SITE_URL } from './pages'
 
 /**
- * Region routing (docs/COMPETITOR_UX_SPEC_2026-11-09.md §1.3): the picker maps
+ * Region routing: the picker maps
  * to the equivalent page and keeps ?lang; the geo banner suggests, never
  * redirects. `?_geo=XX` fakes the visitor country (honoured on localhost only).
  */

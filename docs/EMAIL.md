@@ -1,9 +1,8 @@
 # Qaftr email
 
 Code: `invoice-app/src/lib/email/`, sent through the Resend API with the
-`RESEND_API_KEY` secret. Design: `docs/superpowers/specs/2026-12-17-retention-emails-design.md`
-(it planned Cloudflare Email Sending; switched to Resend on 2026-12-19, because Cloudflare's free
-plan only delivers to verified addresses in the account).
+`RESEND_API_KEY` secret. Not Cloudflare Email Sending: its free plan only delivers to verified
+addresses in the account.
 
 Every email:
 - is from `Qaftr <noreply@qaftr.com>`, with replies going to `support@qaftr.com`;

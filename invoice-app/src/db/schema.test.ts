@@ -4,7 +4,7 @@ import { getTableConfig } from 'drizzle-orm/pg-core'
 import type { PgTable } from 'drizzle-orm/pg-core'
 import * as schema from './schema'
 
-// Phase C (ZATCA Phase 2 integration) schema. See docs/PHASE2_DATA_MODEL_PROPOSAL.md.
+// Phase C (ZATCA Phase 2 integration) schema. See docs/PHASE_C_PLAN_2026-11-13.md.
 const cfg = (t: PgTable) => getTableConfig(t)
 const col = (t: PgTable, name: string) => cfg(t).columns.find((c) => c.name === name)
 const columnNames = (t: PgTable) => cfg(t).columns.map((c) => c.name)

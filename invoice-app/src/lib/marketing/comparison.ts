@@ -3,7 +3,7 @@ import type { MarketingLang } from './lang'
 /**
  * Qaftr vs the two alternatives Saudi SMEs weigh: full accounting suites and
  * free template sites. Categories, not brand claims. Suite prices and trials
- * come from vendors' published pricing (docs/LANDING_SEO_PLAN_2026-11-15.md §3).
+ * come from vendors' published pricing.
  */
 export type ComparisonMark = 'yes' | 'no' | 'partial'
 export type ComparisonCell = { mark: ComparisonMark; text: string }

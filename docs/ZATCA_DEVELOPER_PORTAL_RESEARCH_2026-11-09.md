@@ -1,7 +1,7 @@
-# ZATCA Developer Portal: research, integration path and opportunities (2026-11-09)
+# ZATCA Developer Portal: how it behaves (researched 2026-11-09)
 
 Scope: a full walkthrough of the ZATCA e-invoicing Developer Portal (sandbox.zatca.gov.sa), the direct Phase 2 (Integration
-Phase) path for Qaftr without a middleware partner, the tools Qaftr can build on top of it, and a working sandbox proof of concept
+Phase) path for Qaftr without a middleware partner, and a working sandbox proof of concept
 (`spikes/zatca-sandbox/`).
 
 Method: the portal was browsed read-only in the user's Chrome. The browser was **not signed in** to the developer portal (the
@@ -201,18 +201,6 @@ ubl-builder, validate, with `@noble` 2.4.0) already appeared in the working tree
   30 Jun 2026). This sweeps in a large group of small SMEs, which is exactly Qaftr's segment.
   Sources: [ZATCA Wave 25](https://zatca.gov.sa/en/MediaCenter/News/Pages/Wave25-E-invoicing.aspx), [KPMG](https://kpmg.com/us/en/taxnewsflash/news/2026/07/saudi-arabia-e-invoicing-mandatory-for-taxpayers-with-revenue-above-sar-187500.html),
   [EY](https://www.ey.com/en_gl/technical/tax-alerts/saudi-arabia-announces-25th-wave-of-phase-2-e-invoicing-integration).
-* Roughly 12 weeks remain. Direct integration is feasible in that window only if work starts now.
-
-### Solo-developer estimate (focused weeks)
-| Phase | Scope | Est. |
-|---|---|---|
-| 0 | Harden the POC core in `packages/shared`, add golden tests, run the SDK in CI | 1 wk |
-| 1 | **Simplified reporting**: EGS onboarding UX (OTP paste), 6 compliance docs auto-generated, PCSID storage, ICV/PIH chain, QR on PDF, queue + retry, submission log | 2–3 wk |
-| 2 | **Simulation** end-to-end with a real taxpayer (beta customer) OTP, then production with one pilot customer | 1 wk (calendar time depends on the customer) |
-| 3 | **Standard clearance (B2B)**: buyer data validation, synchronous clear before PDF/share, store and render the cleared XML/QR, 303 fallback | 1–2 wk |
-| 4 | Credit/debit notes UI, exemptions (Z/E/O reason codes), discounts, renewal, alerting, Arabic error explainer | 2 wk |
-
-Total is about **7–9 weeks** to cover the common SME cases.
 
 ### Risks
 * **Sandbox leniency [verified]:** the developer-portal sandbox accepted a tampered XML and a signature from an unrelated key. A sandbox PASS proves only
@@ -222,65 +210,6 @@ Total is about **7–9 weeks** to cover the common SME cases.
 * **Key custody:** a leaked key lets someone issue invoices as the customer. Encrypt keys and keep audit logs.
 * **Support load:** customers need help generating OTPs and with branch/VAT-group edge cases.
 * **Liability:** non-compliant invoices lead to taxpayer penalties. Use clear terms and disclaimers, and never imply government affiliation.
-
----
-
-## 5. Opportunities, ranked by traffic and revenue against effort
-
-| # | Opportunity | Value | Effort | Notes |
-|---|---|---|---|---|
-| 1 | **"Qaftr Phase 2" product for SMEs (Wave 25)** | ★★★★★ revenue | L (core of §4) | 187.5k threshold + Feb 2027 deadline = urgent demand. Price against middleware-based competitors. Gated Pro feature. |
-| 2 | **ZATCA error/warning code explainer** (AR/EN, searchable, one page per `BR-KSA-xx` / API code) | ★★★★ long-tail SEO | S–M | Every integrator searches these codes. Source the rules from the XML standard + SDK rule set + Discourse. Each page funnels to tools and the product. |
-| 3 | **QR decoder/validator for tags 1–9** (paste a string or scan, client-side) | ★★★★ traffic | S | Already #1–2 in TOOLS_ROADMAP. Extends `zatca-qr.ts`. Add Phase 2 tag parsing, signature/public-key display, 700-char check and an Arabic explanation. |
-| 4 | **Phase 2 readiness checker + wave checker** ("هل أنا ملزم بالربط؟") | ★★★★ conversion | S | Extends the existing `/tools/zatca-wave-checker` with a checklist (CR, branch address, OTP, device list). Captures leads for #1. |
-| 5 | **Client-side XML invoice validator** (XSD-lite + KSA rules + hash recompute + QR cross-check) | ★★★ dev + accountant traffic | M | ZATCA's web validator needs a login. Ours works without one, in the browser, with Arabic messages. Reuse `packages/shared` validate. |
-| 6 | **Invoice hash / PIH calculator** for developers | ★★ niche dev SEO | S | Byproduct of the core. "zatca invoice hash calculator" queries. |
-| 7 | **CSR generator (keys never leave the browser)** | ★★ dev SEO + trust | S | The POC CSR code runs as-is in the browser. Offer OpenSSL config export too. Must state clearly that the private key stays local. |
-| 8 | **Accountant multi-client onboarding** | ★★★★ revenue (B2B2C) | M (after #1) | One accountant onboards 20 clients' EGS units with each client's OTP. Bulk status dashboard, cert-expiry alerts. |
-| 9 | **Developer API / SDK for small apps (B2B2B)**: "sign + report as a service" | ★★★ revenue | L | Turns Qaftr into a lightweight middleware for POS and e-commerce makers. Do it later, once #1 is stable. Competes with existing middleware. |
-| 10 | **Sample XML library** (all 6 doc types + exemptions, annotated AR/EN) | ★★ SEO / link magnet | S | Generated by our builder and validated by the SDK. Pairs well with #2 and #5. |
-| 11 | **Sandbox playground** (run the developer-portal flow from the browser with throwaway keys) | ★★ dev | M | Needs a tiny proxy because of CORS. Nice demo, low priority. |
-| 12 | **Certificate inspector** (paste a binarySecurityToken and show expiry, VAT, EGS serial, type flags) | ★ dev | XS | Byproduct of `cert.ts`. |
-
-Order to build: **#3, #4, #2 (SEO, quick) in parallel with #1 (revenue)**, then #8, then #5, #6, #7 and #10 as byproducts, and #9 last.
-
----
-
-## 6. Recommended architecture (proposal only; no app code or schema changed)
-
-### Data model additions (Drizzle)
-* `egs_units`:
-  * `id`, `business_id`, `branch_name`, `env` (developer|simulation|production), `egs_serial` (`1-Qaftr|2-x|3-uuid`), `invoice_type_flags`
-  * `status` (pending_otp, compliance, active, expiring, revoked)
-  * `icv_last` (int), `pih_last` (text), `cert_not_after`, `created_at`
-* `egs_credentials`:
-  * `egs_unit_id`, `kind` (ccsid|pcsid)
-  * `cert_b64`, `secret_enc`, `private_key_enc`, `key_version`, `request_id`, `issued_at`, `not_after`
-  * Encrypted fields use envelope encryption (AES-GCM with a data key wrapped by a Worker secret / KMS).
-* `invoices` gains:
-  * `zatca_doc_type` (388/381/383), `zatca_subtype` (0100000/0200000), `uuid`
-  * `icv`, `pih`, `invoice_hash`, `qr_payload`, `signed_xml_r2_key`, `cleared_xml_r2_key`
-  * `zatca_status` (draft, signed, queued, reported, cleared, rejected, warning)
-  * `billing_reference_invoice_id`, `adjustment_reason`, `egs_unit_id`
-* `zatca_submissions` (append-only): `id`, `invoice_id`, `egs_unit_id`, `endpoint`, `attempt`, `http_status`, `status`, `warnings jsonb`, `errors jsonb`, `requested_at`, `responded_at`.
-* Store XML in **R2**, not Postgres. Keep hashes in Postgres.
-
-### Where signing happens
-* **In the Worker**, with `@noble/curves` (proven by the POC). Not on the client, because keys must never reach browsers or mobile.
-* Signing plus the ICV/PIH bump must be **atomic per EGS**. Use a Postgres transaction with `SELECT ... FOR UPDATE` on `egs_units`, or (better on Workers) one
-  **Durable Object per EGS unit** that owns the counter, signs and enqueues. That also gives natural serialization.
-
-### Reporting and clearance pipeline
-* Simplified: sign, then persist (status `queued`), then **Cloudflare Queue** with retries and exponential backoff, then reporting API, then status update.
-  Run a cron sweeper for anything not reported after 12h, and alert at 20h (the SLA is 24h). The PDF and QR are available immediately.
-* Standard: sign, then **synchronous** clearance in the request with a timeout. On success, store `clearedInvoice` and render the PDF from the cleared QR. On 303, fall back
-  to reporting. On outage, set status `pending_clearance` and block sharing.
-* tRPC procedures: `zatca.onboard.start` (create EGS + CSR), `zatca.onboard.submitOtp` (CCSID → 6 compliance docs → PCSID, all server-side), `zatca.status`,
-  `invoices.issue` (signs and dispatches).
-
-### Secrets
-* Worker secret `ZATCA_KEK` (or Cloudflare Secrets Store) wraps per-EGS data keys. Rotate it with `key_version`.
-* Never log tokens. Redact like `spikes/zatca-sandbox/src/api.ts:redact`.
 
 ---
 
@@ -299,11 +228,3 @@ Order to build: **#3, #4, #2 (SEO, quick) in parallel with #1 (revenue)**, then 
 | Signature scheme verified by the official SDK | ✅ done 2026-11-13: SDK 3.4.8 on JDK 11 passes XSD, EN, KSA, QR, SIGNATURE and PIH for freshly built simplified + standard invoices (`bun run zatca:sdk-check` in packages/shared). Gotchas: JDK 11–14 only (secp256k1); force `-Dfile.encoding=UTF-8` on Windows; never run the SDK `install.bat` (it runs `SETX PATH ""`); the SDK compares issuer/serial with its configured `certPath`. |
 
 Not attempted, by design: the simulation and production environments, which need a real taxpayer's Fatoora OTP.
-
-## Next steps
-1. User approves downloading the ZATCA SDK 3.4.8 (Java 11 or Java 21 beta). Run `fatoora -validate` on the `spikes/zatca-sandbox/out/*.xml` files signed with the
-   CCSID certificate, to confirm the signature scheme and catch rule gaps.
-2. Merge the POC lessons into the `packages/shared/src/zatca-phase2/` work in progress and add golden tests.
-3. Ship quick SEO tools (QR decoder tags 1–9, readiness checker, error-code explainer) while building Phase 1 (simplified reporting).
-4. Recruit 1–2 Wave 25 beta customers to get simulation OTPs.
-5. After go-live, apply to the ZATCA Solution Providers Directory.

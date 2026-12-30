@@ -2,7 +2,7 @@ import { regionFromPath } from './lang'
 import type { MarketingLang, MarketingRegion } from './lang'
 
 /**
- * Saudi ↔ UAE page equivalents (docs/COMPETITOR_UX_SPEC_2026-11-09.md §1.3).
+ * Saudi ↔ UAE page equivalents.
  * Pairs drive the region picker, the geo banner and the joined hreflang
  * clusters. Pages without a pair map to the other region's home (picker only;
  * they are not hreflang alternates).

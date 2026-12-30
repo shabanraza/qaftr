@@ -1,0 +1,67 @@
+# Qaftr
+
+Invoicing web app for Saudi small and medium businesses, B2B and B2C. Arabic first, English too. Live at qaftr.com.
+This repository is public: no keys, personal data, customer data or business strategy in any file.
+
+## Layout
+
+- `invoice-app/`: the web app (TanStack Start, tRPC, Drizzle on Neon, Tailwind 4), served by a Cloudflare Worker
+- `packages/shared/`: VAT, totals and ZATCA logic, used by web and mobile
+- `mobile/`: the Expo app
+- `spikes/zatca-sandbox/`: a throwaway proof of concept; never import from it
+
+## Commands
+
+Use bun. From `invoice-app/`:
+
+- Tests: `bunx vitest run <paths>` (never `bun test` here)
+- Types: `bunx tsc --noEmit`
+- Browser tests: `node e2e/prod-server.mjs 9012`, then `E2E_PROD=1 bunx playwright test <spec> --workers=3`. See `invoice-app/e2e/README.md`
+
+From `packages/shared/`: `bun test`.
+
+Write the test first. Run the tests for what you touched; the full browser suite only when asked.
+
+## Going live
+
+- Merging to `main` deploys to qaftr.com. Merge only when the owner says so.
+- Database changes go to the dev branch first, and to production only with the owner's OK. Never point local dev at production.
+- Billing changes need the owner's explicit yes.
+
+## Product rules
+
+- Saudi Arabia is the focus. `/ae` (UAE) stays free tools only: no accounts, no e-invoicing service.
+- Free plan: 3 saved invoices a month. Pro: SAR 39 a month or SAR 349 a year, unlimited. In code the limit is `FREE_INVOICE_LIMIT`; reuse it, never write the number again.
+- Don't write "VAT included" next to the price until the payment provider confirms it.
+- Never say or imply that ZATCA approves, accredits or endorses Qaftr. `copy-positioning.test.ts` guards this.
+- Freelancer wording belongs only on search-traffic pages.
+- Every tax or labour-law statement shown to users needs an official source in `docs/REGULATORY_CLAIMS_2026-11-13.md`.
+- Terms: Saudi pages say البائع / المشتري, "VAT number" and الرقم الضريبي. UAE pages say Supplier / Recipient, "TRN" and رقم التسجيل الضريبي. Arabic is Modern Standard, with Arabic-Indic digits on Saudi pages.
+
+## Design rules
+
+- Compact and flat, like accounting software: white content area, thin lines, 8px corners, brand green. No card inside a card, no dark mode.
+- The dashboard is the exception: soft cards for its figures (`<StatStrip soft>`) and space on both sides of its table.
+- The page name goes in the slim top bar. No second page header, and no text that explains the obvious.
+- Invoice Preview shows only the invoice, never the form beside it.
+- WhatsApp always uses `components/ui/whatsapp-icon.tsx`, in its own green. An icon-only button needs an accessible name.
+- Paid, unpaid and overdue use the shared status colours (`documentBadge`, `STATUS_TONE`).
+- Everything works in Arabic (right to left) and English, at 375px and 1536px.
+
+## Documents
+
+One subject, one document. These are the only ones:
+
+| Subject | Document |
+| --- | --- |
+| Tax and law statements, with sources | `docs/REGULATORY_CLAIMS_2026-11-13.md` |
+| ZATCA Phase 2: decisions, build state | `docs/PHASE_C_PLAN_2026-11-13.md` |
+| ZATCA Phase 2: how the portal and API behave | `docs/ZATCA_DEVELOPER_PORTAL_RESEARCH_2026-11-09.md` |
+| Billing | `docs/POLAR_BILLING_2026-11-17.md` |
+| Email | `docs/EMAIL.md` |
+| Analytics events | `docs/ANALYTICS.md` |
+| Error monitoring | `docs/SENTRY_ERROR_MONITORING_2026-11-27.md` |
+
+- When behaviour changes, update its document, and this file if a rule changed, in the same pull request.
+- Don't commit plans, audits, QA reports or research. Keep them in the pull request or outside the repository.
+- If a document disagrees with the code or this file, the code and this file win: fix the document. An instruction from the owner beats all three; record it here.
