@@ -6,6 +6,7 @@
 import { and, eq } from 'drizzle-orm'
 import { db } from '#/db'
 import { egsUnits } from '#/db/schema'
+import { reportZatcaFailure } from '#/lib/observability/server'
 import { resolveZatcaEnv } from './egs-records'
 
 /**
@@ -25,6 +26,7 @@ export async function initialZatcaStatus(businessId: string, status: string): Pr
     return !unit ? 'not_required' : unit.autoSend ? 'queued' : 'draft'
   } catch (e) {
     console.error('[zatca] could not check automatic sending', (e as Error).message)
+    reportZatcaFailure({ step: 'queue', code: 'AUTO_SEND_CHECK_FAILED', env, error: e })
     return 'not_required'
   }
 }

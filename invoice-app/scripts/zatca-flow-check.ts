@@ -12,6 +12,7 @@ import pg from 'pg'
 import { FIRST_INVOICE_PIH } from '@zatca/shared/zatca-phase2'
 import { TEST_SIGNER_KEY, createTestCertificate } from '../../packages/shared/src/zatca-phase2/fixtures'
 import { privateKeyToPem } from '../../packages/shared/src/zatca-phase2/keys'
+import { scrubEvent } from '../src/lib/observability/scrub'
 
 const dbUrl = process.env.DATABASE_URL ?? ''
 if (process.env.ZATCA_ENV !== 'sandbox' || !dbUrl) throw new Error('Run this against the development database only')
@@ -38,9 +39,20 @@ Bun.plugin({
         },
       },
     }))
+    const none = () => ({})
+    build.module('@sentry/cloudflare', () => ({
+      loader: 'object',
+      exports: {
+        captureException: (e: Error, hint: object) => void reports.push(scrubEvent({ ...hint, exception: { values: [{ type: e.name, value: e.message }] } }) as unknown as Report),
+        dedupeIntegration: none, eventFiltersIntegration: none, functionToStringIntegration: none, linkedErrorsIntegration: none, requestDataIntegration: none,
+      },
+    }))
   },
 })
-let answer: 'accept' | 'refuse' | 'down' = 'accept'
+// What would reach Sentry, after the privacy filter.
+type Report = { level?: string; tags: Record<string, string>; fingerprint?: string[] }
+let reports: Report[] = []
+let answer: 'accept' | 'refuse' | 'down' | 'unauthorized' | 'wrong-otp' = 'accept'
 let calls: string[] = []
 const realFetch = globalThis.fetch
 globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -49,6 +61,8 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   const doc = JSON.parse(String(init?.body)) as { uuid: string; invoice: string }
   calls.push(doc.uuid)
   const clearance = url.includes('/clearance/')
+  if (answer === 'wrong-otp') return Response.json({ errors: [{ code: 'Invalid-OTP', message: 'OTP 654321 of 300000000000003 is wrong' }] }, { status: 400 })
+  if (answer === 'unauthorized') return new Response('', { status: 401 })
   if (answer === 'down') return new Response('', { status: 503 })
   const refused = answer === 'refuse'
   return Response.json(
@@ -466,6 +480,107 @@ try {
         check(`nor after moving to "${later}"`, then.totalSales === '115.00', then)
       }
     }
+  })
+
+  await part('14', 'each failure reaches Sentry once, without invoice data', async () => {
+    const codes = () => reports.map((r) => `${r.level} ${r.tags.zatca_step}:${r.tags.zatca_code}`).join()
+    const HOUR = 3_600_000
+    /** Runs the hourly job as if the last try was hours ago. */
+    const later = async (id: string) => {
+      await db.update(s.zatcaSubmissions).set({ requestedAt: new Date(Date.now() - 3 * HOUR) }).where(eq(s.zatcaSubmissions.invoiceId, id))
+      await set(id, { signedAt: new Date(Date.now() - 4 * HOUR) })
+      await sweep()
+    }
+    const a = await shop()
+    reports = []
+    answer = 'refuse'
+    const refused = await a.create({ b2b: true })
+    await a.send(refused)
+    check('a refusal, with ZATCA’s rule and the kind', codes() === 'error send:INVOICE_REFUSED' && reports[0]!.tags.zatca_rules === 'BR-KSA-44' && reports[0]!.tags.zatca_kind === 'standard-invoice', reports)
+    await sweep()
+    check('not again by the hourly job', reports.length === 1, codes())
+
+    reports = []
+    answer = 'down'
+    const waiting = await a.create()
+    await a.send(waiting)
+    await later(waiting)
+    check('nothing while ZATCA has only failed twice', reports.length === 0, codes())
+    await later(waiting)
+    check('the third failed try is reported', codes() === 'error send:ZATCA_UNAVAILABLE', codes())
+    await later(waiting)
+    await later(waiting)
+    check('later tries are not', reports.length === 1, codes())
+
+    reports = []
+    const key = (await row(waiting))!.signedXmlKey!
+    const xml = xmlFiles.get(key)!
+    xmlFiles.delete(key)
+    await later(waiting)
+    await later(waiting)
+    check('a stored XML that cannot be read: once', codes() === 'error send:UNEXPECTED', codes())
+    xmlFiles.set(key, xml)
+
+    reports = []
+    const hour = Math.floor(Date.now() / HOUR) * HOUR
+    await set(waiting, { reportDueAt: new Date(hour - 60_000) })
+    await sweep()
+    await sweep({ now: new Date(Date.now() + HOUR) })
+    check('past 24 hours: by one run only', reports.filter((r) => r.tags.zatca_code === 'PAST_24_HOURS').length === 1, codes())
+
+    answer = 'accept'
+    await later(waiting)
+    const b = await shop()
+    reports = []
+    answer = 'unauthorized'
+    const first = await b.create()
+    await b.send(first)
+    await later(first)
+    await later(first)
+    check('a refused certificate: once', codes() === 'error send:CERTIFICATE_REFUSED', codes())
+
+    answer = 'accept'
+    const c = await shop({ pro: false })
+    // Saved in an earlier month, so only the ZATCA limit counts here.
+    const saved = async (over = {}) => {
+      const id = await c.create(over)
+      await set(id, { createdAt: new Date(Date.now() - 60 * DAY) })
+      return id
+    }
+    const wrong = await saved({ b2b: true })
+    await db.update(s.clients).set({ city: null }).where(eq(s.clients.id, c.id))
+    reports = []
+    await code(c.send(wrong))
+    check('an incomplete customer is a warning', codes() === 'warning sign:BUYER_NOT_READY' && reports[0]!.tags.zatca_kind === 'standard-invoice', reports)
+    for (let i = 0; i < 3; i++) await c.send(await saved())
+    reports = []
+    const fourth = await code(c.send(await saved()))
+    check('the free limit is not reported', fourth === 'ZATCA_FREE_LIMIT' && reports.length === 0, [fourth, codes()])
+
+    storeFails = (k) => k.endsWith('-cleared.xml')
+    await a.send(await a.create({ b2b: true }))
+    check('a stamped copy that could not be stored', codes() === 'error stamped_copy:STAMPED_XML_NOT_STORED', codes())
+    storeFails = () => true
+    reports = []
+    const queued = await a.create()
+    await set(queued, { updatedAt: new Date(Date.now() - DAY) })
+    await sweep()
+    await set(queued, { updatedAt: new Date(Date.now() - DAY) })
+    await sweep()
+    check('an unexpected error while signing: once, though the job tries again', codes() === 'error sign:UNEXPECTED' && (await row(queued))!.zatcaStatus === 'queued', codes())
+    storeFails = () => false
+    answer = 'wrong-otp'
+    const all = reports
+    reports = []
+    const d = await shop()
+    await db.update(s.egsUnits).set({ egsSerial: `1-Qaftr|2-Web|3-${crypto.randomUUID()}` }).where(eq(s.egsUnits.id, d.id))
+    const renewed = await code(d.zatca.renew({ otp: '654321' }))
+    await db.update(s.egsUnits).set({ status: 'revoked' }).where(eq(s.egsUnits.id, d.id))
+    const connected = await code(d.zatca.onboard({ otp: '654321', industry: 'Retail' }))
+    check('a wrong code is a warning', renewed === 'OTP_REJECTED' && connected === 'OTP_REJECTED' && codes() === 'warning renew:OTP_REJECTED,warning connect:OTP_REJECTED', [renewed, connected, codes()])
+    check('with ZATCA’s own code', reports.every((r) => r.tags.zatca_rules === 'Invalid-OTP'), reports)
+    reports.push(...all)
+    check('nothing but codes', !/Buyer LLC|654321|3[01]0{12}3|قافتر/.test(JSON.stringify(reports)), reports)
   })
 } finally {
   await cleanUp()

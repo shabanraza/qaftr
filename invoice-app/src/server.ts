@@ -12,6 +12,7 @@ import {
 import {
   captureRouteErrors,
   captureServerError,
+  reportZatcaFailure,
   serverSentryOptions,
 } from '#/lib/observability/server'
 import { resolveZatcaEnv } from '#/lib/zatca/egs-records'
@@ -56,19 +57,19 @@ async function scheduledNudge(now: Date): Promise<void> {
 const worker = {
   fetch: (request: Request, _env: unknown, ctx: WorkerContext) =>
     handleFetch(request, ctx, startHandler),
-  scheduled(controller: { scheduledTime?: number }, _env: unknown, ctx: WorkerContext) {
-    ctx.waitUntil(
+  // Awaited, not handed to waitUntil: withSentry closes the error reporter two
+  // seconds after this returns, and a run may take minutes.
+  async scheduled(controller: { scheduledTime?: number }) {
+    await Promise.all([
       scheduledSweep().catch((e: unknown) => {
-        captureServerError(e, 'cron')
+        reportZatcaFailure({ step: 'hourly_job', code: 'JOB_CRASHED', env: process.env.ZATCA_ENV ?? null, error: e })
         console.error('[zatca] sweep crashed', (e as Error).message)
       }),
-    )
-    ctx.waitUntil(
       scheduledNudge(new Date(controller.scheduledTime ?? Date.now())).catch((e: unknown) => {
         captureServerError(e, 'cron')
         console.error('[email] nudge crashed', (e as Error).message)
       }),
-    )
+    ])
   },
 }
 

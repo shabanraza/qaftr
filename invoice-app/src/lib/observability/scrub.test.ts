@@ -158,3 +158,35 @@ describe('scrubEvent', () => {
     expect(clean.sdk?.settings).toEqual({ infer_ip: 'never' })
   })
 })
+
+describe('ZATCA failures', () => {
+  const tags = { source: 'zatca', zatca_step: 'send', zatca_env: 'production', zatca_code: 'INVOICE_REFUSED', zatca_rules: 'BR-KSA-44,XSD_ZATCA_INVALID', zatca_kind: 'standard-credit-note' }
+
+  it('keeps the step, environment, codes, kind and grouping', () => {
+    const clean = scrubEvent({ tags, level: 'warning', fingerprint: ['zatca', 'send', 'INVOICE_REFUSED'] })
+    expect(clean).toEqual(expect.objectContaining({ tags, level: 'warning', fingerprint: ['zatca', 'send', 'INVOICE_REFUSED'] }))
+  })
+
+  it.each([
+    ['a VAT number', '300000000000003'],
+    ['a VAT number inside a code', 'BR-300000000000003'],
+    ['an OTP', '123345'],
+    ['a name', 'Noor Trading'],
+    ['a one-word name', 'Noor'],
+    ['an Arabic name', 'مؤسسة النور'],
+    ['an email', 'a@b.com'],
+    ['XML', '<cbc:ID>INV-1</cbc:ID>'],
+    ['a certificate or token', 'TUlJRDNqQ0NBNFNnQXdJQkFnSVRFUUFBT0FQRjkwQWpzL3hjWHdBQkFBQTRBekFLQmdncWhrak9QUVFEQWpCaU1SVXdFd1lLQ1pJbWlaUHlMR1FCR1JZ'],
+    ['ZATCA message text', 'The value 115.00 is not equal to BT-112'],
+  ])('drops %s from every ZATCA tag and from the grouping', (_label, value) => {
+    const dirty = Object.fromEntries(Object.keys(tags).filter((k) => k !== 'source').map((k) => [k, value]))
+    const clean = scrubEvent({ tags: { ...dirty, invoice: value }, fingerprint: ['zatca', value], extra: { xml: value } })
+    expect(clean.tags).toEqual({})
+    expect(clean.fingerprint).toBeUndefined()
+    expect(JSON.stringify(clean)).not.toContain(value)
+  })
+
+  it('keeps the good rule codes when one is not a code', () => {
+    expect(scrubEvent({ tags: { zatca_rules: 'BR-KSA-44,Noor Trading,BR-CO-15' } }).tags).toEqual({ zatca_rules: 'BR-KSA-44,BR-CO-15' })
+  })
+})

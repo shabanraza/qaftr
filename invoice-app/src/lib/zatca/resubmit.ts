@@ -6,11 +6,14 @@ import { and, asc, eq, gt, inArray, isNotNull, isNull, lte, ne, or, sql } from '
 import { createZatcaClient } from '@zatca/shared/zatca-phase2'
 import { db } from '#/db'
 import { businesses, egsUnits, invoices, zatcaSubmissions } from '#/db/schema'
-import { loadSigningCredential, saveOutcome } from './egs-store'
+import { loadSigningCredential } from './egs-store'
 import type { SigningCredential, ZatcaIssueStatus } from './issue'
 import { clearedKey, submitClaimed } from './issue'
 import { issueStored } from './issue-stored'
 import type { OnboardingEnv } from './onboarding'
+import { reportKind, reportOnce, saveAndReport } from './report'
+import { reportZatcaFailure } from '#/lib/observability/server'
+import type { DocumentKind } from './document-kind'
 import type { SweepCandidate, SweepSummary } from './sweeper'
 import { sweepPending } from './sweeper'
 import { endOfRiyadhDay } from './riyadh-time'
@@ -24,6 +27,7 @@ export interface SignedInvoiceRef {
   invoiceHash: string
   zatcaUuid: string
   zatcaSubtype: 'standard' | 'simplified'
+  zatcaKind: DocumentKind | null
 }
 
 export async function resubmitInvoice(p: {
@@ -41,7 +45,8 @@ export async function resubmitInvoice(p: {
     deps: {
       client: createZatcaClient({ environment: p.env }),
       putXml: (k, x) => p.store.put(k, x),
-      saveOutcome: (o) => saveOutcome(ref.egsUnitId, ref.invoiceId, ref.zatcaUuid, o),
+      saveOutcome: (o) =>
+        saveAndReport({ invoiceId: ref.invoiceId, egsUnitId: ref.egsUnitId, uuid: ref.zatcaUuid, env: p.env, kind: reportKind(ref.zatcaKind, ref.zatcaSubtype) }, o),
     },
     credential,
     claim: { invoiceHash: ref.invoiceHash, uuid: ref.zatcaUuid, subtype: ref.zatcaSubtype, signedXmlKey: ref.signedXmlKey },
@@ -85,6 +90,7 @@ async function loadPending(env: OnboardingEnv, now: Date): Promise<PendingRow[]>
       invoiceHash: invoices.invoiceHash,
       zatcaUuid: invoices.zatcaUuid,
       zatcaSubtype: invoices.zatcaSubtype,
+      zatcaKind: invoices.zatcaKind,
       attempts: sql<number>`(select count(*)::int from ${zatcaSubmissions} s where s.invoice_id = ${invoices.id} and s.requested_at >= ${invoices.signedAt})`,
       lastAttemptAt: sql<string | null>`(select max(s.requested_at) from ${zatcaSubmissions} s where s.invoice_id = ${invoices.id} and s.requested_at >= ${invoices.signedAt})`,
     })
@@ -108,6 +114,7 @@ async function loadPending(env: OnboardingEnv, now: Date): Promise<PendingRow[]>
             invoiceHash: r.invoiceHash,
             zatcaUuid: r.zatcaUuid,
             zatcaSubtype: r.zatcaSubtype,
+            zatcaKind: r.zatcaKind,
             attempts: Number(r.attempts),
             // timestamp without time zone, stored as UTC
             lastAttemptAt: r.lastAttemptAt ? new Date(`${r.lastAttemptAt.replace(' ', 'T')}Z`) : null,
@@ -187,6 +194,22 @@ async function storePendingXml(env: OnboardingEnv, store: XmlStore): Promise<voi
   }
 }
 
+/**
+ * Invoices that passed the 24-hour deadline in the last full hour, so each is
+ * seen by one run. Also those of a device whose certificate has expired, which
+ * the job no longer sends.
+ */
+async function reportPastDeadline(env: OnboardingEnv, now: Date): Promise<void> {
+  const HOUR = 3_600_000
+  const to = new Date(Math.floor(now.getTime() / HOUR) * HOUR)
+  const late = await db
+    .select({ id: invoices.id })
+    .from(invoices)
+    .innerJoin(egsUnits, and(eq(egsUnits.id, invoices.egsUnitId), eq(egsUnits.env, env)))
+    .where(and(eq(invoices.zatcaStatus, 'signed'), gt(invoices.reportDueAt, new Date(to.getTime() - HOUR)), lte(invoices.reportDueAt, to)))
+  if (late.length) reportZatcaFailure({ step: 'deadline', code: 'PAST_24_HOURS', env })
+}
+
 /** A cron run may last 15 minutes; a call to ZATCA may take one. */
 const RUN_BUDGET_MS = 10 * 60_000
 
@@ -196,6 +219,7 @@ export async function runZatcaSweep(p: { env: OnboardingEnv; store: XmlStore; no
   const budget = p.budgetMs ?? RUN_BUDGET_MS
   const start = Date.now()
   await storePendingXml(p.env, p.store)
+  await reportPastDeadline(p.env, now)
   const candidates = await loadPending(p.env, now)
   const credentials = new Map<string, Promise<SigningCredential>>()
   const summary = await sweepPending({
@@ -203,10 +227,16 @@ export async function runZatcaSweep(p: { env: OnboardingEnv; store: XmlStore; no
     now,
     // The rest of the time is for the queue, also while ZATCA answers slowly.
     until: start + budget * 0.6,
-    submit: (c, attempt) => {
+    submit: async (c, attempt) => {
       const ref = c as PendingRow
       if (!credentials.has(ref.egsUnitId)) credentials.set(ref.egsUnitId, loadSigningCredential(ref.egsUnitId, ref.activeCredentialId))
-      return credentials.get(ref.egsUnitId)!.then((credential) => resubmitInvoice({ ref, env: p.env, store: p.store, attempt, credential }))
+      try {
+        return await resubmitInvoice({ ref, env: p.env, store: p.store, attempt, credential: await credentials.get(ref.egsUnitId)! })
+      } catch (error) {
+        // Nothing reached ZATCA (stored XML or key not readable), so no attempt is on record.
+        await reportOnce(ref.invoiceId, { step: 'send', code: 'UNEXPECTED', env: p.env, kind: reportKind(ref.zatcaKind, ref.zatcaSubtype), error })
+        throw error
+      }
     },
   })
   const queued = await sendQueued(p.env, now, start + budget)

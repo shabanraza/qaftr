@@ -15,6 +15,8 @@ import { activeUnit, issueStored } from "#/lib/zatca/issue-stored";
 import { unitProblem } from "#/lib/zatca/unit-problem";
 import { resubmitInvoice } from "#/lib/zatca/resubmit";
 import { loadSigningCredential, submissionCount, zatcaUsage } from "#/lib/zatca/egs-store";
+import { failureLevel, onboardingRules } from "#/lib/zatca/report";
+import { reportZatcaFailure } from "#/lib/observability/server";
 import { r2XmlStore } from "#/lib/zatca/xml-store";
 import { createTRPCRouter, protectedProcedure } from "../init";
 import { requirePriceDecimals } from "../errors";
@@ -64,11 +66,15 @@ const noteInput = z.object({
 const RETRYABLE = new Set(["signed", "pending_clearance"]);
 
 /** Runs onboarding or renewal, turning its errors into client codes. Never logs the OTP or secrets. */
-async function callOnboarding<T>(businessId: string, env: OnboardingEnv, run: () => Promise<T>): Promise<T> {
+async function callOnboarding<T>(step: "connect" | "renew", businessId: string, env: OnboardingEnv, run: () => Promise<T>): Promise<T> {
   try {
     return await run();
   } catch (e) {
-    if (!(e instanceof OnboardingError)) throw e;
+    if (!(e instanceof OnboardingError)) {
+      reportZatcaFailure({ step, code: "UNEXPECTED", env, error: e });
+      throw e;
+    }
+    reportZatcaFailure({ step, code: e.code, env, level: failureLevel(e.code) ?? "warning", ...onboardingRules(e) });
     console.warn("[zatca] onboarding failed", { code: e.code, details: e.details, businessId, env });
     const code: TRPCError["code"] =
       e.code === "ZATCA_UNAVAILABLE" ? "SERVICE_UNAVAILABLE" : e.code === "SELLER_NOT_READY" ? "PRECONDITION_FAILED" : "BAD_REQUEST";
@@ -123,7 +129,7 @@ export const zatcaRouter = createTRPCRouter({
 
     // Fail before calling ZATCA if the KEK secrets are missing.
     const ring = keyRingFromProcessEnv();
-    const result = await callOnboarding(business.id, env, () =>
+    const result = await callOnboarding("connect", business.id, env, () =>
       onboardEgs({
         seller: { ...business, businessId: business.id },
         env,
@@ -160,7 +166,7 @@ export const zatcaRouter = createTRPCRouter({
     }
     const ring = keyRingFromProcessEnv();
     const current = await loadSigningCredential(unit.id, unit.activeCredentialId);
-    const result = await callOnboarding(business.id, env, () =>
+    const result = await callOnboarding("renew", business.id, env, () =>
       renewEgs({
         seller: { ...business, businessId: business.id },
         env,
@@ -195,9 +201,13 @@ export const zatcaRouter = createTRPCRouter({
     const invoice = await loadOwnedInvoice(ctx.userId, input.invoiceId);
     const cleared = invoice.zatcaStatus === "cleared" || invoice.zatcaStatus === "cleared_with_warnings";
     // Never hand out our own copy of a cleared invoice as if ZATCA had stamped it.
-    if (cleared && !invoice.clearedXmlKey && !invoice.clearedXmlPending) throw new TRPCError({ code: "NOT_FOUND", message: "CLEARED_XML_MISSING" });
+    if (cleared && !invoice.clearedXmlKey && !invoice.clearedXmlPending) {
+      reportZatcaFailure({ step: "stamped_copy", code: "CLEARED_XML_MISSING", env: resolveZatcaEnv(process.env) });
+      throw new TRPCError({ code: "NOT_FOUND", message: "CLEARED_XML_MISSING" });
+    }
     const key = invoice.clearedXmlKey ?? invoice.signedXmlKey;
     const xml = invoice.clearedXmlPending ?? (key ? await (await r2XmlStore()).get(key) : null);
+    if (key && !xml) reportZatcaFailure({ step: "stamped_copy", code: "STORED_XML_LOST", env: resolveZatcaEnv(process.env) });
     if (!xml) throw new TRPCError({ code: "NOT_FOUND", message: "INVOICE_NOT_FOUND" });
     return { xml, fileName: `${documentNumber(invoice.seqNumber, invoice.zatcaKind)}.xml` };
   }),
@@ -329,7 +339,7 @@ export const zatcaRouter = createTRPCRouter({
     const [unit] = await db.select().from(egsUnits).where(eq(egsUnits.id, egsUnitId)).limit(1);
     if (!unit?.activeCredentialId || unit.env !== env) throw new TRPCError({ code: "CONFLICT", message: "INVOICE_NOT_RETRYABLE" });
     const status = await resubmitInvoice({
-      ref: { invoiceId: invoice.id, egsUnitId, activeCredentialId: unit.activeCredentialId, signedXmlKey, invoiceHash, zatcaUuid, zatcaSubtype },
+      ref: { invoiceId: invoice.id, egsUnitId, activeCredentialId: unit.activeCredentialId, signedXmlKey, invoiceHash, zatcaUuid, zatcaSubtype, zatcaKind: invoice.zatcaKind },
       env,
       store: await r2XmlStore(),
       attempt: (await submissionCount(invoice.id)) + 1,

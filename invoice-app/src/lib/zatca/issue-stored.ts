@@ -10,14 +10,17 @@ import { db } from '#/db'
 import { businesses, clients, egsUnits, entitlements, invoices, lineItems } from '#/db/schema'
 import { limitFor } from './allowance'
 import { documentNumber, isUnsent } from './document-kind'
-import { claimChain, loadSigningCredential, readChain, saveOutcome, submissionCount, unqueue, withinCredit, zatcaUsage } from './egs-store'
+import { claimChain, loadSigningCredential, readChain, submissionCount, unqueue, withinCredit, zatcaUsage } from './egs-store'
+import { savedInvoiceType } from '#/lib/workspace/document-display'
 import { toZatcaDocument } from './invoice-mapping'
 import { IssueError, issueInvoice } from './issue'
 import type { ZatcaIssueStatus } from './issue'
 import type { OnboardingEnv } from './onboarding'
+import { failureLevel, reportKind, reportOnce, saveAndReport } from './report'
 import { riyadhDateTime } from './riyadh-time'
 import { unitProblem } from './unit-problem'
 import { r2XmlStore } from './xml-store'
+import { reportZatcaFailure } from '#/lib/observability/server'
 
 export type InvoiceRow = typeof invoices.$inferSelect
 
@@ -37,10 +40,24 @@ const refuse = (message: string) => new TRPCError({ code: 'PRECONDITION_FAILED',
 /** Codes that only the user can resolve; anything else is worth another try. */
 const TEMPORARY = new Set(['CHAIN_BUSY', 'CERT_EXPIRED', 'RECONNECT_REQUIRED', 'ISSUE_DATE_IN_FUTURE'])
 
+/** What is known of the document when something fails. */
+interface About {
+  subtype?: 'standard' | 'simplified'
+}
+
 export async function issueStored(ownerId: string, invoice: InvoiceRow, env: OnboardingEnv) {
+  const about: About = {}
   try {
-    return await issue(ownerId, invoice, env)
+    return await issue(ownerId, invoice, env, about)
   } catch (e) {
+    const code = e instanceof TRPCError ? e.message : 'UNEXPECTED'
+    const level = failureLevel(code)
+    if (level) {
+      const failure = { step: 'sign', code, env, level, kind: reportKind(invoice.zatcaKind, about.subtype), ...(e instanceof TRPCError ? {} : { error: e }) } as const
+      // The hourly job meets a queued invoice again and again.
+      if (invoice.zatcaStatus === 'queued') await reportOnce(invoice.id, failure)
+      else reportZatcaFailure(failure)
+    }
     if (e instanceof TRPCError && e.code === 'PRECONDITION_FAILED' && invoice.zatcaStatus === 'queued' && !TEMPORARY.has(e.message)) {
       await unqueue(invoice.id, e.message)
     }
@@ -48,7 +65,7 @@ export async function issueStored(ownerId: string, invoice: InvoiceRow, env: Onb
   }
 }
 
-async function issue(ownerId: string, invoice: InvoiceRow, env: OnboardingEnv): Promise<{ status: ZatcaIssueStatus; icv: number; subtype: string }> {
+async function issue(ownerId: string, invoice: InvoiceRow, env: OnboardingEnv, about: About): Promise<{ status: ZatcaIssueStatus; icv: number; subtype: string }> {
   const [[business], [entitlement], items, [client], [original], [previousUnit]] = await Promise.all([
     db.select().from(businesses).where(and(eq(businesses.id, invoice.businessId), eq(businesses.ownerId, ownerId))).limit(1),
     db.select().from(entitlements).where(eq(entitlements.ownerId, ownerId)).limit(1),
@@ -62,6 +79,7 @@ async function issue(ownerId: string, invoice: InvoiceRow, env: OnboardingEnv): 
     invoice.egsUnitId ? db.select({ env: egsUnits.env }).from(egsUnits).where(eq(egsUnits.id, invoice.egsUnitId)).limit(1) : Promise.resolve([]),
   ])
   if (!business) throw new TRPCError({ code: 'NOT_FOUND', message: 'BUSINESS_NOT_FOUND' })
+  about.subtype = original?.zatcaSubtype ?? savedInvoiceType({ zatcaSubtype: null, client })
 
   // Sent to a test environment only: for ZATCA proper it was never issued.
   const testOnly = previousUnit !== undefined && previousUnit.env !== env
@@ -142,7 +160,8 @@ async function issue(ownerId: string, invoice: InvoiceRow, env: OnboardingEnv): 
         },
         putXml: (k, x) => store.put(k, x),
         client: createZatcaClient({ environment: env }),
-        saveOutcome: (o) => saveOutcome(unit.id, invoice.id, documentUuid, o),
+        saveOutcome: (o) =>
+          saveAndReport({ invoiceId: invoice.id, egsUnitId: unit.id, uuid: documentUuid, env, kind: reportKind(kind, about.subtype) }, o),
       },
     })
     return { status, icv: claim.icv, subtype: claim.subtype }

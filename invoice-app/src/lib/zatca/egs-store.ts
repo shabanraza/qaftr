@@ -161,10 +161,10 @@ const PENDING = ['signed', 'pending_clearance'] as const
  * same document at once, so an answer never replaces an acceptance, and never
  * touches an invoice that has since been signed again.
  */
-export async function saveOutcome(egsUnitId: string, invoiceId: string, zatcaUuid: string, o: IssueOutcome): Promise<void> {
+export async function saveOutcome(egsUnitId: string, invoiceId: string, zatcaUuid: string, o: IssueOutcome): Promise<{ newlyRefusedCertificate: boolean }> {
   const accepted = o.status !== 'signed' && o.status !== 'pending_clearance' && o.status !== 'rejected'
   const from = accepted ? [...PENDING, 'rejected' as const] : [...PENDING]
-  await db.batch([
+  const [, , unit] = await db.batch([
     db
       .update(invoices)
       .set({
@@ -192,12 +192,34 @@ export async function saveOutcome(egsUnitId: string, invoiceId: string, zatcaUui
     }),
     // A 401 stops new signatures until the certificate is renewed; any verdict on a document clears it.
     o.credentialRejected
-      ? db.update(egsUnits).set({ credentialRejectedAt: o.respondedAt }).where(and(eq(egsUnits.id, egsUnitId), isNull(egsUnits.credentialRejectedAt)))
+      ? db.update(egsUnits).set({ credentialRejectedAt: o.respondedAt }).where(and(eq(egsUnits.id, egsUnitId), isNull(egsUnits.credentialRejectedAt))).returning({ id: egsUnits.id })
       : db
           .update(egsUnits)
           .set({ credentialRejectedAt: null })
-          .where(and(eq(egsUnits.id, egsUnitId), isNotNull(egsUnits.credentialRejectedAt), sql`${accepted || o.status === 'rejected'}`)),
+          .where(and(eq(egsUnits.id, egsUnitId), isNotNull(egsUnits.credentialRejectedAt), sql`${accepted || o.status === 'rejected'}`))
+          .returning({ id: egsUnits.id }),
   ])
+  return { newlyRefusedCertificate: o.credentialRejected && unit.length > 0 }
+}
+
+/** Tries of the current document that got no verdict from ZATCA. Only for a document still waiting for one. */
+export async function failedTries(invoiceId: string): Promise<number> {
+  const [row] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(zatcaSubmissions)
+    .innerJoin(invoices, eq(invoices.id, zatcaSubmissions.invoiceId))
+    .where(and(eq(zatcaSubmissions.invoiceId, invoiceId), sql`${zatcaSubmissions.requestedAt} >= ${invoices.signedAt}`))
+  return row?.n ?? 0
+}
+
+/** Remembers a failure on a waiting invoice until ZATCA's next answer. False = it was already noted. */
+export async function noteFailure(invoiceId: string, code: string): Promise<boolean> {
+  const rows = await db
+    .update(invoices)
+    .set({ zatcaLastError: sql`coalesce(${invoices.zatcaLastError}, '{}'::jsonb) || jsonb_build_object('noted', ${code}::text)` })
+    .where(and(eq(invoices.id, invoiceId), sql`coalesce(${invoices.zatcaLastError} ->> 'noted', '') <> ${code}`))
+    .returning({ id: invoices.id })
+  return rows.length > 0
 }
 
 /** A queued invoice that cannot be sent as it is waits for the user, with the reason. */
