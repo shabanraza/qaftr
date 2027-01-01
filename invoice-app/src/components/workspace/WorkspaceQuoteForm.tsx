@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { ChevronDown, Plus } from 'lucide-react'
 import { checkBuyerFormat, parseLocaleDecimal } from '@zatca/shared'
@@ -108,6 +108,8 @@ export function WorkspaceQuoteForm({ lang, business, clients, onCreateClient, on
   const [addingCustomer, setAddingCustomer] = useState(false)
   const [busy, setBusy] = useState(false)
   const totals = computeEditorTotals(lines)
+  /** The typed-in customer already saved by an attempt whose quote then failed. */
+  const savedCustomer = useRef<{ typed: string; id: string } | null>(null)
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault()
@@ -124,9 +126,13 @@ export function WorkspaceQuoteForm({ lang, business, clients, onCreateClient, on
     setBusy(true)
     setError(null)
     try {
-      const customerId = manual
-        ? (await onCreateClient({ name: manualName.trim(), vatNumber: manualVat.trim() || undefined })).id
-        : clientId
+      let customerId = clientId
+      if (manual) {
+        const customer = { name: manualName.trim(), vatNumber: manualVat.trim() || undefined }
+        const typed = JSON.stringify(customer)
+        if (savedCustomer.current?.typed !== typed) savedCustomer.current = { typed, id: (await onCreateClient(customer)).id }
+        customerId = savedCustomer.current.id
+      }
       await onCreateQuote({
         businessId: business.id,
         clientId: customerId,

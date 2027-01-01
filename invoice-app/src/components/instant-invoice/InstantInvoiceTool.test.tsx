@@ -5,6 +5,9 @@ import type { InvoiceForPdf } from '#/lib/instant-invoice/invoice-pdf'
 
 const account = vi.hoisted(() => ({
   session: null as null | { user: { id: string } },
+  sessionPending: false,
+  getSession: vi.fn(),
+  fetchZatca: vi.fn(),
   nextNumber: undefined as number | undefined,
   zatcaLoading: false,
   zatca: undefined as undefined | { env: string | null; unit: object | null },
@@ -16,13 +19,14 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
   useNavigate: () => navigate,
 }))
 vi.mock('#/lib/auth-client', () => ({
-  authClient: { useSession: () => ({ data: account.session }), getSession: vi.fn() },
+  authClient: { useSession: () => ({ data: account.session, isPending: account.sessionPending }), getSession: account.getSession },
 }))
 vi.mock('#/integrations/trpc/react', () => ({
   useTRPC: () => ({ instantInvoice: { save: { mutationOptions: () => ({}) }, nextNumber: { queryOptions: () => ({ of: 'number' }) } },
     zatca: { status: { queryOptions: () => ({ of: 'zatca' }) } } }),
 }))
 vi.mock('@tanstack/react-query', () => ({
+  useQueryClient: () => ({ fetchQuery: account.fetchZatca }),
   useMutation: () => ({ mutateAsync: (input: unknown) => account.save(input as never), isPending: false }),
   useQuery: ({ of }: { of: string }) => ({ data: of === 'zatca' ? account.zatca : account.nextNumber, isLoading: of === 'zatca' && account.zatcaLoading }),
 }))
@@ -65,6 +69,9 @@ beforeEach(() => {
   track.mockReset()
   navigate.mockReset()
   account.session = null
+  account.sessionPending = false
+  account.getSession.mockReset()
+  account.fetchZatca.mockReset()
   account.nextNumber = undefined
   account.zatca = undefined
   account.zatcaLoading = false
@@ -517,6 +524,48 @@ describe('a business connected to ZATCA', () => {
     expect(buttons('Save invoice')[0]!.disabled).toBe(false)
     fireEvent.click(radio('Consumer'))
     expect(held().some(Boolean)).toBe(false)
+  })
+
+  describe('while the page does not know yet who is signed in', () => {
+    const live = { env: 'production', unit: {} }
+    beforeEach(() => {
+      account.session = null
+      account.sessionPending = true
+    })
+    const press = async (kind: 'Company' | 'Consumer', name: string) => {
+      await renderEn(kind)
+      fillSellerAndLine()
+      if (kind === 'Company') fillBuyer()
+      fireEvent.click(buttons(name)[0]!)
+    }
+
+    it.each(['Download PDF', 'WhatsApp'])('%s finds out first, and holds the invoice', async (name) => {
+      const open = vi.spyOn(window, 'open').mockReturnValue(null)
+      account.getSession.mockResolvedValue({ data: { user: { id: 'u' } } })
+      account.fetchZatca.mockResolvedValue(live)
+      await press('Company', name)
+      expect(await screen.findByText(/once it is saved and ZATCA has cleared it/)).toBeTruthy()
+      expect(downloadInvoicePdf).not.toHaveBeenCalled()
+      expect(open).not.toHaveBeenCalled()
+      open.mockRestore()
+    })
+
+    it('downloads for a visitor, and when the lookup fails', async () => {
+      account.getSession.mockResolvedValueOnce({ data: null })
+      await press('Company', 'Download PDF')
+      await downloaded()
+      expect(account.fetchZatca).not.toHaveBeenCalled()
+      await waitFor(() => expect(buttons('Download PDF')[0]!.disabled).toBe(false))
+      account.getSession.mockRejectedValueOnce(new Error('offline'))
+      clickDownload()
+      await downloaded(2)
+    })
+
+    it('does not look anything up for a consumer invoice', async () => {
+      await press('Consumer', 'Download PDF')
+      await downloaded()
+      expect(account.getSession).not.toHaveBeenCalled()
+    })
   })
 
   it('never waits for a signed-out visitor', async () => {

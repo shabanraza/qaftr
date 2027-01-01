@@ -92,12 +92,20 @@ async function issue(ownerId: string, invoice: InvoiceRow, env: OnboardingEnv, a
   if (kind !== 'invoice' && (!original?.zatcaSubtype || !invoice.adjustmentReason)) {
     throw new TRPCError({ code: 'CONFLICT', message: 'INVOICE_NOT_NOTEABLE' })
   }
+  // A test invoice may be sent for real later; a note may not. It corrects what ZATCA
+  // holds, and ZATCA proper never had the invoice this one was written for.
+  if (kind !== 'invoice' && original) {
+    const [originalUnit] = original.egsUnitId
+      ? await db.select({ env: egsUnits.env }).from(egsUnits).where(eq(egsUnits.id, original.egsUnitId)).limit(1)
+      : []
+    if (testOnly || originalUnit?.env !== env) throw new TRPCError({ code: 'CONFLICT', message: 'INVOICE_NOT_NOTEABLE' })
+  }
   const unit = await activeUnit(business.id, env)
   const problem = unitProblem(unit, business.vatNumber, now)
   if (problem) throw refuse(problem)
 
   const credit =
-    kind === 'credit-note' && original ? { originalId: original.id, originalTotal: original.total, noteTotal: invoice.total } : null
+    kind === 'credit-note' && original ? { originalId: original.id, originalTotal: original.total, noteTotal: invoice.total, env } : null
   const limit = limitFor({ entitlement, kind, zatcaStatus: refused ? 'rejected' : 'draft' })
   const credential = await loadSigningCredential(unit.id, unit.activeCredentialId)
   const store = await r2XmlStore()

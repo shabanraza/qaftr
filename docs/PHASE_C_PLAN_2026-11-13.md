@@ -89,6 +89,8 @@ rule, and is not presented to users as one.
      up to 150, 50 a device), then queued ones (up to 100, 20 a business, longest-waiting first). It leaves out devices that cannot sign
      and starts nothing new after 10 minutes. Retries back off 5, 10, 20… minutes up to 2 hours and become due again 90 minutes before the
      24-hour deadline.
+   - **Test notes stay tests:** an invoice tried in the sandbox or simulation can later be sent for real; a credit or debit note
+     cannot, and test notes do not count against the amount that can be credited.
    - **Credit and debit notes:** whole or partial, from the invoice page. Accepted and waiting credit notes together can't exceed the
      invoice, also when a refused one is sent again.
 8. **Not proven:** the sandbox gives everyone one certificate and does not check the chain, the 24 hours or duplicates. Next is

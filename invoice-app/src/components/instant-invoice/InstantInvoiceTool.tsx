@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleCheck, Download, X } from "lucide-react";
 import {
   computeDraftTotals,
@@ -84,7 +84,8 @@ export function InstantInvoiceTool({ lang = "ar", onBand = false, className }: I
   const copy = getInstantInvoiceCopy(lang);
   const navigate = useNavigate();
   const trpc = useTRPC();
-  const { data: session } = authClient.useSession();
+  const queryClient = useQueryClient();
+  const { data: session, isPending: sessionPending } = authClient.useSession();
 
   const [draft, setDraft] = useState<InstantInvoiceDraft>(() => createEmptyDraft(FIRST_INVOICE_TYPE));
   const [hasHydrated, setHasHydrated] = useState(false);
@@ -291,10 +292,29 @@ export function InstantInvoiceTool({ lang = "ar", onBand = false, className }: I
     );
   }
 
+  /**
+   * Pressed before the page knows who is signed in, so `held` cannot tell yet: find
+   * out now. Like `held`, a lookup that fails holds nothing.
+   */
+  async function mustClearFirst() {
+    try {
+      const account = await authClient.getSession();
+      if (!account.data?.user) return false;
+      return clearsFirst(await queryClient.fetchQuery(trpc.zatca.status.queryOptions()));
+    } catch {
+      return false;
+    }
+  }
+  const unknownAccount = isStandard && sessionPending;
+
   async function handleDownloadPdf() {
     if (!applyValidation()) return;
     setBusy(copy.downloadPdf);
     try {
+      if (unknownAccount && (await mustClearFirst())) {
+        setFieldErrors({ form: copy.clearFirst });
+        return;
+      }
       const exportDate = draft.issuedAt ? new Date(draft.issuedAt) : new Date();
       setIssueDate(exportDate);
       await downloadInvoicePdf(draftToPdfInvoice(printed, totals, seqNumber, exportDate), lang);
@@ -314,8 +334,15 @@ export function InstantInvoiceTool({ lang = "ar", onBand = false, className }: I
     }
   }
 
-  function handleWhatsApp() {
+  async function handleWhatsApp() {
     if (!applyValidation()) return;
+    // No waiting otherwise: a browser only opens WhatsApp straight after the click.
+    if (unknownAccount) {
+      setBusy(copy.downloadPdf);
+      const hold = await mustClearFirst();
+      setBusy(null);
+      if (hold) return setFieldErrors({ form: copy.clearFirst });
+    }
     const exportDate = draft.issuedAt ? new Date(draft.issuedAt) : new Date();
     setIssueDate(exportDate);
     openWhatsAppShare(draftToPdfInvoice(printed, totals, seqNumber, exportDate), lang);
