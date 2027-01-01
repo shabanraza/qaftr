@@ -195,3 +195,23 @@ describe('MarketingLayout footer tagline', () => {
     expect(screen.getByRole('contentinfo').textContent).toMatch(/© \d{4}/)
   })
 })
+
+// The server runs on UTC and a visitor may be anywhere. Around New Year a
+// local year would differ between the two and break hydration (React #418).
+describe('MarketingLayout footer year', () => {
+  it('is the Riyadh year whatever the time zone of the machine', async () => {
+    const zone = process.env.TZ
+    process.env.TZ = 'America/Los_Angeles'
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-31T21:30:00Z'))
+    try {
+      renderLayout('en')
+      const footer = await screen.findByRole('contentinfo')
+      expect(footer.textContent).toContain('© 2027')
+    } finally {
+      vi.useRealTimers()
+      if (zone === undefined) delete process.env.TZ
+      else process.env.TZ = zone
+    }
+  })
+})

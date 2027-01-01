@@ -17,7 +17,7 @@ export const choiceClass =
 
 export function ToolColumns({ children, stretch = false }: { children: ReactNode; /** Same height panels (short calculators). */ stretch?: boolean }) {
   return (
-    <div className={cn('grid gap-4 lg:grid-cols-2', !stretch && 'lg:items-start')}>
+    <div className={cn('grid gap-6 lg:grid-cols-2', !stretch && 'lg:items-start')}>
       {children}
     </div>
   )
@@ -46,7 +46,7 @@ export function ToolPanel({
     <section
       data-tool-panel=""
       {...(result ? { 'data-tool-result': '' } : {})}
-      className={cn('@container flex min-w-0 flex-col gap-3 rounded-md border border-border bg-card p-4', className)}
+      className={cn('@container flex min-w-0 flex-col gap-4 rounded-md border border-border bg-card p-5 sm:p-6', className)}
     >
       <div className={cn('flex flex-wrap items-center justify-between gap-2', hideTitle && !tag && 'contents')}>
         <h2 className={hideTitle ? 'sr-only' : 'text-sm font-semibold text-foreground'}>{title}</h2>
@@ -135,7 +135,7 @@ export function ToolActions({
     <section
       ref={ref}
       data-tool-result=""
-      className="flex min-w-0 shrink-0 flex-col gap-3 rounded-md border border-border bg-card p-4"
+      className="flex min-w-0 shrink-0 flex-col gap-4 rounded-md border border-border bg-card p-5"
     >
       <h2 className="sr-only">{title}</h2>
       <dl className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
@@ -167,9 +167,9 @@ export function ToolActions({
 /** Form beside a sticky column: the actions stay put and the preview scrolls under them. */
 export function DocumentColumns({ form, side, preview }: { form: ReactNode; side: ReactNode; preview: ReactNode }) {
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-start">
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-start lg:gap-8">
       <div className="min-w-0">{form}</div>
-      <div className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-18 lg:max-h-[calc(100dvh-5.5rem)]">
+      <div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-18 lg:max-h-[calc(100dvh-5.5rem)]">
         {side}
         <div className="min-w-0 lg:min-h-40 lg:flex-1 lg:overflow-y-auto">{preview}</div>
       </div>
@@ -195,7 +195,7 @@ const COLS = {
 
 /** A row of fields inside ToolForm. `pairs`: two short fields share a row on phones. */
 export function FieldRow({ cols, pairs = false, children }: { cols: keyof typeof COLS; pairs?: boolean; children: ReactNode }) {
-  return <div className={cn('grid items-start gap-3', pairs && 'grid-cols-2', COLS[cols])}>{children}</div>
+  return <div className={cn('grid items-start gap-x-4 gap-y-4', pairs && 'grid-cols-2', COLS[cols])}>{children}</div>
 }
 
 /** Blocking problems, focused when the user tries to download. */
@@ -233,7 +233,7 @@ export function ToolMore({
 }) {
   const search = lang === 'en' ? { lang: 'en' as const } : {}
   return (
-    <div className="mt-4 flex flex-col gap-3 text-[0.8125rem] leading-relaxed text-muted-foreground">
+    <div className="mt-10 flex flex-col gap-4 text-sm leading-relaxed text-muted-foreground">
       {note ? <div className="max-w-[110ch]">{note}</div> : null}
       {links.length ? (
         <p className="flex flex-wrap gap-x-5 gap-y-1.5">

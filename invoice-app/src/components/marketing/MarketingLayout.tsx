@@ -5,7 +5,7 @@ import { authClient } from '#/lib/auth-client'
 import { clearEditorDraft } from '#/lib/workspace/editor-draft'
 import { useSignedIn } from '#/lib/session-state'
 import { langDir, regionFromPath } from '#/lib/marketing/lang'
-import { toArabicIndic } from '#/lib/sa/format'
+import { CopyrightYear } from '#/components/marketing/CopyrightYear'
 import type { MarketingLang } from '#/lib/marketing/lang'
 import { t } from '#/lib/marketing/i18n'
 import { SUPPORT_EMAIL } from '#/lib/marketing/constants'
@@ -226,7 +226,7 @@ export function MarketingLayout({ lang, children, deadline = false, flushFooter 
         <div className="border-t border-border">
           <div className="qaftr-wrap flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-4 text-sm text-muted-foreground">
             <span>
-              © {region === 'sa' && lang === 'ar' ? toArabicIndic(String(new Date().getFullYear())) : new Date().getFullYear()}{' '}
+              © <CopyrightYear arabic={region === 'sa' && lang === 'ar'} />{' '}
               {lang === 'ar' ? 'قافتر' : 'Qaftr'}. {copy.footer.rights}
             </span>
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2">

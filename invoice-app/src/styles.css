@@ -716,7 +716,7 @@ body:has(.qaftr-workspace) .qaftr-marketing {
   }
 
   .qaftr-section {
-    padding-block: clamp(3rem, 5vw, 4.5rem);
+    padding-block: clamp(4rem, 8vw, 7rem);
     scroll-margin-top: 3.5rem;
   }
 
@@ -850,11 +850,26 @@ body .qaftr-marketing .qaftr-band [data-slot='button'][data-variant='outline']:h
 }
 
 /* ── Free tools ──
-   Working density, like the workspace: 13px labels, 36px fields and buttons on
-   desktop. Phones keep 16px text in fields so iOS does not zoom in. */
+   Fields keep working sizes (13px labels, 36px on desktop; phones keep 16px
+   text so iOS does not zoom in), with marketing room around them. `focus`
+   (calculators and checkers) is a narrow centred column; `form` (document
+   generators) is wider and keeps its title compact, so the form starts on the
+   first screen of a laptop (e2e/tools-fold.spec.ts). */
+.qaftr-tool .qaftr-wrap {
+  max-width: 68rem;
+}
+
+.qaftr-tool[data-layout='form'] .qaftr-wrap {
+  max-width: 84rem;
+}
+
+.qaftr-tool-head {
+  padding-block: 1.75rem;
+}
+
 .qaftr-tool-title {
   font-family: var(--font-qaftr-display);
-  font-size: 1.375rem;
+  font-size: 1.5rem;
   font-weight: 700;
   line-height: 1.35;
   text-wrap: balance;
@@ -862,6 +877,71 @@ body .qaftr-marketing .qaftr-band [data-slot='button'][data-variant='outline']:h
 
 [dir='rtl'] .qaftr-tool-title {
   line-height: 1.6;
+}
+
+.qaftr-tool-intro {
+  margin-top: 0.25rem;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: var(--muted-foreground);
+  text-wrap: pretty;
+}
+
+.qaftr-tool[data-layout='focus'] .qaftr-tool-head {
+  text-align: center;
+  padding-block: 1.75rem 2rem;
+}
+
+.qaftr-tool[data-layout='focus'] .qaftr-tool-head > :first-child:not(h1) {
+  margin-bottom: 0.75rem;
+}
+
+.qaftr-tool[data-layout='focus'] .qaftr-tool-title {
+  font-size: clamp(1.625rem, 1.3rem + 1vw, 2.125rem);
+}
+
+.qaftr-tool[data-layout='focus'] .qaftr-tool-intro {
+  max-width: 40rem;
+  margin: 0.5rem auto 0;
+  font-size: 1rem;
+}
+
+.qaftr-tool[data-layout='form'] .qaftr-tool-head {
+  padding-block: 1rem;
+}
+
+.qaftr-tool[data-layout='form'] .qaftr-tool-intro {
+  font-size: 0.875rem;
+}
+
+/* The FAQ heading stays under the tool's own title in size. */
+.qaftr-tool .qaftr-h2 {
+  font-size: 1.5rem;
+}
+
+/* A short laptop screen: less air above the tool, so its answer stays on it. */
+@media (min-width: 64rem) and (max-height: 50rem) {
+  .qaftr-tool[data-layout='focus'] .qaftr-tool-head {
+    padding-block: 1rem 1.25rem;
+  }
+
+  .qaftr-tool[data-layout='focus'] .qaftr-tool-head > :first-child:not(h1) {
+    margin-bottom: 0.25rem;
+  }
+
+  .qaftr-tool[data-layout='focus'] .qaftr-tool-title {
+    font-size: 1.625rem;
+  }
+
+  .qaftr-tool[data-layout='focus'] .qaftr-tool-intro {
+    margin-top: 0.25rem;
+    max-width: 46rem;
+    font-size: 0.9375rem;
+  }
+
+  .qaftr-tool[data-layout='form'] .qaftr-tool-head {
+    padding-block: 0.75rem;
+  }
 }
 
 .qaftr-tool :is([data-slot='field-label'], [data-slot='label']) {

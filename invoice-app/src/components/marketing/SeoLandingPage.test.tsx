@@ -11,6 +11,7 @@ vi.mock('#/lib/marketing/region-geo', () => ({
 }))
 
 const { SeoLandingPage } = await import('./SeoLandingPage')
+const { getSeoLandingPage } = await import('#/lib/marketing/seo-landing-pages')
 
 function relatedSection() {
   const heading = screen.getByRole('heading', { name: /Related pages|روابط ذات صلة/ })
@@ -39,5 +40,15 @@ describe('SeoLandingPage related pages', () => {
     await screen.findByRole('heading', { name: 'روابط ذات صلة' })
     for (const link of relatedSection().getAllByRole('link'))
       expect(link.getAttribute('href')).toMatch(/^\/[^?]*$/)
+  })
+})
+
+describe('SeoLandingPage reading layout', () => {
+  it('gives every section a real heading, not a card grid', async () => {
+    const { container } = renderWithRouter(<SeoLandingPage slug="e-invoicing-saudi-arabia" lang="en" />, '/')
+    await screen.findByRole('heading', { level: 1 })
+    for (const section of getSeoLandingPage('e-invoicing-saudi-arabia', 'en').sections)
+      expect(screen.getByRole('heading', { level: 2, name: section.heading })).toBeTruthy()
+    expect(container.querySelector('main [data-slot=card]')).toBeNull()
   })
 })

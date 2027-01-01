@@ -60,6 +60,7 @@ For any ZATCA change, read `.claude/skills/zatca-einvoice/SKILL.md` first.
 
 - Compact and flat, like accounting software: white content area, thin lines, 8px corners, brand green. No card inside a card, no dark mode.
 - Every workspace page uses `<WorkspacePage>` for the space on both sides, `<ListTable>` for tables, and `<WorkspaceBar>` for the buttons at the bottom of a form or document. The dashboard, Invoices, Quotes, Customers and Reports also show their figures in soft cards (`<StatStrip>`). Change those parts, never one page.
+- Public marketing and tool pages are roomier than the workspace, with centred section headings. Every FAQ is one centred column (`ToolFaqSection`).
 - The page name goes in the slim top bar. No second page header, and no text that explains the obvious.
 - Invoice Preview shows only the invoice, never the form beside it.
 - WhatsApp always uses `components/ui/whatsapp-icon.tsx`, in its own green. An icon-only button needs an accessible name.

@@ -20,6 +20,7 @@ function QuotationPage() {
 
   return (
     <ToolPage
+      layout="form"
       lang={lang}
       breadcrumb={<ToolBreadcrumb lang={lang} current={copy.title} />}
       title={copy.title}
