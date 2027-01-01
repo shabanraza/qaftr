@@ -65,6 +65,6 @@ describe('sendEmail', () => {
 
   it('never throws when the network fails', async () => {
     const fetchFn = vi.fn<typeof fetch>().mockRejectedValue(new Error('network down'))
-    await expect(sendEmail('a@b.com', content, { apiKey: 'test-key', fetchFn })).resolves.toEqual({ sent: false })
+    await expect(sendEmail('a@b.com', content, { apiKey: 'test-key', fetchFn })).resolves.toEqual({ sent: false, unsure: true })
   })
 })

@@ -21,7 +21,7 @@ export function getBillingCopy(lang: MarketingLang) {
       upgradeTitle: 'رقِّ إلى برو',
       monthly: `${n(PRO_PRICE_SAR.monthly)} ر.س / شهرياً`,
       yearly: `${n(PRO_PRICE_SAR.yearly)} ر.س / سنوياً`,
-      yearlyHint: `وفّر ${n(YEARLY_SAVING_SAR)} ر.س في السنة مع الدفع السنوي`,
+      yearlyHint: `وفّر ${n(YEARLY_SAVING_SAR)} ر.س في السنة`,
       opening: 'جارٍ فتح صفحة الدفع…',
       payNote:
         'الدفع آمن عبر Polar (بائع مسجّل). نقبل بطاقات Visa وMastercard وApple Pay. يمكنك الإلغاء في أي وقت، وتبقى برو فعّالة حتى نهاية الفترة المدفوعة.',
@@ -54,7 +54,7 @@ export function getBillingCopy(lang: MarketingLang) {
     upgradeTitle: 'Upgrade to Pro',
     monthly: `${PRO_PRICE_SAR.monthly} SAR / month`,
     yearly: `${PRO_PRICE_SAR.yearly} SAR / year`,
-    yearlyHint: `Save SAR ${YEARLY_SAVING_SAR} a year with yearly billing`,
+    yearlyHint: `Save SAR ${YEARLY_SAVING_SAR} a year`,
     opening: 'Opening checkout…',
     payNote:
       'Secure payment through Polar (merchant of record). We accept Visa, Mastercard and Apple Pay. Cancel anytime; Pro stays on until the end of the paid period.',

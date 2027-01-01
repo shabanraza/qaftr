@@ -22,8 +22,8 @@ import { handleFetch } from '#/lib/worker-fetch'
 import { emailSiteUrl } from '#/lib/email/auth-hooks'
 import { runNudge, shouldRunNudge } from '#/lib/email/nudge'
 import { findNudgeCandidates, markNudgeSent } from '#/lib/email/nudge-db'
-import { runPaymentReminders } from '#/lib/email/payment-reminders'
-import { claimReminder, findDueReminders, logReminder, releaseReminder } from '#/lib/email/payment-reminders-db'
+import { runPaymentReminders, shouldRunPaymentReminders } from '#/lib/email/payment-reminders'
+import { claimReminders, findDueReminders, logReminders, releaseReminders } from '#/lib/email/payment-reminders-db'
 import { sendEmail } from '#/lib/email/send'
 
 const startHandler = createStartHandler((ctx) => {
@@ -56,15 +56,15 @@ async function scheduledNudge(now: Date): Promise<void> {
   console.log('[email] nudge run', JSON.stringify(summary))
 }
 
-/** The same daily run: reminds customers of Pro businesses about due invoices. */
+/** Once a day, an hour after the nudge: reminds customers of Pro businesses about due invoices. */
 async function scheduledPaymentReminders(now: Date): Promise<void> {
   const secret = process.env.BETTER_AUTH_SECRET
-  if (!secret || !shouldRunNudge(now)) return
+  if (!secret || !shouldRunPaymentReminders(now)) return
   const summary = await runPaymentReminders({
     findDue: findDueReminders,
-    claim: claimReminder,
-    release: releaseReminder,
-    log: logReminder,
+    claim: claimReminders,
+    release: releaseReminders,
+    log: logReminders,
     send: sendEmail,
     siteUrl: emailSiteUrl(),
     secret,

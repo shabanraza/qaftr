@@ -1,9 +1,9 @@
 /** Database side of payment reminders (payment-reminders.ts). Server-only. */
-import { and, eq, sql } from 'drizzle-orm'
+import { and, eq, or, sql } from 'drizzle-orm'
 import { db } from '#/db'
 import { clients, invoiceEvents, paymentReminders } from '#/db/schema'
 import { REMINDER_CATCH_UP_DAYS, REMINDER_DAYS } from './payment-reminders'
-import type { ReminderCandidate, ReminderStage } from './payment-reminders'
+import type { ReminderCandidate, ReminderKey } from './payment-reminders'
 
 /**
  * Unpaid invoices of Pro owners who turned reminders on and confirmed their own
@@ -32,31 +32,44 @@ export async function findDueReminders(today: string, limit: number): Promise<Re
       b.bank_name as "bankName", b.iban, c.name as "clientName", trim(c.email) as "clientEmail", u.email as "ownerEmail"
     from staged s
     join businesses b on b.id = s.business_id and b.payment_reminders
-    join clients c on c.id = s.client_id and c.reminders_stopped_at is null and trim(c.email) like '%_@_%'
+    join clients c on c.id = s.client_id and trim(c.email) like '%_@_%'
     join "user" u on u.id = s.owner_id and u.email_verified
     join entitlements e on e.owner_id = s.owner_id and e.plan = 'pro' and e.status = 'active'
     where s.stage is not null
       and not exists (select 1 from payment_reminders r where r.invoice_id = s.id and r.stage = s.stage)
+      -- The customer may be saved twice; stopping once is enough.
+      and not exists (
+        select 1 from clients x
+        where x.owner_id = s.owner_id and x.reminders_stopped_at is not null and lower(trim(x.email)) = lower(trim(c.email))
+      )
       and not exists (select 1 from invoices n where n.billing_reference_invoice_id = s.id and n.zatca_kind = 'credit-note')
-    order by s.days desc, s.id
+    -- Everyone's first before anyone's second, so one busy business cannot use up the day.
+    order by row_number() over (partition by s.owner_id order by s.days desc, s.id), s.days desc, s.id
     limit ${limit}
   `)
   return res.rows as unknown as ReminderCandidate[]
 }
 
-export async function claimReminder(invoiceId: string, stage: ReminderStage): Promise<boolean> {
-  const rows = await db.insert(paymentReminders).values({ invoiceId, stage }).onConflictDoNothing().returning({ id: paymentReminders.invoiceId })
-  return rows.length > 0
+export async function claimReminders(reminders: ReminderKey[]): Promise<ReminderKey[]> {
+  return db
+    .insert(paymentReminders)
+    .values(reminders.map(({ invoiceId, stage }) => ({ invoiceId, stage })))
+    .onConflictDoNothing()
+    .returning({ invoiceId: paymentReminders.invoiceId, stage: paymentReminders.stage })
 }
 
-export async function releaseReminder(invoiceId: string, stage: ReminderStage): Promise<void> {
-  await db.delete(paymentReminders).where(and(eq(paymentReminders.invoiceId, invoiceId), eq(paymentReminders.stage, stage)))
+export async function releaseReminders(reminders: ReminderKey[]): Promise<void> {
+  await db
+    .delete(paymentReminders)
+    .where(or(...reminders.map((r) => and(eq(paymentReminders.invoiceId, r.invoiceId), eq(paymentReminders.stage, r.stage)))))
 }
 
-export async function logReminder({ invoiceId, ownerId }: ReminderCandidate): Promise<void> {
-  await db.insert(invoiceEvents).values({
-    id: crypto.randomUUID(), invoiceId, ownerId, type: 'reminder_sent', channel: 'email', notes: 'Payment reminder emailed.',
-  })
+export async function logReminders(reminders: ReminderCandidate[]): Promise<void> {
+  await db.insert(invoiceEvents).values(
+    reminders.map(({ invoiceId, ownerId }) => ({
+      id: crypto.randomUUID(), invoiceId, ownerId, type: 'reminder_sent', channel: 'email', notes: 'Payment reminder emailed.',
+    })),
+  )
 }
 
 export async function stopClientReminders(clientId: string, at: Date): Promise<void> {

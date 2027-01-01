@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { REMINDER_BATCH_LIMIT, runPaymentReminders } from './payment-reminders'
-import type { ReminderCandidate } from './payment-reminders'
+import { REMINDER_BATCH_LIMIT, runPaymentReminders, shouldRunPaymentReminders } from './payment-reminders'
+import type { ReminderCandidate, ReminderKey } from './payment-reminders'
 import { paymentReminderEmail, senderName } from './templates'
 
 const invoice: ReminderCandidate = {
@@ -11,7 +11,7 @@ const invoice: ReminderCandidate = {
 const run = (over: Partial<Parameters<typeof runPaymentReminders>[0]> = {}) => {
   const deps = {
     findDue: vi.fn(async () => [invoice]),
-    claim: vi.fn(async () => true),
+    claim: vi.fn(async (r: ReminderKey[]) => r),
     release: vi.fn(async () => {}),
     log: vi.fn(async () => {}),
     send: vi.fn(async () => ({ sent: true })),
@@ -34,14 +34,14 @@ describe('payment reminders', () => {
     expect(opts.headers['List-Unsubscribe']).toContain('/api/email/unsubscribe?c=c1&s=')
     expect(content.text).toContain('INV-012')
     expect(content.text).toContain('SA0380000000608010167519')
-    expect(deps.log).toHaveBeenCalledWith(invoice)
+    expect(deps.log).toHaveBeenCalledWith([invoice])
   })
 
   it('claims before sending, and skips one another run has taken', async () => {
     const order: string[] = []
-    await run({ claim: async () => (order.push('claim'), true), send: async () => (order.push('send'), { sent: true }) }).result
+    await run({ claim: async (r) => (order.push('claim'), r), send: async () => (order.push('send'), { sent: true }) }).result
     expect(order).toEqual(['claim', 'send'])
-    const { deps, result } = run({ claim: vi.fn(async () => false) })
+    const { deps, result } = run({ claim: vi.fn(async () => []) })
     expect(await result).toEqual({ sent: 0, failed: 0 })
     expect(deps.send).not.toHaveBeenCalled()
   })
@@ -51,7 +51,29 @@ describe('payment reminders', () => {
     const { deps, result } = run({ findDue: async () => [invoice, { ...invoice, invoiceId: 'i2' }], send })
     expect(await result).toEqual({ sent: 1, failed: 1 })
     expect(deps.release).toHaveBeenCalledTimes(1)
-    expect(deps.release).toHaveBeenCalledWith('i1', 'due')
+    expect(deps.release).toHaveBeenCalledWith([invoice])
+  })
+
+  it('keeps the place when no answer came, because the email may be out', async () => {
+    const { deps, result } = run({ send: vi.fn(async () => ({ sent: false, unsure: true as const })) })
+    expect(await result).toEqual({ sent: 0, failed: 1 })
+    expect(deps.release).not.toHaveBeenCalled()
+  })
+
+  it('stays within the 50 requests a free Worker may make', async () => {
+    const calls = { n: 0 }
+    const count = <T,>(v: T) => (calls.n++, v)
+    const many = Array.from({ length: REMINDER_BATCH_LIMIT }, (_, i) => ({ ...invoice, invoiceId: `i${i}` }))
+    const wait = vi.spyOn(globalThis, 'setTimeout').mockImplementation(((done: () => void) => void done()) as never)
+    const { result } = run({ findDue: async () => count(many), claim: async (r) => count(r), log: async () => count(undefined), send: async () => count({ sent: true }) })
+    expect((await result).sent).toBe(REMINDER_BATCH_LIMIT)
+    wait.mockRestore()
+    expect(calls.n).toBeLessThan(50)
+  })
+
+  it('runs once a day, at 10:00 in Riyadh', () => {
+    const hours = Array.from({ length: 24 }, (_, h) => h).filter((h) => shouldRunPaymentReminders(new Date(Date.UTC(2027, 0, 1, h))))
+    expect(hours).toEqual([7])
   })
 
   it('keeps the place when only the history could not be written: the email is out', async () => {
@@ -70,6 +92,7 @@ describe('the reminder email', () => {
     expect(email().text).toContain('مستحقة')
   })
   it('leaves the bank line out without an IBAN, and escapes names', () => {
+    expect(email().text).toContain('Example Bank، الآيبان')
     expect(email({ iban: null }).text).not.toMatch(/IBAN/)
     expect(email({ clientName: '<b>x</b>' }).html).not.toContain('<b>x</b>')
   })

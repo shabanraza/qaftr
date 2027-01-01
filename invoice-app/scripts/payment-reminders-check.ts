@@ -9,7 +9,7 @@ import { inArray } from 'drizzle-orm'
 if (process.env.ZATCA_ENV !== 'sandbox' || !process.env.DATABASE_URL) throw new Error('Run this against the development database only')
 const { db } = await import('../src/db')
 const s = await import('../src/db/schema')
-const { claimReminder, findDueReminders, logReminder, releaseReminder, stopClientReminders } = await import('../src/lib/email/payment-reminders-db')
+const { claimReminders, findDueReminders, logReminders, releaseReminders, stopClientReminders } = await import('../src/lib/email/payment-reminders-db')
 const { runPaymentReminders } = await import('../src/lib/email/payment-reminders')
 
 const tag = `reminder-check-${crypto.randomUUID().slice(0, 8)}`
@@ -31,6 +31,7 @@ try {
     ...owners.map((id) => ({ id, ownerId: id, name: 'Customer', email: 'customer@example.com' })),
     { id: `${tag}-nomail`, ownerId: pro, name: 'No email', email: null },
     { id: `${tag}-blank`, ownerId: pro, name: 'Blank email', email: ' ' },
+    { id: `${tag}-again`, ownerId: pro, name: 'Stopped, saved again', email: ' Stopped@example.com' },
     { id: `${tag}-stopped`, ownerId: pro, name: 'Stopped', email: 'stopped@example.com' },
   ])
   await stopClientReminders(`${tag}-stopped`, new Date())
@@ -57,7 +58,7 @@ try {
   for (const zatcaStatus of ['queued', 'rejected', 'draft'] as const) await add(`zatca-${zatcaStatus}`, { zatcaStatus })
   await add('credited')
   await add('credit', { zatcaKind: 'credit-note', billingReferenceInvoiceId: `${tag}-credited` })
-  for (const c of ['nomail', 'blank', 'stopped']) await add(`to-${c}`, { clientId: `${tag}-${c}` })
+  for (const c of ['nomail', 'blank', 'stopped', 'again']) await add(`to-${c}`, { clientId: `${tag}-${c}` })
   for (const [name, id] of Object.entries({ free, off, unverified, expired })) await add(`owner-${name}`, {}, id)
 
   const found = (await findDueReminders('2031-05-10', 40)).filter((r) => r.invoiceId.startsWith(tag))
@@ -68,10 +69,16 @@ try {
   check('the due day is the Saudi day, and the amount is text', one?.dueDay === '2031-05-10' && one.total === '115.00' && typeof one.seqNumber === 'number')
   check('the limit holds', (await findDueReminders('2031-05-10', 2)).length === 2)
 
+  await add('other-owner', {}, free)
+  await db.insert(s.entitlements).values({ ownerId: free, plan: 'pro', status: 'active' })
+  const shared = await findDueReminders('2031-05-10', 2)
+  check('a second business gets its turn before the first one\'s second', new Set(shared.map((r) => r.ownerId)).size === 2)
+  await db.delete(s.entitlements).where(inArray(s.entitlements.ownerId, [free]))
+
   let emails = 0
   const run = (sent: boolean) =>
     runPaymentReminders({
-      findDue: findDueReminders, claim: claimReminder, release: releaseReminder, log: logReminder,
+      findDue: findDueReminders, claim: claimReminders, release: releaseReminders, log: logReminders,
       send: async () => (sent && emails++, sent ? { sent } : { sent, error: 'down' }) as never,
       siteUrl: 'https://example.com', secret: 'check', now: new Date('2031-05-10T06:00:00Z'),
     })

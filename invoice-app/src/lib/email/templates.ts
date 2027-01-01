@@ -178,7 +178,8 @@ export function paymentReminderEmail(r: {
   const number = `INV-${String(r.seqNumber).padStart(3, '0')}`
   const businessEn = r.businessEn?.trim() || r.businessAr
   const late = r.stage === 'late'
-  const bank = (label: string, iban: string) => (r.iban ? [`${label}: ${r.bankName ? `${r.bankName}, ` : ''}${iban} ${r.iban}`] : [])
+  const bank = (label: string, iban: string, comma: string) =>
+    r.iban ? [`${label}: ${r.bankName ? `${r.bankName}${comma} ` : ''}${iban} ${r.iban}`] : []
   const [dueAr, dueEn] = [formatSaDate(r.dueDay, 'ar'), formatSaDate(r.dueDay, 'en')]
   return build(
     `تذكير بالفاتورة ${number} من ${r.businessAr} | Invoice ${number} from ${businessEn}`,
@@ -188,7 +189,7 @@ export function paymentReminderEmail(r: {
         late
           ? `كانت الفاتورة ${number} من ${r.businessAr} بمبلغ ${formatMoney(r.total, 'ar')} مستحقة في ${dueAr}، ولم تُسجَّل مدفوعة بعد.`
           : `الفاتورة ${number} من ${r.businessAr} بمبلغ ${formatMoney(r.total, 'ar')} مستحقة في ${dueAr}.`,
-        ...bank('للتحويل البنكي', 'الآيبان'),
+        ...bank('للتحويل البنكي', 'الآيبان', '،'),
         'إذا دفعتها، فتجاهل هذه الرسالة. ولأي سؤال، رُدّ عليها لتصل إلى البائع.',
       ],
       links: [],
@@ -200,7 +201,7 @@ export function paymentReminderEmail(r: {
         late
           ? `Invoice ${number} from ${businessEn} for ${formatMoney(r.total, 'en')} was due on ${dueEn} and is not marked as paid yet.`
           : `Invoice ${number} from ${businessEn} for ${formatMoney(r.total, 'en')} is due on ${dueEn}.`,
-        ...bank('Bank transfer', 'IBAN'),
+        ...bank('Bank transfer', 'IBAN', ','),
         'If you have paid, ignore this email. For any question, reply to it and the seller will get your message.',
       ],
       links: [],

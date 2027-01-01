@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
+import { Button } from '#/components/ui/button'
 import { Checkbox } from '#/components/ui/checkbox'
 import { Field, FieldError, FieldLabel } from '#/components/ui/field'
 import { getBillingCopy } from '#/lib/billing/copy'
@@ -13,8 +14,10 @@ const TEXT = {
     label: 'ذكّر العملاء بالبريد عند استحقاق الفاتورة',
     replies: (email: string) => `تصل ردود العملاء إلى ${email}`,
     pro: 'متاحة في برو.',
+    confirm: 'أرسل رابط التأكيد',
+    confirmSent: 'تم الإرسال. افتح الرابط في بريدك، ثم فعّل التذكيرات.',
     errors: {
-      EMAIL_NOT_VERIFIED: 'أكّد بريدك الإلكتروني أولاً من الرسالة التي أرسلناها عند التسجيل، فردود العملاء تصل إليه.',
+      EMAIL_NOT_VERIFIED: 'أكّد بريدك الإلكتروني أولاً، فردود العملاء تصل إليه.',
       generic: 'تعذّر الحفظ. حاول مرة أخرى.',
     },
   },
@@ -24,8 +27,10 @@ const TEXT = {
     label: 'Email customers when an invoice is due',
     replies: (email: string) => `Customers’ replies go to ${email}`,
     pro: 'Available on Pro.',
+    confirm: 'Send confirmation link',
+    confirmSent: 'Sent. Open the link in your email, then turn reminders on.',
     errors: {
-      EMAIL_NOT_VERIFIED: 'Confirm your email first, from the message we sent when you signed up. Customers’ replies go to it.',
+      EMAIL_NOT_VERIFIED: 'Confirm your email first. Customers’ replies go to it.',
       generic: 'Could not save. Please try again.',
     },
   },
@@ -38,24 +43,29 @@ export function PaymentRemindersCard({
   on,
   ownerEmail,
   onChange,
+  onConfirmEmail,
 }: {
   lang: MarketingLang
   isPro: boolean
   on: boolean
   ownerEmail: string | null
   onChange: (on: boolean) => Promise<unknown>
+  /** Sends the owner a new link to confirm their address. */
+  onConfirmEmail: () => Promise<unknown>
 }) {
   const c = TEXT[lang]
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<'EMAIL_NOT_VERIFIED' | 'generic' | null>(null)
+  const [confirmSent, setConfirmSent] = useState(false)
 
-  async function change(next: boolean) {
+  async function run(action: () => Promise<unknown>) {
     setBusy(true)
     setError(null)
+    setConfirmSent(false)
     try {
-      await onChange(next)
+      await action()
     } catch (e) {
-      setError(e instanceof Error && e.message === 'EMAIL_NOT_VERIFIED' ? c.errors.EMAIL_NOT_VERIFIED : c.errors.generic)
+      setError(e instanceof Error && e.message === 'EMAIL_NOT_VERIFIED' ? 'EMAIL_NOT_VERIFIED' : 'generic')
     } finally {
       setBusy(false)
     }
@@ -66,11 +76,24 @@ export function PaymentRemindersCard({
       {isPro ? (
         <div className="flex flex-col gap-1.5">
           <Field orientation="horizontal">
-            <Checkbox id="payment-reminders" checked={on} disabled={busy} onCheckedChange={(v) => void change(v === true)} />
+            <Checkbox id="payment-reminders" checked={on} disabled={busy} onCheckedChange={(v) => void run(() => onChange(v === true))} />
             <FieldLabel htmlFor="payment-reminders">{c.label}</FieldLabel>
           </Field>
           {ownerEmail ? <p className="text-sm text-muted-foreground">{c.replies(ownerEmail)}</p> : null}
-          {error ? <FieldError>{error}</FieldError> : null}
+          {error ? <FieldError>{c.errors[error]}</FieldError> : null}
+          {error === 'EMAIL_NOT_VERIFIED' ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="self-start"
+              disabled={busy}
+              onClick={() => void run(async () => (await onConfirmEmail(), setConfirmSent(true)))}
+            >
+              {c.confirm}
+            </Button>
+          ) : null}
+          {confirmSent ? <p role="status" className="text-sm">{c.confirmSent}</p> : null}
         </div>
       ) : (
         <p className="text-sm">

@@ -140,6 +140,13 @@ function WorkspaceBusinessPage() {
               on={business.paymentReminders}
               ownerEmail={session?.user.email ?? null}
               onChange={(on) => reminders.mutateAsync({ on })}
+              onConfirmEmail={async () => {
+                const { error } = await authClient.sendVerificationEmail({
+                  email: session?.user.email ?? '',
+                  callbackURL: `/workspace/business${lang === 'en' ? '?lang=en' : ''}`,
+                })
+                if (error) throw new Error('EMAIL_FAILED')
+              }}
             />
           ) : null}
           <FormSection>

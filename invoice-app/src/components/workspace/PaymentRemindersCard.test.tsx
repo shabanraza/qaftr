@@ -5,7 +5,7 @@ import { PaymentRemindersCard } from './PaymentRemindersCard'
 
 const show = (over: object = {}) => {
   const onChange = vi.fn(async (_on: boolean): Promise<unknown> => undefined)
-  renderWithRouter(<PaymentRemindersCard lang="en" isPro on={false} ownerEmail="me@example.com" onChange={onChange} {...over} />)
+  renderWithRouter(<PaymentRemindersCard lang="en" isPro on={false} ownerEmail="me@example.com" onChange={onChange} onConfirmEmail={async () => undefined} {...over} />)
   return onChange
 }
 
@@ -27,5 +27,7 @@ describe('payment reminders in Settings', () => {
     show({ onChange: async () => { throw new Error('EMAIL_NOT_VERIFIED') } })
     fireEvent.click(await screen.findByRole('checkbox'))
     expect(await screen.findByText(/Confirm your email first/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Send confirmation link' }))
+    expect(await screen.findByText(/Open the link in your email/)).toBeTruthy()
   })
 })

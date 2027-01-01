@@ -525,7 +525,7 @@ export async function downloadInvoicePdf(
   lang: MarketingLang = "ar",
 ): Promise<void> {
   const blob = await exportInvoicePdfBlob(invoice, lang);
-  const filename = `qaftr-invoice-${String(invoice.seqNumber).padStart(3, "0")}.pdf`;
+  const filename = `${invoice.hideBranding ? "" : "qaftr-"}invoice-${String(invoice.seqNumber).padStart(3, "0")}.pdf`;
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;

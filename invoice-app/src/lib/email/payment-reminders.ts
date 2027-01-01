@@ -1,6 +1,6 @@
 /**
  * Pro: emails a customer when an invoice is due, and once more a week later.
- * Runs in the same daily cron run as the one-week reminder (src/server.ts).
+ * Runs once a day, an hour after the one-week reminder (src/server.ts).
  * Each reminder is claimed in the database before it is sent, so a customer
  * never gets the same one twice, even if two runs overlap.
  */
@@ -14,8 +14,13 @@ export type ReminderStage = 'due' | 'late'
 export const REMINDER_DAYS: Record<ReminderStage, number> = { due: 0, late: 7 }
 /** A missed or full run is made up for on the next days; anything older is left alone. */
 export const REMINDER_CATCH_UP_DAYS = 2
-/** Resend's free plan sends 100 emails a day, password resets included. */
+/**
+ * Resend's free plan sends 100 emails a day, password resets included, and a
+ * Worker on Cloudflare's free plan may make 50 requests per run.
+ */
 export const REMINDER_BATCH_LIMIT = 40
+/** The hour of the cron run that sends them: 10:00 in Riyadh. */
+export const shouldRunPaymentReminders = (now: Date) => now.getUTCHours() === 7
 
 export interface ReminderCandidate {
   invoiceId: string
@@ -36,44 +41,59 @@ export interface ReminderCandidate {
   ownerEmail: string
 }
 
+export type ReminderKey = Pick<ReminderCandidate, 'invoiceId' | 'stage'>
+
 export interface PaymentReminderDeps {
   findDue: (today: string, limit: number) => Promise<ReminderCandidate[]>
-  /** False when this reminder was already taken. */
-  claim: (invoiceId: string, stage: ReminderStage) => Promise<boolean>
-  release: (invoiceId: string, stage: ReminderStage) => Promise<void>
-  /** Adds it to the invoice's history. */
-  log: (reminder: ReminderCandidate) => Promise<void>
+  /** Returns the ones this run may send; the others were already taken. */
+  claim: (reminders: ReminderKey[]) => Promise<ReminderKey[]>
+  release: (reminders: ReminderKey[]) => Promise<void>
+  /** Adds them to each invoice's history. */
+  log: (reminders: ReminderCandidate[]) => Promise<void>
   send: typeof sendEmail
   siteUrl: string
   secret: string
   now: Date
 }
 
+const key = (r: ReminderKey) => `${r.stage}:${r.invoiceId}`
+/** Resend takes a few emails a second. */
+const GAP_MS = 250
+
+/** One database call for all claims, one for the history and one for releases: a Worker may make few requests per run. */
 export async function runPaymentReminders(deps: PaymentReminderDeps): Promise<{ sent: number; failed: number }> {
   const due = await deps.findDue(todayInSaudi(deps.now), REMINDER_BATCH_LIMIT)
+  if (!due.length) return { sent: 0, failed: 0 }
   if (due.length === REMINDER_BATCH_LIMIT) console.warn('[email] payment reminders: daily limit reached, the rest wait')
-  let sent = 0
+  const claimed = new Set((await deps.claim(due)).map(key))
+  const sent: ReminderCandidate[] = []
+  const refused: ReminderCandidate[] = []
   let failed = 0
-  for (const r of due) {
+  for (const r of due.filter((d) => claimed.has(key(d)))) {
+    if (sent.length + failed > 0) await new Promise((done) => setTimeout(done, GAP_MS))
     try {
       const stopUrl = await stopRemindersUrl(deps.siteUrl, r.clientId, deps.secret)
-      if (!(await deps.claim(r.invoiceId, r.stage))) continue
       const result = await deps.send(r.clientEmail, paymentReminderEmail({ ...r, stopUrl }), {
         fromName: senderName(r.businessAr),
         replyTo: r.ownerEmail,
         headers: { 'List-Unsubscribe': `<${stopUrl}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
       })
-      if (!result.sent) {
-        failed++
-        await deps.release(r.invoiceId, r.stage)
+      if (result.sent) {
+        sent.push(r)
         continue
       }
-      sent++
-      await deps.log(r).catch((e: unknown) => console.error('[email] reminder not logged', (e as Error).message))
+      failed++
+      // No answer may mean it went out: better one reminder too few than the same one twice.
+      if (!result.unsure) refused.push(r)
     } catch (e) {
       console.error('[email] payment reminder failed for one invoice', (e as Error).message)
       failed++
     }
   }
-  return { sent, failed }
+  const after = async (rows: ReminderCandidate[], save: (rows: ReminderCandidate[]) => Promise<void>) => {
+    if (rows.length) await save(rows).catch((e: unknown) => console.error('[email] payment reminders not recorded', (e as Error).message))
+  }
+  await after(refused, deps.release)
+  await after(sent, deps.log)
+  return { sent: sent.length, failed }
 }

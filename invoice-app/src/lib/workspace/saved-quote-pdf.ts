@@ -50,5 +50,5 @@ export function savedQuoteHtml(quote: SavedQuote, lang: MarketingLang): string {
 export async function downloadQuotePdf(quote: SavedQuote, lang: MarketingLang): Promise<void> {
   const number = quoteNumber(quote.seqNumber)
   const blob = await htmlToPdfBlob(savedQuoteHtml(quote, lang), { title: `Quotation ${number}`, splitRows: true })
-  downloadBlob(blob, `qaftr-quote-${number}.pdf`)
+  downloadBlob(blob, `${quote.hideBranding ? '' : 'qaftr-'}quote-${number}.pdf`)
 }
