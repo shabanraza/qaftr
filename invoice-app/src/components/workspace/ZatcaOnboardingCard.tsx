@@ -16,7 +16,7 @@ import { INLINE_FIELD } from './PartyFields'
 
 export interface ZatcaOnboardingStatus {
   env: 'sandbox' | 'simulation' | 'production' | null
-  gate: 'ZATCA_DISABLED' | null
+  gate: 'ZATCA_DISABLED' | 'ZATCA_NOT_OPEN' | null
   hasBusiness: boolean
   sellerReady: boolean
   sandboxOtp: string | null
@@ -87,6 +87,7 @@ const TEXT = {
       COMPLIANCE_CHECK_FAILED: 'لم تجتز فواتير الاختبار فحص الهيئة. راجع بيانات المنشأة ثم حاول مجددًا.',
       PRODUCTION_CSID_FAILED: 'تعذّر إصدار شهادة الإنتاج. حاول مجددًا بعد قليل.',
       ZATCA_UNAVAILABLE: 'خدمة هيئة الزكاة غير متاحة الآن. حاول بعد قليل.',
+      ZATCA_NOT_OPEN: 'نفتح الربط مع هيئة الزكاة على مراحل، ولم يُفتح لمنشأتك بعد. راسلنا على support@qaftr.com لإضافتها.',
       EGS_ALREADY_ACTIVE: 'منشأتك مربوطة بالفعل.',
       RENEWAL_NOT_POSSIBLE: 'تغيّر الرقم الضريبي لمنشأتك. اربط من جديد بدل التجديد.',
       generic: 'تعذّر الربط. حاول مجددًا.',
@@ -138,6 +139,7 @@ const TEXT = {
       COMPLIANCE_CHECK_FAILED: 'The test invoices did not pass ZATCA’s checks. Check the business details and try again.',
       PRODUCTION_CSID_FAILED: 'ZATCA could not issue the production certificate. Try again shortly.',
       ZATCA_UNAVAILABLE: 'ZATCA is not reachable right now. Try again shortly.',
+      ZATCA_NOT_OPEN: 'We are opening the ZATCA connection in stages, and it is not open for your business yet. Write to support@qaftr.com to be added.',
       EGS_ALREADY_ACTIVE: 'Your business is already connected.',
       RENEWAL_NOT_POSSIBLE: 'Your VAT number has changed. Connect again instead of renewing.',
       generic: 'Could not connect. Please try again.',
@@ -352,17 +354,16 @@ export function ZatcaOnboardingCard({
     }
   }
 
+  const title = (
+    <>
+      <PlugZapIcon className="size-4 text-primary" aria-hidden />
+      {t.title}
+    </>
+  )
+  if (status.gate === 'ZATCA_NOT_OPEN') return <FormSection data-testid="zatca-onboarding" title={title} description={t.errors.ZATCA_NOT_OPEN}>{null}</FormSection>
+
   return (
-    <FormSection
-      data-testid="zatca-onboarding"
-      title={
-        <>
-          <PlugZapIcon className="size-4 text-primary" aria-hidden />
-          {t.title}
-        </>
-      }
-      description={t.hint}
-    >
+    <FormSection data-testid="zatca-onboarding" title={title} description={t.hint}>
         {status.env !== 'production' ? (
           <p className="flex items-start gap-2 rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">
             <FlaskConicalIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden />

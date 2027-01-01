@@ -24,6 +24,13 @@ describe('ZatcaOnboardingCard', () => {
     expect(container.textContent).toBe('')
   })
 
+  it('says production opens in stages instead of showing the form', () => {
+    render(<ZatcaOnboardingCard lang="en" status={{ ...READY, env: 'production', sandboxOtp: null, gate: 'ZATCA_NOT_OPEN' }} onOnboard={vi.fn()} />)
+    expect(screen.getByText(/support@qaftr.com/)).toBeTruthy()
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(screen.queryByRole('textbox')).toBeNull()
+  })
+
   it('asks for a complete profile before onboarding', () => {
     render(<ZatcaOnboardingCard lang="en" status={{ ...READY, sellerReady: false }} onOnboard={vi.fn()} />)
     expect(screen.getByText(/Complete the business profile above/)).toBeTruthy()

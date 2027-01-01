@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { FIRST_INVOICE_PIH } from '@zatca/shared/zatca-phase2'
 import { generateKekBase64, openCredentialSecrets } from './credential-crypto'
 import type { KeyRing } from './credential-crypto'
-import { onboardingGate, resolveZatcaEnv, toEgsRecords, toRenewalRecords } from './egs-records'
+import { mayConnect, resolveZatcaEnv, toEgsRecords, toRenewalRecords } from './egs-records'
 import type { OnboardingResult } from './onboarding'
 
 describe('resolveZatcaEnv', () => {
@@ -15,12 +15,29 @@ describe('resolveZatcaEnv', () => {
   })
 })
 
-describe('onboardingGate', () => {
-  it('lets every plan connect wherever ZATCA is switched on', () => {
-    expect(onboardingGate({ env: null })).toBe('ZATCA_DISABLED')
-    expect(onboardingGate({ env: 'sandbox' })).toBeNull()
-    expect(onboardingGate({ env: 'simulation' })).toBeNull()
-    expect(onboardingGate({ env: 'production' })).toBeNull()
+describe('mayConnect', () => {
+  const vat = '300000000000003'
+  const list = (ZATCA_PRODUCTION_VAT_NUMBERS?: string) => ({ ZATCA_PRODUCTION_VAT_NUMBERS })
+
+  it('lets anyone try the test environments', () => {
+    expect(mayConnect('sandbox', null, list())).toBe(true)
+    expect(mayConnect('simulation', vat, list())).toBe(true)
+  })
+
+  it('lets only the listed businesses connect to production', () => {
+    expect(mayConnect('production', vat, list(`310000000000003, ${vat}`))).toBe(true)
+    expect(mayConnect('production', '٣٠٠٠٠٠٠٠٠٠٠٠٠٠٣', list(` ${vat}\n`))).toBe(true)
+    expect(mayConnect('production', vat, list('310000000000003'))).toBe(false)
+  })
+
+  it('lets nobody in when the list is missing, empty or unreadable', () => {
+    for (const value of [undefined, '', ' ', ',', 'yes', '3']) expect(mayConnect('production', vat, list(value)), String(value)).toBe(false)
+    for (const none of [null, undefined, '', '3']) expect(mayConnect('production', none, list(`${vat},,3`))).toBe(false)
+  })
+
+  it('opens to everyone only with the word "all"', () => {
+    expect(mayConnect('production', vat, list(' ALL '))).toBe(true)
+    expect(mayConnect('production', vat, list('all,310000000000003'))).toBe(false)
   })
 })
 

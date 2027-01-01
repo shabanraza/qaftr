@@ -23,6 +23,7 @@ export const CLIENT_ERROR_CODES = new Set([
   "INVOICES_LOAD_FAILED",
   // ZATCA EGS onboarding (lib/zatca/onboarding.ts, egs-records.ts)
   "ZATCA_DISABLED",
+  "ZATCA_NOT_OPEN",
   "EGS_ALREADY_ACTIVE",
   "SELLER_NOT_READY",
   "OTP_INVALID",
