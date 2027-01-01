@@ -193,7 +193,7 @@ export function paymentReminderEmail(r: {
         'إذا دفعتها، فتجاهل هذه الرسالة. ولأي سؤال، رُدّ عليها لتصل إلى البائع.',
       ],
       links: [],
-      footer: `أُرسلت عبر قافتر نيابةً عن ${r.businessAr}. لإيقاف هذه التذكيرات: ${r.stopUrl}`,
+      footer: `أُرسلت نيابةً عن ${r.businessAr} عبر قافتر. لإيقاف هذه التذكيرات: ${r.stopUrl}`,
     },
     {
       greeting: `Hello ${r.clientName},`,
@@ -205,7 +205,7 @@ export function paymentReminderEmail(r: {
         'If you have paid, ignore this email. For any question, reply to it and the seller will get your message.',
       ],
       links: [],
-      footer: `Sent through Qaftr for ${businessEn}. To stop these reminders: ${r.stopUrl}`,
+      footer: `Sent for ${businessEn} through Qaftr. To stop these reminders: ${r.stopUrl}`,
     },
   )
 }
