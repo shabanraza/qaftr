@@ -39,6 +39,9 @@ describe.each(['en', 'ar'] as const)('pricing (%s)', (lang) => {
     expect(pro.getByText(copy.pro.includes)).toBeTruthy()
     for (const feature of [...copy.pro.features, ...copy.pro.billing]) expect(pro.getByText(feature)).toBeTruthy()
     for (const feature of copy.pro.features) expect(free.queryByText(feature)).toBeNull()
+    // Everything in Free is spelled out, except the limit Pro lifts.
+    for (const feature of copy.free.features.slice(1)) expect(pro.getByText(feature)).toBeTruthy()
+    expect(pro.queryByText(copy.free.features[0])).toBeNull()
   })
 
   it('switches between monthly and yearly, keeping both prices on the page', async () => {

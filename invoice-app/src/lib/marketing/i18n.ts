@@ -139,7 +139,7 @@ const ar: Copy = {
       billYearly: 'سنوياً',
       yearly: (price: string) => `أو ${price} ر.س / سنة`,
       monthlyAlso: (price: string) => `أو ${price} ر.س / شهر`,
-      includes: 'كل ما في الخطة المجانية، ويضاف إليه:',
+      includes: 'وكل ما في الخطة المجانية:',
       features: ['فواتير غير محدودة', 'دعم فني بأولوية'],
       billing: [
         'ألغِ في أي وقت، وتبقى برو فعّالة حتى نهاية الفترة المدفوعة',
@@ -372,7 +372,7 @@ const en: Copy = {
       billYearly: 'Yearly',
       yearly: (price: string) => `or ${price} SAR / year`,
       monthlyAlso: (price: string) => `or ${price} SAR / month`,
-      includes: 'Everything in Free, plus:',
+      includes: 'And everything in Free:',
       features: ['Unlimited invoices', 'Priority support'],
       billing: [
         'Cancel anytime; Pro stays on until the end of the paid period',

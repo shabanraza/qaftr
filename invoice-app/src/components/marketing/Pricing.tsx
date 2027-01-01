@@ -72,8 +72,10 @@ export function Pricing({ lang, freeCta, onSignUp }: { lang: MarketingLang; free
             </div>
             <ProCardCta lang={lang} onSignUp={onSignUp} />
             <div className="mt-7 border-t border-border pt-6">
-              <p className="font-semibold">{pro.includes}</p>
-              <Features items={pro.features} className="mt-4" />
+              <Features items={pro.features} className="font-semibold" />
+              <p className="mt-6 text-sm text-muted-foreground">{pro.includes}</p>
+              {/* The first Free line is the monthly limit, which Pro lifts. */}
+              <Features items={free.features.slice(1)} className="mt-3" />
               <ul className="mt-6 flex flex-col gap-2 border-t border-border pt-5 text-sm text-muted-foreground">
                 {pro.billing.map((line) => (
                   <li key={line}>{line}</li>
