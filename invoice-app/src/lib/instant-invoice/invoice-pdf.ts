@@ -39,6 +39,8 @@ export interface InvoiceForPdf {
   total: string;
   currency: string;
   notes: string | null;
+  /** Pro: leave out the Qaftr line, on the PDF and in the WhatsApp message. */
+  hideBranding?: boolean;
   business: {
     nameAr: string;
     nameEn: string | null;
@@ -458,7 +460,7 @@ ${wordsHtml}
 ${bankHtml}
 ${notesHtml}
 
-<div class="footer" data-block>أُنشئت عبر قافتر · Created with Qaftr · <span class="footer-url">qaftr.com</span></div>
+${invoice.hideBranding ? "" : `<div class="footer" data-block>أُنشئت عبر قافتر · Created with Qaftr · <span class="footer-url">qaftr.com</span></div>`}
 
 </body>
 </html>`;
@@ -523,7 +525,7 @@ export async function downloadInvoicePdf(
   lang: MarketingLang = "ar",
 ): Promise<void> {
   const blob = await exportInvoicePdfBlob(invoice, lang);
-  const filename = `qaftr-invoice-${String(invoice.seqNumber).padStart(3, "0")}.pdf`;
+  const filename = `${invoice.hideBranding ? "" : "qaftr-"}invoice-${String(invoice.seqNumber).padStart(3, "0")}.pdf`;
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
@@ -546,9 +548,11 @@ export function openWhatsAppShare(
   const locale = lang === "en" ? "en-SA" : "ar-SA";
   const total = `${parseFloat(invoice.total).toLocaleString(locale, { minimumFractionDigits: 2 })} ${displayCurrency(invoice.currency, lang)}`;
   const title = getSaudiInvoiceTitle(invoice.invoiceType ?? "simplified");
-  const message =
+  const details =
     lang === "en"
-      ? `${title.en} — ${num}\nTotal incl. VAT: ${total}\n— Created with Qaftr qaftr.com`
-      : `${title.ar} — ${num}\nالإجمالي شامل الضريبة: ${total}\n— أُنشئت عبر قافتر qaftr.com`;
+      ? `${title.en} — ${num}\nTotal incl. VAT: ${total}`
+      : `${title.ar} — ${num}\nالإجمالي شامل الضريبة: ${total}`;
+  const credit = lang === "en" ? "Created with Qaftr qaftr.com" : "أُنشئت عبر قافتر qaftr.com";
+  const message = invoice.hideBranding ? details : `${details}\n— ${credit}`;
   window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
 }

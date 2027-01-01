@@ -56,6 +56,26 @@ describe('converting a quote', () => {
   })
 })
 
+describe('the free plan limit when a quote becomes an invoice', () => {
+  const convert = (saved: number, entitlements: Array<Record<string, unknown>> = []) => {
+    load({
+      quotes: [{ id: 'q', ownerId: 'u', businessId: 'b', clientId: null, seqNumber: 1, currency: 'SAR', notes: null, subtotal: '100.00', vatAmount: '15.00', total: '115.00' }],
+      quote_line_items: [{ id: 'l', quoteId: 'q', description: 'Bolts', sortOrder: 0, qty: '1.000', unitPrice: '100.00', lineTotal: '100.00' }],
+      entitlements,
+      invoices: [{ id: 'i', ownerId: 'u', count: saved }],
+    })
+    return quotesRouter.createCaller(ctx).convertToInvoice({ id: 'q' }).then(() => 'OK', (e: Error) => e.message)
+  }
+
+  it('stops a fourth invoice on Free, and never on Pro', async () => {
+    expect(await convert(2)).toBe('OK')
+    expect(await convert(3)).toBe('FREE_INVOICE_LIMIT')
+    expect(tables.invoices).toHaveLength(1)
+    expect(await convert(3, [{ ownerId: 'u', plan: 'pro', status: 'active' }])).toBe('OK')
+    expect(await convert(3, [{ ownerId: 'u', plan: 'pro', status: 'expired' }])).toBe('FREE_INVOICE_LIMIT')
+  })
+})
+
 describe('correcting the total of a saved invoice', () => {
   const run = (over: object = {}, line: object = {}) => {
     load({

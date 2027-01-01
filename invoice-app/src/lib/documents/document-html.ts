@@ -318,9 +318,9 @@ ${Number(totals.total) > 0 ? `<div class="box" style="margin-top:12px" data-bloc
   return { html, total: totals.total }
 }
 
-const foot = (p: Printer, note: Label) => `<div class="foot" data-block>
+const foot = (p: Printer, note: Label, hideBranding = false) => `<div class="foot" data-block>
   ${p.sentence(note)}
-  <div>${p.label(DOC.createdWith)}</div>
+  ${hideBranding ? '' : `<div>${p.label(DOC.createdWith)}</div>`}
 </div>`
 
 export function buildReceiptHtml(draft: ReceiptDraft, options: { forPdf?: boolean } = {}): string {
@@ -355,7 +355,7 @@ ${foot(p, DOC.receiptNotInvoice)}`
   return page(p, DOC.receipt, draft.number, body, Boolean(options.forPdf))
 }
 
-export function buildQuotationHtml(draft: QuotationDraft, options: { forPdf?: boolean; saved?: SavedAmounts } = {}): string {
+export function buildQuotationHtml(draft: QuotationDraft, options: { forPdf?: boolean; saved?: SavedAmounts; hideBranding?: boolean } = {}): string {
   const p = new Printer(draft.outputLang)
   const meta = [
     p.field(DOC.quotationNo, ltr(draft.number.trim())),
@@ -372,7 +372,7 @@ export function buildQuotationHtml(draft: QuotationDraft, options: { forPdf?: bo
 </div>
 ${items}
 ${draft.terms.trim() ? `<div class="section" data-block><div class="muted">${p.label(DOC.terms)}</div>${text(draft.terms)}</div>` : ''}
-${foot(p, DOC.quotationNotInvoice)}`
+${foot(p, DOC.quotationNotInvoice, options.hideBranding)}`
   return page(p, DOC.quotation, draft.number, body, Boolean(options.forPdf))
 }
 

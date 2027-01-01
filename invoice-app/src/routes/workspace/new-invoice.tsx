@@ -7,6 +7,7 @@ import { Skeleton } from '#/components/ui/skeleton'
 import { buildClientPayload } from '#/lib/workspace/client-form'
 import type { ClientForm } from '#/lib/workspace/client-form'
 import { nextDocumentSeq } from '#/lib/workspace/invoice-editor'
+import { useHideBranding } from '#/lib/billing/use-hide-branding'
 import { allowanceLeft } from '#/lib/zatca/allowance'
 import { clearsFirst } from '#/lib/zatca/invoice-view'
 import { WorkspacePage } from '#/components/workspace/WorkspaceList'
@@ -44,6 +45,7 @@ function WorkspaceNewInvoicePage() {
   const { lang: searchLang } = Route.useSearch()
   const lang = resolveLang({ lang: searchLang })
   const trpc = useTRPC()
+  const hideBranding = useHideBranding()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
 
@@ -100,6 +102,7 @@ function WorkspaceNewInvoicePage() {
           zatcaConnected={Boolean(zatcaStatus?.unit?.autoSend && !zatcaStatus.gate && !zatcaStatus.problem && allowanceLeft(zatcaStatus.allowance))}
           clearanceFirst={clearsFirst(zatcaStatus)}
           clearanceLoading={zatcaLoading}
+          hideBranding={hideBranding}
           onSave={handleSave}
           onSaveCustomer={handleSaveCustomer}
         />

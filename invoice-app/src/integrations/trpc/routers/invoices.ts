@@ -1,13 +1,13 @@
-import { and, eq, gte, isNull, ne, sql } from "drizzle-orm";
+import { and, eq, isNull, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { db } from "#/db";
-import { invoices, lineItems, businesses, clients, egsUnits, entitlements, invoiceEvents } from "#/db/schema";
+import { invoices, lineItems, businesses, clients, egsUnits, invoiceEvents } from "#/db/schema";
 import { checkSavedTotals, computeInvoiceTotals, totalsMatch } from "@zatca/shared";
 import { createTRPCRouter, protectedProcedure } from "../init";
 import { isUniqueViolation, nextInvoiceSeq, retireInvoiceSeq } from "../invoice-seq";
 import { requirePriceDecimals, throwNotFound } from "../errors";
-import { FREE_INVOICE_LIMIT, startOfCurrentMonth } from "#/lib/billing/free-plan";
+import { ownerIsPro, requireInvoicePlace } from "#/lib/billing/plan";
 import { isNote, isUnsent } from "#/lib/zatca/document-kind";
 import { resolveZatcaEnv } from "#/lib/zatca/egs-records";
 import { heldForClearance, viewInvoice } from "#/lib/zatca/invoice-view";
@@ -93,7 +93,7 @@ export const invoicesRouter = createTRPCRouter({
       const units = await db.select(viewUnit).from(egsUnits).where(eq(egsUnits.businessId, row.businessId));
       const invoice = viewInvoice(row, units, env);
 
-      const [items, businessRows, clientRows, originalRows] = await Promise.all([
+      const [items, businessRows, clientRows, originalRows, hideBranding] = await Promise.all([
         db.select().from(lineItems).where(eq(lineItems.invoiceId, invoice.id))
           .orderBy(lineItems.sortOrder),
         db
@@ -117,6 +117,7 @@ export const invoicesRouter = createTRPCRouter({
               .where(and(eq(invoices.id, invoice.billingReferenceInvoiceId), eq(invoices.ownerId, ctx.userId)))
               .limit(1)
           : Promise.resolve([]),
+        ownerIsPro(ctx.userId),
       ]);
 
       // A sent invoice shows the parties as signed, whatever the profiles say now.
@@ -132,6 +133,8 @@ export const invoicesRouter = createTRPCRouter({
         zatcaHold: heldForClearance(invoice, savedInvoiceType({ zatcaSubtype: invoice.zatcaSubtype, client }), units, env),
         /** For credit/debit notes: the invoice they correct. */
         original: originalRows[0] ?? null,
+        /** Pro: no Qaftr line on the PDF. */
+        hideBranding,
       };
     }),
 
@@ -164,30 +167,7 @@ export const invoicesRouter = createTRPCRouter({
       throw new TRPCError({ code: "BAD_REQUEST", message: "INVALID_INVOICE_TOTALS" });
     }
 
-    const [entitlement] = await db
-      .select()
-      .from(entitlements)
-      .where(eq(entitlements.ownerId, ctx.userId))
-      .limit(1);
-
-    const isPro = entitlement?.plan === "pro" && entitlement.status === "active";
-    if (!isPro) {
-      const monthStart = startOfCurrentMonth();
-
-      const [countRow] = await db
-        .select({ count: sql<number>`count(*)::int` })
-        .from(invoices)
-        .where(
-          and(eq(invoices.ownerId, ctx.userId), gte(invoices.createdAt, monthStart), sql`coalesce(${invoices.zatcaKind}, 'invoice') = 'invoice'`),
-        );
-
-      if ((countRow?.count ?? 0) >= FREE_INVOICE_LIMIT) {
-        throw new TRPCError({
-          code: "FORBIDDEN",
-          message: "FREE_INVOICE_LIMIT",
-        });
-      }
-    }
+    await requireInvoicePlace(ctx.userId);
 
     const { issueDate, dueDate, ...rest } = invoiceData;
     const zatcaStatus = await initialZatcaStatus(input.businessId, input.status);

@@ -16,12 +16,13 @@ describe('home badges', () => {
 })
 
 describe('Pro plan promises', () => {
-  // Pro only lifts the monthly saved-invoice limit today. Templates are not a
-  // paid feature and WhatsApp follow-ups work on the free plan too.
-  it.each(['ar', 'en'] as const)('does not sell templates or payment reminders as Pro features [%s]', async (lang) => {
+  // Templates are not a paid feature, and WhatsApp follow-ups work on the free
+  // plan too: the reminders sold in Pro are the automatic emails.
+  it.each(['ar', 'en'] as const)('sells only what Pro really adds [%s]', async (lang) => {
     const { getBillingCopy } = await import('#/lib/billing/copy')
     const text = JSON.stringify([t(lang).home, t(lang).support, getBillingCopy(lang).proBody])
-    expect(text).not.toMatch(/templates|payment reminders|القوالب|تذكيرات الدفع|تذكير العملاء/i)
+    expect(text).not.toMatch(/templates|القوالب|WhatsApp reminder|تذكير[^"]*واتساب/i)
+    expect(JSON.stringify(t(lang).home.free)).not.toMatch(/reminder|تذكير/i)
     expect(text).toMatch(lang === 'en' ? /Unlimited invoices/ : /فواتير غير محدودة|بلا حد/)
   })
 })

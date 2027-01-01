@@ -6,6 +6,8 @@ import { useTRPC } from '#/integrations/trpc/react'
 import { WorkspaceShell } from '#/components/workspace/WorkspaceShell'
 import { BusinessProfileForm } from '#/components/workspace/BusinessProfileForm'
 import { ZatcaOnboardingCard } from '#/components/workspace/ZatcaOnboardingCard'
+import { PaymentRemindersCard } from '#/components/workspace/PaymentRemindersCard'
+import { authClient } from '#/lib/auth-client'
 import { AccountantAccessCard } from '#/components/workspace/AccountantAccessCard'
 import { getBillingCopy } from '#/lib/billing/copy'
 import { FormSection } from '#/components/workspace/FormSection'
@@ -50,6 +52,12 @@ function WorkspaceBusinessPage() {
       void queryClient.invalidateQueries(trpc.business.get.queryFilter())
       void queryClient.invalidateQueries(trpc.zatca.status.queryFilter())
     },
+  })
+  const { data: session } = authClient.useSession()
+  const usageQuery = useQuery(trpc.billing.getUsage.queryOptions())
+  const reminders = useMutation({
+    ...trpc.business.setPaymentReminders.mutationOptions(),
+    onSuccess: () => queryClient.invalidateQueries(trpc.business.get.queryFilter()),
   })
   const zatcaQuery = useQuery(trpc.zatca.status.queryOptions())
   const zatcaStatus = zatcaQuery.data
@@ -124,6 +132,22 @@ function WorkspaceBusinessPage() {
             <div className="border-b border-border">
               <WorkspaceError lang={lang} onRetry={() => void zatcaQuery.refetch()} />
             </div>
+          ) : null}
+          {business && usageQuery.data ? (
+            <PaymentRemindersCard
+              lang={lang}
+              isPro={usageQuery.data.plan === 'pro'}
+              on={business.paymentReminders}
+              ownerEmail={session?.user.email ?? null}
+              onChange={(on) => reminders.mutateAsync({ on })}
+              onConfirmEmail={async () => {
+                const { error } = await authClient.sendVerificationEmail({
+                  email: session?.user.email ?? '',
+                  callbackURL: `/workspace/business${lang === 'en' ? '?lang=en' : ''}`,
+                })
+                if (error) throw new Error('EMAIL_FAILED')
+              }}
+            />
           ) : null}
           <FormSection>
             <Link

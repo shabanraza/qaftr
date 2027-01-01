@@ -43,6 +43,7 @@ export function savedInvoiceToPdf(invoice: SavedInvoice): InvoiceForPdf {
     total: invoice.total,
     currency: invoice.currency,
     notes: invoice.notes,
+    hideBranding: invoice.hideBranding,
     business: business && { ...business, address: sellerAddress(business) },
     client: client && { ...client, address: formatPartyAddress(client) },
     lineItems: invoice.lineItems.map(({ description, qty, unitPrice, lineTotal }) => ({ description, qty, unitPrice, lineTotal })),

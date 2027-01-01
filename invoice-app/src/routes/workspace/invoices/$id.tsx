@@ -146,6 +146,7 @@ function WorkspaceInvoiceDetailPage() {
           timeline: 'سجل الفاتورة',
           created: 'تم إنشاء الفاتورة',
           reminder_sent: 'تمت المشاركة عبر واتساب',
+          reminder_emailed: 'أُرسل تذكير بالدفع إلى بريد العميل',
           status_changed: 'تغيرت الحالة إلى',
         }
       : {
@@ -168,6 +169,7 @@ function WorkspaceInvoiceDetailPage() {
           timeline: 'History',
           created: 'Invoice created',
           reminder_sent: 'Shared on WhatsApp',
+          reminder_emailed: 'Payment reminder emailed to the customer',
           status_changed: 'Status changed to',
         }
 
@@ -388,7 +390,7 @@ function WorkspaceInvoiceDetailPage() {
                   iconColor = 'bg-green-800'
                   eventLabel = copy.created
                 } else if (evt.type === 'reminder_sent') {
-                  eventLabel = copy.reminder_sent
+                  eventLabel = evt.channel === 'email' ? copy.reminder_emailed : copy.reminder_sent
                 } else if (evt.type === 'status_changed') {
                   iconColor = 'bg-orange-800'
                   eventLabel = newStatus ? `${copy.status_changed} ${renderInvoiceStatus(newStatus, lang)}` : copy.status_changed

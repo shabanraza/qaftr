@@ -21,21 +21,22 @@ async function refusal(response: Response): Promise<Error> {
 export async function sendEmail(
   to: string,
   content: EmailContent,
-  opts: { headers?: Record<string, string>; apiKey?: string; fetchFn?: typeof fetch } = {},
-): Promise<{ sent: boolean }> {
+  opts: { headers?: Record<string, string>; replyTo?: string; fromName?: string; apiKey?: string; fetchFn?: typeof fetch } = {},
+): Promise<{ sent: boolean; /** No answer came: it may still have gone out. */ unsure?: true }> {
   const apiKey = opts.apiKey ?? process.env.RESEND_API_KEY
   if (!apiKey) {
     console.warn('[email] RESEND_API_KEY missing; skipped:', content.subject)
     return { sent: false }
   }
   const fetchFn = opts.fetchFn ?? fetch
+  let answered = false
   try {
     const response = await fetchFn(RESEND_URL, {
       method: 'POST',
       headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        from: EMAIL_FROM,
-        reply_to: EMAIL_REPLY_TO,
+        from: opts.fromName ? `"${opts.fromName}" <noreply@qaftr.com>` : EMAIL_FROM,
+        reply_to: opts.replyTo ?? EMAIL_REPLY_TO,
         to,
         subject: content.subject,
         html: content.html,
@@ -44,11 +45,12 @@ export async function sendEmail(
       }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     })
+    answered = true
     if (!response.ok) throw await refusal(response)
     return { sent: true }
   } catch (e) {
     console.error('[email] send failed', (e as Error).message)
     captureServerError(e, 'email')
-    return { sent: false }
+    return answered ? { sent: false } : { sent: false, unsure: true }
   }
 }

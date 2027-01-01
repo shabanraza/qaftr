@@ -12,6 +12,8 @@ interface SavedQuote {
   vatAmount: string
   total: string
   notes: string | null
+  /** Pro: no Qaftr line. */
+  hideBranding?: boolean
   business: (Parameters<typeof sellerAddress>[0] & { nameAr: string; nameEn: string | null; vatNumber: string | null }) | null
   client: (Parameters<typeof formatPartyAddress>[0] & { name: string; vatNumber: string | null }) | null
   lineItems: { description: string; qty: string; unitPrice: string; lineTotal: string }[]
@@ -41,12 +43,12 @@ export function savedQuoteHtml(quote: SavedQuote, lang: MarketingLang): string {
       lines: quote.lineItems,
       terms: quote.notes ?? '',
     },
-    { forPdf: true, saved: quote },
+    { forPdf: true, saved: quote, hideBranding: quote.hideBranding },
   )
 }
 
 export async function downloadQuotePdf(quote: SavedQuote, lang: MarketingLang): Promise<void> {
   const number = quoteNumber(quote.seqNumber)
   const blob = await htmlToPdfBlob(savedQuoteHtml(quote, lang), { title: `Quotation ${number}`, splitRows: true })
-  downloadBlob(blob, `qaftr-quote-${number}.pdf`)
+  downloadBlob(blob, `${quote.hideBranding ? '' : 'qaftr-'}quote-${number}.pdf`)
 }

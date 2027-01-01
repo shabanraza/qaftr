@@ -129,7 +129,7 @@ const ar: Copy = {
     },
     pro: {
       name: 'برو',
-      audience: `لمنشأة تحفظ أكثر من ${toArabicIndic(String(FREE_INVOICE_LIMIT))} فواتير شهرياً`,
+      audience: 'لمنشأة تصدر الفواتير باستمرار وتريد تحصيلها في موعدها',
       priceMonthly: toArabicIndic(String(PRO_PRICE_SAR.monthly)),
       priceYearly: toArabicIndic(String(PRO_PRICE_SAR.yearly)),
       period: 'ر.س / شهر',
@@ -140,7 +140,7 @@ const ar: Copy = {
       yearly: (price: string) => `أو ${price} ر.س / سنة`,
       monthlyAlso: (price: string) => `أو ${price} ر.س / شهر`,
       includes: 'وكل ما في الخطة المجانية:',
-      features: ['فواتير غير محدودة', 'دعم فني بأولوية'],
+      features: ['فواتير غير محدودة', 'تذكيرات دفع تلقائية بالبريد لعملائك', 'فواتير وعروض أسعار باسمك وحدك، دون اسم قافتر', 'دعم فني بأولوية'],
       billing: [
         'ألغِ في أي وقت، وتبقى برو فعّالة حتى نهاية الفترة المدفوعة',
         'لك ١٤ يوماً لاسترداد أول دفعة',
@@ -152,7 +152,7 @@ const ar: Copy = {
   },
   privacy: {
     title: 'سياسة الخصوصية',
-    updated: 'آخر تحديث: نوفمبر ٢٠٢٦',
+    updated: 'آخر تحديث: يناير ٢٠٢٧',
     sections: [
       {
         heading: 'مقدمة',
@@ -173,6 +173,10 @@ const ar: Copy = {
       {
         heading: 'المدفوعات',
         body: 'تُعالَج مدفوعات اشتراك برو عبر Polar، وهو البائع المسجّل لمبيعاتنا. تجمع Polar بيانات البطاقة والفوترة مباشرة، ولا نرى أرقام البطاقات الكاملة ولا نخزّنها. نستلم حالة اشتراكك ومعرّف العميل لدى Polar لنفعّل برو أو نوقفه.',
+      },
+      {
+        heading: 'الرسائل الإلكترونية',
+        body: 'نرسل رسائلنا عبر خدمة Resend. إذا فعّلت تذكيرات الدفع في برو، تستلم Resend بريد عميلك واسمه ورقم الفاتورة ومبلغها وتاريخ استحقاقها وبيانات حسابك البنكي لإيصال التذكير، ويرى عميلك بريدك الإلكتروني ليرد عليك. يستطيع عميلك إيقاف التذكيرات من رابط في كل رسالة.',
       },
       {
         heading: 'مراقبة الأعطال',
@@ -362,7 +366,7 @@ const en: Copy = {
     },
     pro: {
       name: 'Pro',
-      audience: `For businesses that save more than ${FREE_INVOICE_LIMIT} invoices a month`,
+      audience: 'For businesses that invoice regularly and want to be paid on time',
       priceMonthly: String(PRO_PRICE_SAR.monthly),
       priceYearly: String(PRO_PRICE_SAR.yearly),
       period: 'SAR / month',
@@ -373,7 +377,7 @@ const en: Copy = {
       yearly: (price: string) => `or ${price} SAR / year`,
       monthlyAlso: (price: string) => `or ${price} SAR / month`,
       includes: 'And everything in Free:',
-      features: ['Unlimited invoices', 'Priority support'],
+      features: ['Unlimited invoices', 'Automatic payment reminder emails to your customers', 'Invoices and quotes without the Qaftr name', 'Priority support'],
       billing: [
         'Cancel anytime; Pro stays on until the end of the paid period',
         'Refund of your first payment within 14 days',
@@ -385,7 +389,7 @@ const en: Copy = {
   },
   privacy: {
     title: 'Privacy Policy',
-    updated: 'Last updated: November 2026',
+    updated: 'Last updated: January 2027',
     sections: [
       {
         heading: 'Introduction',
@@ -406,6 +410,10 @@ const en: Copy = {
       {
         heading: 'Payments',
         body: 'Pro subscription payments are processed by Polar, our merchant of record. Polar collects your card and billing details directly; we never see or store full card numbers. We receive your subscription status and your Polar customer reference so we can switch Pro on or off.',
+      },
+      {
+        heading: 'Emails',
+        body: 'We send our emails through Resend. If you turn on payment reminders in Pro, Resend receives your customer’s email address and name, the invoice number, amount and due date, and your bank details, so it can deliver the reminder. Your customer sees your email address, to reply to you. Every reminder has a link your customer can use to stop them.',
       },
       {
         heading: 'Error monitoring',

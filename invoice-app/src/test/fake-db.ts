@@ -1,11 +1,11 @@
 /**
  * A stand-in for the Drizzle database in router tests: returns the given rows by
- * table and keeps what is written. It does not read WHERE clauses, so give it
+ * table and keeps what is written. A computed field (a count) is read from the row too. It does not read WHERE clauses, so give it
  * only the rows the procedure may see; conditions in SQL are checked on a real
  * database by scripts/zatca-flow-check.ts.
  */
 import { getTableName, is } from 'drizzle-orm'
-import { Column, SQL } from 'drizzle-orm'
+import { SQL } from 'drizzle-orm'
 import type { Table } from 'drizzle-orm'
 
 type Row = Record<string, unknown>
@@ -25,7 +25,7 @@ export function fakeDb(tables: Record<string, Row[]>) {
       from: (t: Table) =>
         query(() =>
           rowsOf(t).map((r) =>
-            fields ? Object.fromEntries(Object.entries(fields).map(([k, c]) => [k, is(c, Column) ? r[k] : undefined])) : { ...r },
+            fields ? Object.fromEntries(Object.keys(fields).map((k) => [k, r[k]])) : { ...r },
           ),
         ),
     }),

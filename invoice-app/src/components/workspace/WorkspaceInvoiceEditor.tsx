@@ -45,6 +45,8 @@ type Props = {
   clearanceFirst?: boolean
   /** Not known yet whether it is. */
   clearanceLoading?: boolean
+  /** Pro: no Qaftr line on the PDF. */
+  hideBranding?: boolean
   onSave: (input: CreateInvoiceInput) => Promise<void>
   /** Save a new customer, or changes to the one with this id; resolves to the customer's id. */
   onSaveCustomer: (form: ClientForm, id?: string) => Promise<string>
@@ -122,7 +124,7 @@ function getCopy(lang: MarketingLang) {
       }
 }
 
-export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatcaConnected, clearanceFirst = false, clearanceLoading = false, onSave, onSaveCustomer }: Props) {
+export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatcaConnected, clearanceFirst = false, clearanceLoading = false, hideBranding = false, onSave, onSaveCustomer }: Props) {
   const copy = getCopy(lang)
   const search = lang === 'en' ? { lang: 'en' as const } : {}
   // Unsaved work from before the user left to add a customer, upgrade or refresh.
@@ -159,7 +161,7 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
   const issues = editorIssues({ business, client, lines })
   const pdfInvoice = useMemo(
     () =>
-      buildEditorPdfInvoice({
+      ({ hideBranding, ...buildEditorPdfInvoice({
         business,
         client,
         lines,
@@ -170,8 +172,8 @@ export function WorkspaceInvoiceEditor({ lang, business, clients, nextSeq, zatca
         issueDate,
         seqNumber: nextSeq,
         cashCustomerName: lang === 'ar' ? 'عميل نقدي' : 'Cash customer',
-      }),
-    [business, client, lines, notes, supplyDate, dueDate, poNumber, issueDate, nextSeq, lang],
+      }) }),
+    [hideBranding, business, client, lines, notes, supplyDate, dueDate, poNumber, issueDate, nextSeq, lang],
   )
 
   const businessId = business?.id

@@ -71,6 +71,13 @@
       "when": 1798612319897,
       "tag": "0009_zatca_cleared_xml_pending",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798804120707,
+      "tag": "0010_payment_reminders",
+      "breakpoints": true
     }
   ]
 }
