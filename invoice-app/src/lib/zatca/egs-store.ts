@@ -43,10 +43,10 @@ export async function zatcaUsage(ownerId: string, env: OnboardingEnv, exceptInvo
   return Number((res.rows[0] as { n: number }).n)
 }
 
-/** Credit already given on an invoice by other notes that are signed and not refused. */
-const creditGiven = (originalId: string, exceptNoteId: string) => sql`
-  SELECT coalesce(sum(n.total), 0) FROM invoices n
-   WHERE n.billing_reference_invoice_id = ${originalId} AND n.zatca_kind = 'credit-note' AND n.id <> ${exceptNoteId}
+/** Credit already given on an invoice by other notes that are signed and not refused. Notes sent as a test do not count. */
+const creditGiven = (originalId: string, exceptNoteId: string, env: OnboardingEnv) => sql`
+  SELECT coalesce(sum(n.total), 0) FROM invoices n JOIN egs_units u ON u.id = n.egs_unit_id
+   WHERE u.env = ${env} AND n.billing_reference_invoice_id = ${originalId} AND n.zatca_kind = 'credit-note' AND n.id <> ${exceptNoteId}
      AND n.zatca_status NOT IN ('not_required', 'draft', 'queued', 'rejected')`
 
 export interface CreditCap {
@@ -54,10 +54,11 @@ export interface CreditCap {
   /** Total of the invoice being credited, and of this note. */
   originalTotal: string
   noteTotal: string
+  env: OnboardingEnv
 }
 
 const creditFits = (c: CreditCap, noteId: string) =>
-  sql`(${creditGiven(c.originalId, noteId)}) + ${c.noteTotal}::numeric <= ${c.originalTotal}::numeric`
+  sql`(${creditGiven(c.originalId, noteId, c.env)}) + ${c.noteTotal}::numeric <= ${c.originalTotal}::numeric`
 
 export async function withinCredit(c: CreditCap, noteId: string): Promise<boolean> {
   const res = await db.execute(sql`SELECT (${creditFits(c, noteId)}) AS fits`)

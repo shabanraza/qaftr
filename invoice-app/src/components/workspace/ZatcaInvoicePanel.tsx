@@ -25,6 +25,8 @@ export interface ZatcaInvoiceState {
   /** Sent, or to be sent, to ZATCA's test environment. */
   zatcaTest?: boolean
   clearedXmlMissing?: boolean
+  /** Signed at some time, also as a test. */
+  locked?: boolean
 }
 
 const TEXT = {
@@ -188,6 +190,8 @@ export function ZatcaInvoicePanel({
     if (atLimit && env) trackLimitReached(env)
   }, [atLimit, env])
   if (unsigned && !connected && !codes.length) return null
+  // A note made in a test environment: the server never sends it for real.
+  if (unsigned && !isInvoice && invoice.locked) return null
 
   const s = zatcaStatusCopy(invoice.zatcaStatus, invoice.zatcaTest)
   const Icon = ICON[s.tone]

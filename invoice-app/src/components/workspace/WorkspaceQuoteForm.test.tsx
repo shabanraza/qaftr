@@ -62,6 +62,48 @@ describe('WorkspaceQuoteForm', () => {
     )
   })
 
+  it('does not save the typed customer again when the quote failed and is saved again', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const onCreateQuote = vi.fn(async () => undefined).mockRejectedValueOnce(new Error('offline'))
+    let made = 0
+    const { onCreateClient } = setup({ onCreateQuote, onCreateClient: vi.fn(async () => ({ id: `new${++made}` })) })
+    type('Customer name', 'Walk In')
+    type('Description 1', 'Design')
+    type('Price 1', '100')
+    save()
+    await screen.findByText(/error occurred while saving/)
+    save()
+    await waitFor(() => expect(onCreateQuote).toHaveBeenCalledTimes(2))
+    expect(onCreateClient).toHaveBeenCalledTimes(1)
+    expect(onCreateQuote).toHaveBeenLastCalledWith(expect.objectContaining({ clientId: 'new1' }))
+  })
+
+  it('saves another customer when the name was changed after a failure', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const onCreateQuote = vi.fn(async () => undefined).mockRejectedValueOnce(new Error('offline'))
+    const { onCreateClient } = setup({ onCreateQuote })
+    type('Customer name', 'Walk In')
+    type('Description 1', 'Design')
+    type('Price 1', '100')
+    save()
+    await screen.findByText(/error occurred while saving/)
+    type('Customer name', 'Someone Else')
+    save()
+    await waitFor(() => expect(onCreateQuote).toHaveBeenCalledTimes(2))
+    expect(onCreateClient).toHaveBeenCalledTimes(2)
+  })
+
+  it('has nothing to delete while its only item is empty', () => {
+    setup()
+    const remove = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Remove item 1' })
+    expect(remove().disabled).toBe(true)
+    type('Description 1', 'Design')
+    expect(remove().disabled).toBe(false)
+    fireEvent.click(remove())
+    expect((screen.getByLabelText('Description 1') as HTMLInputElement).value).toBe('')
+    expect(remove().disabled).toBe(true)
+  })
+
   it('links a saved customer without creating another', async () => {
     const { onCreateClient, onCreateQuote } = setup()
     type('Customer', 'c1')

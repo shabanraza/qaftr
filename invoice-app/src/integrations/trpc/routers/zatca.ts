@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull, lt, ne, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { computeInvoiceTotals } from "@zatca/shared";
@@ -254,10 +254,13 @@ export const zatcaRouter = createTRPCRouter({
       const [row] = await db
         .select({ credited: sql<string>`coalesce(sum(${invoices.total}), 0)::text` })
         .from(invoices)
+        .leftJoin(egsUnits, eq(egsUnits.id, invoices.egsUnitId))
         .where(
           and(
             eq(invoices.billingReferenceInvoiceId, original.id),
             eq(invoices.zatcaKind, "credit-note"),
+            // Not notes sent as a test. One without a device is being signed right now.
+            or(isNull(invoices.egsUnitId), eq(egsUnits.env, env)),
             ne(invoices.zatcaStatus, "rejected"),
             ...(beforeSeq === undefined ? [] : [lt(invoices.seqNumber, beforeSeq)]),
           ),

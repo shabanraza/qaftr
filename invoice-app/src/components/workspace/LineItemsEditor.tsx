@@ -57,6 +57,8 @@ type Props = {
   onEdit: () => void
 }
 
+const isEmptyLine = (line: EditorLine) => !line.description.trim() && !line.unitPrice.trim() && ['', '1'].includes(line.qty.trim())
+
 /** The item rows of an invoice or quote. Needs an `@container` around it. */
 export function LineItemsEditor({ lang, lines, setLines, problemsOf, onEdit }: Props) {
   const copy = COPY[lang]
@@ -157,6 +159,7 @@ export function LineItemsEditor({ lang, lines, setLines, problemsOf, onEdit }: P
                   size="icon"
                   className="col-start-4 row-start-1 size-8 text-muted-foreground @2xl:col-start-6"
                   aria-label={`${copy.removeLine} ${index + 1}`}
+                  disabled={lines.length === 1 && isEmptyLine(line)}
                   onClick={() => removeLine(line.id)}
                 >
                   <Trash2 className="size-4" />

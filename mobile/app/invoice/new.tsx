@@ -55,6 +55,12 @@ function toTotalsInput(items: LineItem[]) {
     }));
 }
 
+/** Before VAT, rounded as the saved invoice will be. */
+function lineTotal(item: LineItem) {
+  if (!parseFloat(item.unitPrice)) return 0;
+  return parseFloat(computeInvoiceTotals([item]).subtotal);
+}
+
 export default function NewInvoiceScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -182,7 +188,7 @@ export default function NewInvoiceScreen() {
   }
 
   function handleSave() {
-    if (usage?.limit !== null && usage.remaining === 0) {
+    if (usage && usage.limit !== null && usage.remaining === 0) {
       Alert.alert(t.common.alert, t.invoiceNew.limitReached, [
         { text: t.common.cancel, style: "cancel" },
         { text: t.paywall.title, onPress: () => router.push("/paywall") },
@@ -435,7 +441,7 @@ export default function NewInvoiceScreen() {
                 <RNView style={styles.lineMeta}>
                   <RNText style={styles.lineMetaLabel}>{t.invoiceNew.lineTotal}</RNText>
                   <RNText style={styles.lineMetaValue}>
-                    {formatMoney(calcLine(item), locale)} {t.common.sar}
+                    {formatMoney(lineTotal(item), locale)} {t.common.sar}
                   </RNText>
                 </RNView>
 

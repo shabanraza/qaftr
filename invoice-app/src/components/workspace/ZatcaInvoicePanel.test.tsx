@@ -18,6 +18,13 @@ describe('ZatcaInvoicePanel', () => {
     await waitFor(() => expect(onIssue).toHaveBeenCalled())
   })
 
+  it('does not offer to send a note that was only a test', () => {
+    const { container } = render(
+      <ZatcaInvoicePanel lang="en" invoice={{ ...unsigned, zatcaKind: 'credit-note', locked: true }} connected onIssue={vi.fn()} onRetry={vi.fn()} />,
+    )
+    expect(container.textContent).toBe('')
+  })
+
   it('shows a cleared standard invoice with its counter and no actions', () => {
     render(
       <ZatcaInvoicePanel lang="en" invoice={{ ...unsigned, zatcaStatus: 'cleared', icv: 7, zatcaSubtype: 'standard' }} connected onIssue={vi.fn()} onRetry={vi.fn()} />,
