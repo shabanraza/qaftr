@@ -2,7 +2,8 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { db } from "#/db";
-import { businesses } from "#/db/schema";
+import { businesses, user } from "#/db/schema";
+import { ownerIsPro } from "#/lib/billing/plan";
 import { isSaudiIban, normalizeIban } from "#/lib/workspace/iban";
 import { prepareBusinessProfile, profileErrorMessage } from "#/lib/zatca/party-input";
 import { createTRPCRouter, protectedProcedure } from "../init";
@@ -74,6 +75,22 @@ export const businessRouter = createTRPCRouter({
       .values({ id: crypto.randomUUID(), ownerId: ctx.userId, ...input })
       .returning();
     return created;
+  }),
+
+  /** Payment reminders to customers: Pro, and the owner's address confirmed (customers reply to it). */
+  setPaymentReminders: protectedProcedure.input(z.object({ on: z.boolean() })).mutation(async ({ ctx, input }) => {
+    if (input.on) {
+      if (!(await ownerIsPro(ctx.userId))) throw new TRPCError({ code: "FORBIDDEN", message: "PRO_REQUIRED" });
+      const [owner] = await db.select({ emailVerified: user.emailVerified }).from(user).where(eq(user.id, ctx.userId)).limit(1);
+      if (!owner?.emailVerified) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "EMAIL_NOT_VERIFIED" });
+    }
+    const [saved] = await db
+      .update(businesses)
+      .set({ paymentReminders: input.on, updatedAt: new Date() })
+      .where(eq(businesses.ownerId, ctx.userId))
+      .returning({ paymentReminders: businesses.paymentReminders });
+    if (!saved) throw new TRPCError({ code: "BAD_REQUEST", message: "BUSINESS_REQUIRED" });
+    return { on: saved.paymentReminders };
   }),
 
   uploadLogo: protectedProcedure.input(uploadLogoInput).mutation(async ({ ctx, input }) => {

@@ -49,7 +49,8 @@ For any ZATCA change, read `.claude/skills/zatca-einvoice/SKILL.md` first.
 - Draft invoices never count in sales, VAT, Reports or the CSV file (`isIssued` in `lib/workspace/money-totals.ts`).
 
 - Saudi Arabia is the focus. `/ae` (UAE) stays free tools only: no accounts, no e-invoicing service.
-- Free plan: 3 saved invoices a month. Pro: SAR 39 a month or SAR 349 a year, unlimited. In code the limit is `FREE_INVOICE_LIMIT`; reuse it, never write the number again.
+- Free plan: 3 saved invoices a month. Pro: SAR 39 a month or SAR 349 a year, unlimited. In code the limit is `FREE_INVOICE_LIMIT`; reuse it, never write the number again. Everything that saves an invoice, a converted quote included, calls `requireInvoicePlace` (`lib/billing/plan.ts`) first.
+- Pro also removes the Qaftr line from PDFs and WhatsApp messages, and emails payment reminders to customers (`docs/EMAIL.md`). The Pro card lists only what has shipped.
 - Don't write "VAT included" next to the price until the payment provider confirms it.
 - Never say or imply that ZATCA approves, accredits or endorses Qaftr. `copy-positioning.test.ts` guards this.
 - Freelancer wording belongs only on search-traffic pages.

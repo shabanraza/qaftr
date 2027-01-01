@@ -3,6 +3,7 @@ import { toArabicIndic } from '#/lib/sa/format'
 
 /** Pro prices in SAR. Must match the Polar products and the pricing card. */
 export const PRO_PRICE_SAR = { monthly: 39, yearly: 349 } as const
+const YEARLY_SAVING_SAR = PRO_PRICE_SAR.monthly * 12 - PRO_PRICE_SAR.yearly
 
 export function getBillingCopy(lang: MarketingLang) {
   const n = (v: number) => (lang === 'ar' ? toArabicIndic(String(v)) : String(v))
@@ -16,11 +17,11 @@ export function getBillingCopy(lang: MarketingLang) {
       usage: (used: number, limit: number) =>
         used === 0 ? `لم تحفظ أي فاتورة هذا الشهر (الحد ${n(limit)} فواتير)` : `${n(used)} من ${n(limit)} فواتير هذا الشهر`,
       freeBody: 'تحفظ ٣ فواتير شهرياً مجاناً. برو يفتح الفواتير بلا حد.',
-      proBody: 'فواتير بلا حد، ودعم ذو أولوية.',
+      proBody: 'فواتير بلا حد، وملفات PDF دون اسم قافتر، وتذكيرات دفع تلقائية لعملائك، ودعم ذو أولوية.',
       upgradeTitle: 'رقِّ إلى برو',
       monthly: `${n(PRO_PRICE_SAR.monthly)} ر.س / شهرياً`,
       yearly: `${n(PRO_PRICE_SAR.yearly)} ر.س / سنوياً`,
-      yearlyHint: 'وفّر ٢٥٪ مع الدفع السنوي',
+      yearlyHint: `وفّر ${n(YEARLY_SAVING_SAR)} ر.س في السنة مع الدفع السنوي`,
       opening: 'جارٍ فتح صفحة الدفع…',
       payNote:
         'الدفع آمن عبر Polar (بائع مسجّل). نقبل بطاقات Visa وMastercard وApple Pay. يمكنك الإلغاء في أي وقت، وتبقى برو فعّالة حتى نهاية الفترة المدفوعة.',
@@ -49,11 +50,11 @@ export function getBillingCopy(lang: MarketingLang) {
     proName: 'Pro',
     usage: (used: number, limit: number) => `${used} of ${limit} invoices this month`,
     freeBody: 'Save 3 invoices a month for free. Pro unlocks unlimited invoices.',
-    proBody: 'Unlimited invoices and priority support.',
+    proBody: 'Unlimited invoices, PDFs without the Qaftr name, automatic payment reminders to your customers, and priority support.',
     upgradeTitle: 'Upgrade to Pro',
     monthly: `${PRO_PRICE_SAR.monthly} SAR / month`,
     yearly: `${PRO_PRICE_SAR.yearly} SAR / year`,
-    yearlyHint: 'Save 25% with yearly billing',
+    yearlyHint: `Save SAR ${YEARLY_SAVING_SAR} a year with yearly billing`,
     opening: 'Opening checkout…',
     payNote:
       'Secure payment through Polar (merchant of record). We accept Visa, Mastercard and Apple Pay. Cancel anytime; Pro stays on until the end of the paid period.',

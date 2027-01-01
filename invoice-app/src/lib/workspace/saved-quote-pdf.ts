@@ -12,6 +12,8 @@ interface SavedQuote {
   vatAmount: string
   total: string
   notes: string | null
+  /** Pro: no Qaftr line. */
+  hideBranding?: boolean
   business: (Parameters<typeof sellerAddress>[0] & { nameAr: string; nameEn: string | null; vatNumber: string | null }) | null
   client: (Parameters<typeof formatPartyAddress>[0] & { name: string; vatNumber: string | null }) | null
   lineItems: { description: string; qty: string; unitPrice: string; lineTotal: string }[]
@@ -41,7 +43,7 @@ export function savedQuoteHtml(quote: SavedQuote, lang: MarketingLang): string {
       lines: quote.lineItems,
       terms: quote.notes ?? '',
     },
-    { forPdf: true, saved: quote },
+    { forPdf: true, saved: quote, hideBranding: quote.hideBranding },
   )
 }
 

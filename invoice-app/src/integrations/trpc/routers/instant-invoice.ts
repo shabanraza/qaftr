@@ -1,4 +1,4 @@
-import { and, eq, gte, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import {
@@ -9,12 +9,12 @@ import {
   validateSaudiVatNumber,
 } from "@zatca/shared";
 import { db } from "#/db";
-import { businesses, clients, entitlements, invoices, lineItems } from "#/db/schema";
+import { businesses, clients, invoices, lineItems } from "#/db/schema";
 import { createTRPCRouter, protectedProcedure } from "../init";
 import { requirePriceDecimals } from "../errors";
 import { isUniqueViolation, nextInvoiceSeq } from "../invoice-seq";
 import { initialZatcaStatus } from "#/lib/zatca/queue";
-import { FREE_INVOICE_LIMIT, startOfCurrentMonth } from "#/lib/billing/free-plan";
+import { requireInvoicePlace } from "#/lib/billing/plan";
 import { numberForSavedInvoice } from "#/lib/instant-invoice/invoice-number";
 
 const lineItemInput = z.object({
@@ -95,25 +95,7 @@ export const instantInvoiceRouter = createTRPCRouter({
       throw new TRPCError({ code: "BAD_REQUEST", message: "INVALID_INVOICE_TOTALS" });
     }
 
-    const [entitlement] = await db
-      .select()
-      .from(entitlements)
-      .where(eq(entitlements.ownerId, ctx.userId))
-      .limit(1);
-
-    const isPro = entitlement?.plan === "pro" && entitlement.status === "active";
-    if (!isPro) {
-      const monthStart = startOfCurrentMonth();
-
-      const [countRow] = await db
-        .select({ count: sql<number>`count(*)::int` })
-        .from(invoices)
-        .where(and(eq(invoices.ownerId, ctx.userId), gte(invoices.createdAt, monthStart)));
-
-      if ((countRow?.count ?? 0) >= FREE_INVOICE_LIMIT) {
-        throw new TRPCError({ code: "FORBIDDEN", message: "FREE_INVOICE_LIMIT" });
-      }
-    }
+    await requireInvoicePlace(ctx.userId);
 
     const [existingBusiness] = await db
       .select()

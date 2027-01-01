@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
+import { getBillingCopy } from '#/lib/billing/copy'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTRPC } from '#/integrations/trpc/react'
@@ -51,6 +52,7 @@ function WorkspaceQuoteDetailPage() {
   const search = lang === 'en' ? { lang: 'en' as const } : {}
 
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  const [limitHit, setLimitHit] = useState(false)
   const [isConverting, setIsConverting] = useState(false)
   const [downloading, setDownloading] = useState(false)
   const pdfCopy = getInstantInvoiceCopy(lang)
@@ -95,9 +97,15 @@ function WorkspaceQuoteDetailPage() {
   const handleConvert = async () => {
     setIsConverting(true)
     setErrorMsg(null)
+    setLimitHit(false)
     try {
       await convertMutation.mutateAsync({ id })
     } catch (err) {
+      if (err instanceof Error && err.message === 'FREE_INVOICE_LIMIT') {
+        setLimitHit(true)
+        setErrorMsg(pdfCopy.errors.FREE_INVOICE_LIMIT!)
+        return
+      }
       console.error(err)
       setErrorMsg(isArabic ? 'فشل تحويل عرض السعر إلى فاتورة.' : 'Failed to convert quote to invoice.')
     } finally {
@@ -108,6 +116,7 @@ function WorkspaceQuoteDetailPage() {
   async function handleDownload() {
     if (!quote) return
     setErrorMsg(null)
+    setLimitHit(false)
     setDownloading(true)
     try {
       await downloadQuotePdf(quote, lang)
@@ -239,7 +248,19 @@ function WorkspaceQuoteDetailPage() {
       >
       {errorMsg ? (
         <Alert variant="destructive">
-          <AlertDescription>{errorMsg}</AlertDescription>
+          <AlertDescription>
+            <p>
+              {errorMsg}
+              {limitHit ? (
+                <>
+                  {' '}
+                  <Link to="/workspace/billing" search={search} className="font-semibold text-primary underline">
+                    {getBillingCopy(lang).upgradeLink}
+                  </Link>
+                </>
+              ) : null}
+            </p>
+          </AlertDescription>
         </Alert>
       ) : null}
 

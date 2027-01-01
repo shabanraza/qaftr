@@ -4,6 +4,7 @@ import { TRPCError } from "@trpc/server";
 import { db } from "#/db";
 import { quotes, quoteLineItems, businesses, clients, invoices, lineItems, invoiceEvents } from "#/db/schema";
 import { checkSavedTotals, computeInvoiceTotals, totalsMatch } from "@zatca/shared";
+import { ownerIsPro, requireInvoicePlace } from "#/lib/billing/plan";
 import { resolveZatcaEnv } from "#/lib/zatca/egs-records";
 import { initialZatcaStatus } from "#/lib/zatca/queue";
 import { createTRPCRouter, protectedProcedure } from "../init";
@@ -62,7 +63,7 @@ export const quotesRouter = createTRPCRouter({
         throw new TRPCError({ code: "NOT_FOUND", message: "QUOTE_NOT_FOUND" });
       }
 
-      const [items, businessRows, clientRows] = await Promise.all([
+      const [items, businessRows, clientRows, hideBranding] = await Promise.all([
         db
           .select()
           .from(quoteLineItems)
@@ -82,6 +83,7 @@ export const quotesRouter = createTRPCRouter({
               .where(and(eq(clients.id, quote.clientId), eq(clients.ownerId, ctx.userId)))
               .limit(1)
           : Promise.resolve([]),
+        ownerIsPro(ctx.userId),
       ]);
 
       return {
@@ -89,6 +91,8 @@ export const quotesRouter = createTRPCRouter({
         lineItems: items,
         business: businessRows[0] ?? null,
         client: clientRows[0] ?? null,
+        /** Pro: no Qaftr line on the PDF. */
+        hideBranding,
       };
     }),
 
@@ -235,6 +239,8 @@ export const quotesRouter = createTRPCRouter({
           message: "QUOTE_HAS_NO_ITEMS",
         });
       }
+
+      await requireInvoicePlace(ctx.userId);
 
       // The amounts the customer accepted, as they are. ZATCA refuses VAT the way older
       // code rounded it, so that halala is corrected, but only for a live connection: a test

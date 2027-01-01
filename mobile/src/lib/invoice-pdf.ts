@@ -12,6 +12,8 @@ export interface InvoiceForPdf {
   total: string;
   currency: string;
   notes: string | null;
+  /** Pro: no Qaftr line. */
+  hideBranding?: boolean;
   business: {
     nameAr: string;
     nameEn: string | null;
@@ -273,9 +275,9 @@ export async function buildInvoiceHtml(invoice: InvoiceForPdf): Promise<string> 
 
 ${invoice.notes ? `<div class="notes-section"><div class="notes-label">ملاحظات</div><div>${invoice.notes}</div></div>` : ""}
 
-<div class="footer">
+${invoice.hideBranding ? "" : `<div class="footer">
   تم إنشاء هذه الفاتورة بواسطة قافتر · متوافقة مع متطلبات زاتكا — المرحلة الأولى
-</div>
+</div>`}
 
 </body>
 </html>`;

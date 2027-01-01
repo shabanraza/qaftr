@@ -56,6 +56,7 @@ import { WhatsAppIcon } from "#/components/ui/whatsapp-icon";
 import { Button } from "#/components/ui/button";
 import { Spinner } from "#/components/ui/spinner";
 import { AuthGateDialog } from "./AuthGateDialog";
+import { useHideBranding } from "#/lib/billing/use-hide-branding";
 import { track } from "#/lib/analytics/track";
 import type { InvoiceToolName } from "#/lib/analytics/track";
 import { InvoiceSheet } from "./InvoiceSheet";
@@ -86,6 +87,7 @@ export function InstantInvoiceTool({ lang = "ar", onBand = false, className }: I
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const { data: session, isPending: sessionPending } = authClient.useSession();
+  const hideBranding = useHideBranding(Boolean(session?.user));
 
   const [draft, setDraft] = useState<InstantInvoiceDraft>(() => createEmptyDraft(FIRST_INVOICE_TYPE));
   const [hasHydrated, setHasHydrated] = useState(false);
@@ -317,7 +319,7 @@ export function InstantInvoiceTool({ lang = "ar", onBand = false, className }: I
       }
       const exportDate = draft.issuedAt ? new Date(draft.issuedAt) : new Date();
       setIssueDate(exportDate);
-      await downloadInvoicePdf(draftToPdfInvoice(printed, totals, seqNumber, exportDate), lang);
+      await downloadInvoicePdf({ ...draftToPdfInvoice(printed, totals, seqNumber, exportDate), hideBranding }, lang);
       finish("downloaded", exportDate);
       track("invoice_pdf_download", {
         tool: analyticsTool(),
@@ -345,7 +347,7 @@ export function InstantInvoiceTool({ lang = "ar", onBand = false, className }: I
     }
     const exportDate = draft.issuedAt ? new Date(draft.issuedAt) : new Date();
     setIssueDate(exportDate);
-    openWhatsAppShare(draftToPdfInvoice(printed, totals, seqNumber, exportDate), lang);
+    openWhatsAppShare({ ...draftToPdfInvoice(printed, totals, seqNumber, exportDate), hideBranding }, lang);
     finish("shared", exportDate);
     track("whatsapp_share", { tool: analyticsTool() });
   }

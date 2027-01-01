@@ -22,13 +22,13 @@ vi.mock('#/lib/auth-client', () => ({
   authClient: { useSession: () => ({ data: account.session, isPending: account.sessionPending }), getSession: account.getSession },
 }))
 vi.mock('#/integrations/trpc/react', () => ({
-  useTRPC: () => ({ instantInvoice: { save: { mutationOptions: () => ({}) }, nextNumber: { queryOptions: () => ({ of: 'number' }) } },
+  useTRPC: () => ({ billing: { getUsage: { queryOptions: () => ({ of: 'usage' }) } }, instantInvoice: { save: { mutationOptions: () => ({}) }, nextNumber: { queryOptions: () => ({ of: 'number' }) } },
     zatca: { status: { queryOptions: () => ({ of: 'zatca' }) } } }),
 }))
 vi.mock('@tanstack/react-query', () => ({
   useQueryClient: () => ({ fetchQuery: account.fetchZatca }),
   useMutation: () => ({ mutateAsync: (input: unknown) => account.save(input as never), isPending: false }),
-  useQuery: ({ of }: { of: string }) => ({ data: of === 'zatca' ? account.zatca : account.nextNumber, isLoading: of === 'zatca' && account.zatcaLoading }),
+  useQuery: ({ of }: { of: string }) => ({ data: of === 'usage' ? undefined : of === 'zatca' ? account.zatca : account.nextNumber, isLoading: of === 'zatca' && account.zatcaLoading }),
 }))
 vi.mock('#/components/instant-invoice/AuthGateDialog', () => ({
   AuthGateDialog: ({ open, onSuccess }: { open: boolean; onSuccess: () => void }) =>

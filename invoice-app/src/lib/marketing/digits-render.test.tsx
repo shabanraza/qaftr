@@ -18,7 +18,7 @@ vi.mock('#/lib/auth-client', () => ({
   authClient: { useSession: () => ({ data: null }), getSession: vi.fn() },
 }))
 vi.mock('#/integrations/trpc/react', () => ({
-  useTRPC: () => ({ instantInvoice: { save: { mutationOptions: () => ({}) }, nextNumber: { queryOptions: () => ({}) } }, zatca: { status: { queryOptions: () => ({}) } } }),
+  useTRPC: () => ({ billing: { getUsage: { queryOptions: () => ({ of: 'usage' }) } }, instantInvoice: { save: { mutationOptions: () => ({}) }, nextNumber: { queryOptions: () => ({}) } }, zatca: { status: { queryOptions: () => ({}) } } }),
 }))
 vi.mock('@tanstack/react-query', () => ({
   useQueryClient: () => ({ fetchQuery: vi.fn() }),

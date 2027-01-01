@@ -9,6 +9,8 @@ export interface UnsubscribeDeps {
   secret: string
   now: Date
   markUnsubscribed: (userId: string, at: Date) => Promise<boolean>
+  /** A customer who no longer wants payment reminders from one business. */
+  stopClientReminders: (clientId: string, at: Date) => Promise<void>
 }
 
 function page(body: { ar: string; en: string }, form = ''): string {
@@ -24,9 +26,11 @@ function html(content: string, status = 200): Response {
 
 export async function handleUnsubscribe(request: Request, deps: UnsubscribeDeps): Promise<Response> {
   const url = new URL(request.url)
-  const userId = url.searchParams.get('u') ?? ''
+  const clientId = url.searchParams.get('c')
+  const param = clientId === null ? 'u' : 'c'
+  const id = clientId ?? url.searchParams.get('u') ?? ''
   const sig = url.searchParams.get('s') ?? ''
-  const valid = userId.length > 0 && userId.length <= 200 && (await verifyUnsubscribe(userId, sig, deps.secret))
+  const valid = id.length > 0 && id.length <= 200 && (await verifyUnsubscribe(id, sig, deps.secret, clientId === null ? 'unsubscribe' : 'stop-reminders'))
   if (!valid) {
     return html(
       page({
@@ -38,7 +42,16 @@ export async function handleUnsubscribe(request: Request, deps: UnsubscribeDeps)
   }
 
   if (request.method === 'POST') {
-    await deps.markUnsubscribed(userId, deps.now)
+    if (clientId !== null) {
+      await deps.stopClientReminders(id, deps.now)
+      return html(
+        page({
+          ar: 'تم. لن تصلك تذكيرات الدفع من هذا البائع بعد الآن.',
+          en: "Done. You won't get payment reminders from this seller again.",
+        }),
+      )
+    }
+    await deps.markUnsubscribed(id, deps.now)
     return html(
       page({
         ar: 'تم. لن نرسل لك رسائل تذكير بعد الآن. ستصلك فقط رسائل الحساب مثل إعادة تعيين كلمة المرور.',
@@ -49,7 +62,7 @@ export async function handleUnsubscribe(request: Request, deps: UnsubscribeDeps)
 
   // Built from the verified values only, never the raw query string.
   const action = new URL(url.pathname, url.origin)
-  action.searchParams.set('u', userId)
+  action.searchParams.set(param, id)
   action.searchParams.set('s', sig)
   const actionAttr = `${action.pathname}${action.search}`
     .replace(/&/g, '&amp;')
@@ -58,10 +71,9 @@ export async function handleUnsubscribe(request: Request, deps: UnsubscribeDeps)
     .replace(/>/g, '&gt;')
   return html(
     page(
-      {
-        ar: 'هل تريد إيقاف رسائل التذكير من قافتر؟',
-        en: 'Stop reminder emails from Qaftr?',
-      },
+      clientId === null
+        ? { ar: 'هل تريد إيقاف رسائل التذكير من قافتر؟', en: 'Stop reminder emails from Qaftr?' }
+        : { ar: 'هل تريد إيقاف تذكيرات الدفع من هذا البائع؟', en: 'Stop payment reminders from this seller?' },
       `<form method="post" action="${actionAttr}"><button type="submit" style="background:#0f5132;color:#fff;border:none;padding:10px 18px;border-radius:6px;font-size:15px;cursor:pointer">إيقاف التذكيرات · Stop reminders</button></form>`,
     ),
   )

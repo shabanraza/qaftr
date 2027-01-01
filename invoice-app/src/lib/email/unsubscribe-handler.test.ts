@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { handleUnsubscribe } from './unsubscribe-handler'
-import { unsubscribeUrl } from './unsubscribe'
+import { stopRemindersUrl, unsubscribeUrl } from './unsubscribe'
 
 const secret = 'test-secret-0123456789'
 const now = new Date('2026-12-20T06:00:00Z')
@@ -10,7 +10,7 @@ async function link(userId = 'u1') {
 }
 
 function deps() {
-  return { secret, now, markUnsubscribed: vi.fn().mockResolvedValue(true) }
+  return { secret, now, markUnsubscribed: vi.fn().mockResolvedValue(true), stopClientReminders: vi.fn(async () => {}) }
 }
 
 describe('handleUnsubscribe', () => {
@@ -52,5 +52,31 @@ describe('handleUnsubscribe', () => {
   it('rejects a link with missing params', async () => {
     const res = await handleUnsubscribe(new Request('https://qaftr.com/api/email/unsubscribe'), deps())
     expect(res.status).toBe(400)
+  })
+})
+
+describe('a customer stopping payment reminders', () => {
+  const call = async (method: string, edit = (u: string) => u) => {
+    const stopClientReminders = vi.fn(async () => {})
+    const markUnsubscribed = vi.fn(async () => true)
+    const url = edit(await stopRemindersUrl('https://qaftr.com', 'c1', 'secret'))
+    const res = await handleUnsubscribe(new Request(url, { method }), { secret: 'secret', now: new Date(), markUnsubscribed, stopClientReminders })
+    return { res, stopClientReminders, markUnsubscribed }
+  }
+
+  it('asks on GET and stops on POST, for that customer only', async () => {
+    const get = await call('GET')
+    expect(get.stopClientReminders).not.toHaveBeenCalled()
+    expect(await get.res.text()).toContain('?c=c1&amp;s=')
+    const post = await call('POST')
+    expect(post.res.status).toBe(200)
+    expect(post.stopClientReminders).toHaveBeenCalledWith('c1', expect.any(Date))
+    expect(post.markUnsubscribed).not.toHaveBeenCalled()
+  })
+
+  it('refuses the same signature used for a user account', async () => {
+    const { res, markUnsubscribed } = await call('POST', (u) => u.replace('c=c1', 'u=c1'))
+    expect(res.status).toBe(400)
+    expect(markUnsubscribed).not.toHaveBeenCalled()
   })
 })

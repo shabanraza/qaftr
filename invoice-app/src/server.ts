@@ -1,8 +1,8 @@
 /**
  * Worker entry: TanStack Start's request handler plus the cron trigger that
  * resends signed invoices ZATCA has not accepted yet (lib/zatca/resubmit.ts) and,
- * once a day, sends the one-week reminder email (lib/email/nudge.ts).
- * Both are wrapped for error reporting (off without a Sentry DSN).
+ * once a day, sends the one-week reminder email (lib/email/nudge.ts) and Pro
+ * payment reminders (lib/email/payment-reminders.ts). All are wrapped for error reporting (off without a Sentry DSN).
  */
 import { withSentry } from '@sentry/cloudflare'
 import {
@@ -22,6 +22,8 @@ import { handleFetch } from '#/lib/worker-fetch'
 import { emailSiteUrl } from '#/lib/email/auth-hooks'
 import { runNudge, shouldRunNudge } from '#/lib/email/nudge'
 import { findNudgeCandidates, markNudgeSent } from '#/lib/email/nudge-db'
+import { runPaymentReminders } from '#/lib/email/payment-reminders'
+import { claimReminder, findDueReminders, logReminder, releaseReminder } from '#/lib/email/payment-reminders-db'
 import { sendEmail } from '#/lib/email/send'
 
 const startHandler = createStartHandler((ctx) => {
@@ -54,6 +56,23 @@ async function scheduledNudge(now: Date): Promise<void> {
   console.log('[email] nudge run', JSON.stringify(summary))
 }
 
+/** The same daily run: reminds customers of Pro businesses about due invoices. */
+async function scheduledPaymentReminders(now: Date): Promise<void> {
+  const secret = process.env.BETTER_AUTH_SECRET
+  if (!secret || !shouldRunNudge(now)) return
+  const summary = await runPaymentReminders({
+    findDue: findDueReminders,
+    claim: claimReminder,
+    release: releaseReminder,
+    log: logReminder,
+    send: sendEmail,
+    siteUrl: emailSiteUrl(),
+    secret,
+    now,
+  })
+  console.log('[email] payment reminders', JSON.stringify(summary))
+}
+
 const worker = {
   fetch: (request: Request, _env: unknown, ctx: WorkerContext) =>
     handleFetch(request, ctx, startHandler),
@@ -68,6 +87,10 @@ const worker = {
       scheduledNudge(new Date(controller.scheduledTime ?? Date.now())).catch((e: unknown) => {
         captureServerError(e, 'cron')
         console.error('[email] nudge crashed', (e as Error).message)
+      }),
+      scheduledPaymentReminders(new Date(controller.scheduledTime ?? Date.now())).catch((e: unknown) => {
+        captureServerError(e, 'cron')
+        console.error('[email] payment reminders crashed', (e as Error).message)
       }),
     ])
   },

@@ -21,7 +21,7 @@ async function refusal(response: Response): Promise<Error> {
 export async function sendEmail(
   to: string,
   content: EmailContent,
-  opts: { headers?: Record<string, string>; apiKey?: string; fetchFn?: typeof fetch } = {},
+  opts: { headers?: Record<string, string>; replyTo?: string; fromName?: string; apiKey?: string; fetchFn?: typeof fetch } = {},
 ): Promise<{ sent: boolean }> {
   const apiKey = opts.apiKey ?? process.env.RESEND_API_KEY
   if (!apiKey) {
@@ -34,8 +34,8 @@ export async function sendEmail(
       method: 'POST',
       headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        from: EMAIL_FROM,
-        reply_to: EMAIL_REPLY_TO,
+        from: opts.fromName ? `"${opts.fromName}" <noreply@qaftr.com>` : EMAIL_FROM,
+        reply_to: opts.replyTo ?? EMAIL_REPLY_TO,
         to,
         subject: content.subject,
         html: content.html,

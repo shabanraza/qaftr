@@ -7,6 +7,7 @@ import {
   numeric,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -178,6 +179,8 @@ export const businesses = pgTable("businesses", {
   // Printed on invoices so customers know where to pay.
   bankName: text("bank_name"),
   iban: text(),
+  /** Pro: email customers when an invoice is due (lib/email/payment-reminders.ts). */
+  paymentReminders: boolean("payment_reminders").notNull().default(false),
   // Highest number among deleted invoices, so it is never given out again.
   lastDeletedInvoiceSeq: integer("last_deleted_invoice_seq").notNull().default(0),
   createdAt: timestamp("created_at").notNull().defaultNow(),
@@ -204,6 +207,8 @@ export const clients = pgTable("clients", {
   district: text(),
   city: text(),
   postalCode: text("postal_code"),
+  /** The customer used the link in a payment reminder to stop them. */
+  remindersStoppedAt: timestamp("reminders_stopped_at"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
@@ -478,10 +483,23 @@ export const invoiceEvents = pgTable("invoice_events", {
     .notNull()
     .references(() => user.id, { onDelete: "cascade" }),
   type: text("type").notNull(), // 'created' | 'reminder_sent' | 'status_changed'
-  channel: text("channel"), // 'whatsapp' | 'system'
+  channel: text("channel"), // 'whatsapp' | 'email' | 'system'
   notes: text("notes"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
+
+/** One row per payment reminder, written before it is sent, so none goes out twice. */
+export const paymentReminders = pgTable(
+  "payment_reminders",
+  {
+    invoiceId: text("invoice_id")
+      .notNull()
+      .references(() => invoices.id, { onDelete: "cascade" }),
+    stage: text().$type<"due" | "late">().notNull(),
+    sentAt: timestamp("sent_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.invoiceId, t.stage] })],
+);
 
 // ---------------------------------------------------------------------------
 // Accountant seat: an accountant gets read-only access to client businesses.

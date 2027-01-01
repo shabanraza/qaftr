@@ -55,6 +55,14 @@ describe.each(['en', 'ar'] as const)('pricing (%s)', (lang) => {
     expect(pro.getByText(copy.pro.monthlyAlso(n(PRO_PRICE_SAR.monthly)))).toBeTruthy()
   })
 
+  it('says what a year saves, and how to cancel or get money back right after the button', async () => {
+    const { pro } = await show()
+    expect(pro.getByText(new RegExp(n(PRO_PRICE_SAR.monthly * 12 - PRO_PRICE_SAR.yearly)))).toBeTruthy()
+    const button = pro.getByRole('button')
+    expect(button.compareDocumentPosition(pro.getByTestId('pro-terms'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(pro.getByTestId('pro-terms').compareDocumentPosition(pro.getByText(copy.pro.features[0]!))).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  })
+
   it('makes no invented claim', async () => {
     await show()
     expect(document.body.textContent).not.toMatch(/most popular|VAT included|شامل الضريبة|الأكثر/i)

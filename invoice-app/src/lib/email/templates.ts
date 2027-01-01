@@ -2,6 +2,9 @@
  * Transactional email content. Every email is bilingual: Arabic first (rtl),
  * then English, with both html and text parts. Names are escaped in html.
  */
+import { formatMoney } from '#/lib/instant-invoice/copy'
+import { formatSaDate } from '#/lib/sa/format'
+
 export interface EmailContent {
   subject: string
   html: string
@@ -150,6 +153,58 @@ export function nudgeEmail({
       ],
       links: [['Create your next invoice', newInvoice]],
       footer: `This is a one-time reminder. To stop reminders: ${unsubscribeUrl}`,
+    },
+  )
+}
+
+/** A business name that is safe as the display name of the sender. */
+export function senderName(business: string): string {
+  return `${business.replace(/["<>@\\\s]+/g, ' ').trim().slice(0, 60)} via Qaftr`.trim()
+}
+
+/** From a Pro business to its customer (payment-reminders.ts). Replies go to the business. */
+export function paymentReminderEmail(r: {
+  stage: 'due' | 'late'
+  seqNumber: number
+  total: string
+  dueDay: string
+  businessAr: string
+  businessEn: string | null
+  bankName: string | null
+  iban: string | null
+  clientName: string
+  stopUrl: string
+}): EmailContent {
+  const number = `INV-${String(r.seqNumber).padStart(3, '0')}`
+  const businessEn = r.businessEn?.trim() || r.businessAr
+  const late = r.stage === 'late'
+  const bank = (label: string, iban: string) => (r.iban ? [`${label}: ${r.bankName ? `${r.bankName}, ` : ''}${iban} ${r.iban}`] : [])
+  const [dueAr, dueEn] = [formatSaDate(r.dueDay, 'ar'), formatSaDate(r.dueDay, 'en')]
+  return build(
+    `تذكير بالفاتورة ${number} من ${r.businessAr} | Invoice ${number} from ${businessEn}`,
+    {
+      greeting: `مرحباً ${r.clientName}،`,
+      paragraphs: [
+        late
+          ? `كانت الفاتورة ${number} من ${r.businessAr} بمبلغ ${formatMoney(r.total, 'ar')} مستحقة في ${dueAr}، ولم تُسجَّل مدفوعة بعد.`
+          : `الفاتورة ${number} من ${r.businessAr} بمبلغ ${formatMoney(r.total, 'ar')} مستحقة في ${dueAr}.`,
+        ...bank('للتحويل البنكي', 'الآيبان'),
+        'إذا دفعتها، فتجاهل هذه الرسالة. ولأي سؤال، رُدّ عليها لتصل إلى البائع.',
+      ],
+      links: [],
+      footer: `أُرسلت عبر قافتر نيابةً عن ${r.businessAr}. لإيقاف هذه التذكيرات: ${r.stopUrl}`,
+    },
+    {
+      greeting: `Hello ${r.clientName},`,
+      paragraphs: [
+        late
+          ? `Invoice ${number} from ${businessEn} for ${formatMoney(r.total, 'en')} was due on ${dueEn} and is not marked as paid yet.`
+          : `Invoice ${number} from ${businessEn} for ${formatMoney(r.total, 'en')} is due on ${dueEn}.`,
+        ...bank('Bank transfer', 'IBAN'),
+        'If you have paid, ignore this email. For any question, reply to it and the seller will get your message.',
+      ],
+      links: [],
+      footer: `Sent through Qaftr for ${businessEn}. To stop these reminders: ${r.stopUrl}`,
     },
   )
 }

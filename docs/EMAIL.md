@@ -5,7 +5,8 @@ Code: `invoice-app/src/lib/email/`, sent through the Resend API with the
 addresses in the account.
 
 Every email:
-- is from `Qaftr <noreply@qaftr.com>`, with replies going to `support@qaftr.com`;
+- is from `Qaftr <noreply@qaftr.com>`, with replies going to `support@qaftr.com` (payment reminders carry the
+  business's name, and replies go to its owner);
 - is bilingual, Arabic first;
 - has both an HTML and a text part.
 
@@ -16,6 +17,17 @@ Every email:
 | Welcome + confirm email | On signup (`emailVerification.sendOnSignUp`). The confirm link is valid for 24 hours, signs the user in and lands on `/workspace`. Login never requires a confirmed email. | `auth-hooks.ts` `sendWelcome` |
 | Password reset | "Forgot password?" in the sign-in dialog. The link is valid for 1 hour and opens `/reset-password`. Resetting signs out other sessions. The dialog always shows the same message, so it never reveals whether an address has an account. | `auth-hooks.ts` `sendResetPassword` |
 | One reminder | Daily, in the 06:00 UTC cron run (09:00 Riyadh), to users who have exactly 1 invoice created at least 7 days ago, have never been reminded, and haven't unsubscribed. At most 50 per run, and once per user. | `nudge.ts`, `nudge-db.ts`, `src/server.ts` |
+| Payment reminder (Pro) | In the same daily run, to the customer of an unpaid invoice: on its due date and 7 days later, each up to 2 days late if a run was missed or full. At most 40 per run, because password resets share Resend's daily limit. | `payment-reminders.ts`, `payment-reminders-db.ts` |
+
+### Payment reminders
+
+- The owner turns them on in Settings (`businesses.payment_reminders`, off by default). It needs Pro and a
+  confirmed email address, because customers reply to it. They stop when Pro ends.
+- Never sent for drafts, credit or debit notes, invoices with a credit note, or invoices ZATCA has not
+  accepted yet.
+- A row in `payment_reminders` is written before each email, so none goes out twice; it is removed if the
+  email was not sent.
+- `bun scripts/payment-reminders-check.ts` checks who gets one on the dev database. It sends nothing.
 
 ## Unsubscribe
 
@@ -24,6 +36,8 @@ Every email:
   unsubscribe in mail clients.
 - GET shows a confirm button and never unsubscribes, because link scanners follow GETs. POST
   sets `email_prefs.unsubscribed_at`.
+- A payment reminder has the same kind of link for the customer (`?c=…&s=…`, signed for that purpose only). POST
+  sets `clients.reminders_stopped_at`: that business's reminders to that customer stop.
 - Account emails (password reset, confirm) are still sent.
 
 ## When email is not set up
