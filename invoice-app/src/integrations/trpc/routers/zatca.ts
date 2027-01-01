@@ -6,7 +6,7 @@ import { ZATCA_SANDBOX_OTP, createZatcaClient } from "@zatca/shared/zatca-phase2
 import { db } from "#/db";
 import { businesses, egsUnits, entitlements, invoices, lineItems, zatcaCredentials } from "#/db/schema";
 import { keyRingFromProcessEnv } from "#/lib/zatca/credential-crypto";
-import { resolveZatcaEnv, toEgsRecords, toRenewalRecords } from "#/lib/zatca/egs-records";
+import { mayConnect, resolveZatcaEnv, toEgsRecords, toRenewalRecords } from "#/lib/zatca/egs-records";
 import { buildZatcaStatus } from "#/lib/zatca/status";
 import { OnboardingError, onboardEgs, renewEgs } from "#/lib/zatca/onboarding";
 import type { OnboardingEnv } from "#/lib/zatca/onboarding";
@@ -126,6 +126,8 @@ export const zatcaRouter = createTRPCRouter({
     // A business that changed its VAT number is another taxpayer to ZATCA: it needs a new device.
     const replaces = existing && unitProblem(existing, business.vatNumber, new Date()) === "VAT_NUMBER_CHANGED" ? existing : null;
     if (existing && !replaces) throw new TRPCError({ code: "CONFLICT", message: "EGS_ALREADY_ACTIVE" });
+
+    if (!mayConnect(env, business.vatNumber, process.env)) throw new TRPCError({ code: "FORBIDDEN", message: "ZATCA_NOT_OPEN" });
 
     // Fail before calling ZATCA if the KEK secrets are missing.
     const ring = keyRingFromProcessEnv();

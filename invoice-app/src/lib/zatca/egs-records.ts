@@ -3,6 +3,7 @@
  * deployment talks to, who may onboard, and the rows to insert (secrets
  * sealed with envelope encryption before they leave this module).
  */
+import { normalizeSaudiVatNumber, validateSaudiVatNumber } from '@zatca/shared'
 import { FIRST_INVOICE_PIH } from '@zatca/shared/zatca-phase2'
 import { sealCredentialSecrets } from './credential-crypto'
 import type { KeyRing, SealedCredentialSecrets } from './credential-crypto'
@@ -16,11 +17,17 @@ export function resolveZatcaEnv(env: Record<string, string | undefined>): Onboar
   return ENVS.find((e) => e === v) ?? null
 }
 
-export type OnboardingGateCode = 'ZATCA_DISABLED'
-
-/** Every plan may connect; the free plan has a sending allowance instead (allowance.ts). */
-export function onboardingGate(p: { env: OnboardingEnv | null }): OnboardingGateCode | null {
-  return p.env ? null : 'ZATCA_DISABLED'
+/**
+ * May this business make a new connection? Anyone may try the test environments.
+ * In production, invoices are real: only VAT numbers in ZATCA_PRODUCTION_VAT_NUMBERS
+ * (separated by commas), or everyone once it is "all". Missing = nobody.
+ * A business already connected keeps working whatever the list says.
+ */
+export function mayConnect(env: OnboardingEnv, vatNumber: string | null | undefined, vars: Record<string, string | undefined>): boolean {
+  if (env !== 'production') return true
+  const list = vars.ZATCA_PRODUCTION_VAT_NUMBERS?.trim() ?? ''
+  if (list.toLowerCase() === 'all') return true
+  return validateSaudiVatNumber(vatNumber ?? '') && list.split(',').map(normalizeSaudiVatNumber).includes(normalizeSaudiVatNumber(vatNumber ?? ''))
 }
 
 export interface EgsUnitRow {

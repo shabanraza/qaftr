@@ -55,6 +55,9 @@ rule, and is not presented to users as one.
    (`lib/zatca/egs-records.ts`), and a "Connect to ZATCA" card on `/workspace/business`. The deployment's environment comes from
    the `ZATCA_ENV` secret (`sandbox` | `simulation` | `production`; unset = feature hidden). Every plan may connect. The sandbox uses
    the documented test OTP and VAT number; simulation and production need the customer's Fatoora OTP.
+   - **Production opens in stages:** a new connection to production needs the business's VAT number in the `ZATCA_PRODUCTION_VAT_NUMBERS`
+     secret (separated by commas), or `all` to open it to everyone. Without the secret nobody can connect. Others see a note to write to
+     support. A business already connected keeps sending and renewing whatever the list says.
    - **Renewal:** `zatca.renew` gets a new certificate with a new OTP and keeps the ICV/PIH chain. The card warns 30 days before
      expiry. A business that changes its VAT number connects a new device instead.
 5. **Done (sandbox):** signing and sending. `lib/zatca/issue-stored.ts` is the one path, for the Send button, notes and the hourly job.

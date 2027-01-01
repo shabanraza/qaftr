@@ -47,6 +47,14 @@ describe('buildZatcaStatus', () => {
     expect(s.problem).toBeNull()
   })
 
+  it('closes production to a business that is not on the list, but never to one already connected', () => {
+    const s = (over: object) => buildZatcaStatus({ env: 'production', business, entitlement: undefined, unit: undefined, used: 0, now, ...over })
+    expect(s({ vars: {} }).gate).toBe('ZATCA_NOT_OPEN')
+    expect(s({ vars: { ZATCA_PRODUCTION_VAT_NUMBERS: business.vatNumber } }).gate).toBeNull()
+    expect(s({ vars: {}, unit }).gate).toBeNull()
+    expect(s({ vars: {}, env: 'simulation' }).gate).toBeNull()
+  })
+
   it('ignores a unit when ZATCA is disabled', () => {
     const s = buildZatcaStatus({ env: null, business, entitlement: undefined, unit, used: 0 })
     expect(s).toMatchObject({ gate: 'ZATCA_DISABLED', unit: null, sandboxOtp: null })
