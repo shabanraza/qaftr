@@ -1,12 +1,14 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
 import { z } from 'zod'
-import { Check, ChevronDown } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { MarketingLayout } from '#/components/marketing/MarketingLayout'
-import { ProCardCta } from '#/components/marketing/ProCardCta'
+import { Pricing } from '#/components/marketing/Pricing'
 import { ComparisonTable } from '#/components/marketing/ComparisonTable'
 import { FeatureMap } from '#/components/marketing/FeatureMap'
-import { buildFaqSchema } from '#/components/tools/ToolFaqSection'
+import { SectionIntro } from '#/components/marketing/SectionIntro'
+import { HomeHero } from '#/components/marketing/HomeHero'
+import { ToolFaqSection, buildFaqSchema } from '#/components/tools/ToolFaqSection'
 import { marketingSearchSchema, resolveLang } from '#/lib/marketing/lang'
 import type { MarketingLang } from '#/lib/marketing/lang'
 import { SUPPORT_EMAIL } from '#/lib/marketing/constants'
@@ -18,7 +20,6 @@ import { AuthGateDialog } from '#/components/instant-invoice/AuthGateDialog'
 import { SignInPrompt } from '#/components/auth/SignInPrompt'
 import { safeSignInTarget } from '#/lib/auth-guard'
 import { getInstantInvoiceCopy } from '#/lib/instant-invoice/copy'
-import { getBillingCopy } from '#/lib/billing/copy'
 import { getToolsCopy } from '#/lib/tools/copy'
 import { STATUS_TONE } from '#/lib/workspace/status-tone'
 import { cn } from '#/lib/utils'
@@ -72,32 +73,13 @@ function HomePage() {
 
   return (
     <MarketingLayout lang={lang} deadline flushFooter>
-      <section className="qaftr-band">
-        <div className="qaftr-wrap grid items-start gap-x-14 gap-y-6 pb-10 pt-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:pb-14 lg:pt-6">
-          <div className="lg:pt-12">
-            <h1 className="qaftr-h1 lg:text-[clamp(2rem,2.7vw,2.625rem)]!">
-              {`${copy.title} ${copy.titleAccent}`.replace('Phase 1', 'Phase\u00a01')}
-            </h1>
-            <p className="qaftr-lead mt-3 text-white/85 lg:mt-5">{copy.subtitle}</p>
-            <ol className="mt-6 hidden gap-3 lg:grid">
-              {copy.steps.map((step) => (
-                <li key={step.num} className="flex items-baseline gap-3">
-                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white/15 text-xs font-semibold" aria-hidden>
-                    {step.num}
-                  </span>
-                  {step.title}
-                </li>
-              ))}
-            </ol>
-          </div>
-          <InstantInvoiceTool lang={lang} onBand />
-        </div>
-      </section>
+      <HomeHero lang={lang} cta={toolCopy.heroCta}>
+        <InstantInvoiceTool lang={lang} onBand />
+      </HomeHero>
 
-      <section id="features" className="qaftr-section border-t border-border bg-card">
+      <section id="features" className="qaftr-section bg-card">
         <div className="qaftr-wrap">
-          <h2 className="qaftr-h2">{home.features.title}</h2>
-          <p className="qaftr-lead mt-2 text-muted-foreground">{home.features.subtitle}</p>
+          <SectionIntro title={home.features.title}>{home.features.subtitle}</SectionIntro>
           <FeatureMap lang={lang} />
         </div>
       </section>
@@ -105,75 +87,35 @@ function HomePage() {
       <Phases lang={lang} />
 
       <section id="compare" className="qaftr-section border-t border-border bg-card">
-        <div className="qaftr-wrap">
+        <div className="qaftr-wrap max-w-6xl">
           <ComparisonTable lang={lang} rowIds={COMPARISON_ROWS} />
-          <Link
-            to="/e-invoicing-software-comparison-saudi-arabia"
-            search={search}
-            className={cn('mt-4 inline-block text-sm font-semibold', textLink)}
-          >
-            {home.comparisonCta}
-          </Link>
+          <p className="mt-6 text-center">
+            <Link
+              to="/e-invoicing-software-comparison-saudi-arabia"
+              search={search}
+              className={cn('font-semibold', textLink)}
+            >
+              {home.comparisonCta}
+            </Link>
+          </p>
         </div>
       </section>
 
-      <section id="pricing" className="qaftr-section">
-        <div className="qaftr-wrap grid gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)]">
-          <div>
-            <h2 className="qaftr-h2">{copy.pricingTitle}</h2>
-            <p className="mt-3 max-w-prose text-muted-foreground">{copy.pricingSubtitle}</p>
-            <p className="mt-6 max-w-prose border-t border-border pt-4 text-sm text-muted-foreground">
-              {copy.paymentNote}{' '}
-              <Link to="/refund" search={search} className={textLink}>
-                {t(lang).footer.refund}
-              </Link>
-            </p>
-          </div>
-          <div className="grid overflow-hidden rounded-md border border-border bg-card sm:grid-cols-2">
-            <Plan
-              name={copy.free.name}
-              price={copy.free.price}
-              period={copy.free.period}
-              features={copy.free.features}
-              cta={createInvoice('pricing_free', 'w-full', 'outline')}
-            />
-            <Plan
-              name={copy.pro.name}
-              price={copy.pro.priceMonthly}
-              period={copy.pro.period}
-              note={`${copy.pro.yearly(copy.pro.priceYearly)}${lang === 'ar' ? '، ' : '. '}${getBillingCopy(lang).yearlyHint}`}
-              features={copy.pro.features}
-              cta={<ProCardCta lang={lang} onSignUp={() => setSignupOpen(true)} />}
-              className="border-t border-border bg-accent/60 sm:border-s sm:border-t-0"
-            />
-          </div>
-        </div>
-      </section>
+      <Pricing
+        lang={lang}
+        freeCta={createInvoice('pricing_free', 'w-full', 'outline')}
+        onSignUp={() => setSignupOpen(true)}
+      />
 
       <FreeTools lang={lang} />
 
-      <section id="faq" className="qaftr-section">
-        <div className="qaftr-wrap">
-          <h2 className="qaftr-h2">{home.faqTitle}</h2>
-          <div className="mt-6 grid items-start gap-x-14 border-t border-border lg:grid-cols-2">
-            {home.faq.map((item) => (
-              <details key={item.question} className="group border-b border-border">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-sm py-3.5 font-semibold hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
-                  {item.question}
-                  <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
-                </summary>
-                <p className="max-w-[75ch] pb-4 text-muted-foreground">{item.answer}</p>
-              </details>
-            ))}
-          </div>
-        </div>
-      </section>
+      <ToolFaqSection id="faq" title={home.faqTitle} items={home.faq} />
 
       <section className="qaftr-band">
-        <div className="qaftr-wrap flex flex-wrap items-center justify-between gap-x-12 gap-y-6 py-12">
+        <div className="qaftr-wrap qaftr-section flex flex-col items-center gap-6 text-center">
           <div>
             <h2 className="qaftr-h2">{copy.ctaTitle}</h2>
-            <p className="mt-2 text-white/85">{copy.ctaBody}</p>
+            <p className="qaftr-lead mt-3 text-white/85">{copy.ctaBody}</p>
           </div>
           {createInvoice('closing_invoice')}
         </div>
@@ -198,11 +140,10 @@ function Phases({ lang }: { lang: MarketingLang }) {
   const search = lang === 'en' ? { lang: 'en' as const } : {}
   return (
     <section id="zatca" className="qaftr-section">
-      <div className="qaftr-wrap">
-        <h2 className="qaftr-h2">{phases.title}</h2>
-        <p className="qaftr-lead mt-2 max-w-[70ch] text-muted-foreground">{phases.subtitle}</p>
-        <div className="mt-8 grid overflow-hidden rounded-md border border-border bg-card lg:grid-cols-2">
-          <article className="flex flex-col p-5 md:p-7">
+      <div className="qaftr-wrap max-w-6xl">
+        <SectionIntro title={phases.title}>{phases.subtitle}</SectionIntro>
+        <div className="mt-10 md:mt-12 grid overflow-hidden rounded-md border border-border bg-card lg:grid-cols-2">
+          <article className="flex flex-col p-6 md:p-9">
             <PhaseHeading name={t(lang).home.badgeZatca} status={phases.one.status} tone="good" />
             <p className="mt-3 text-muted-foreground">{phases.one.body}</p>
             <ul className="mt-4 flex flex-col gap-2">
@@ -219,7 +160,7 @@ function Phases({ lang }: { lang: MarketingLang }) {
               </Link>
             </p>
           </article>
-          <article className="flex flex-col border-t border-border p-5 md:p-7 lg:border-s lg:border-t-0">
+          <article className="flex flex-col border-t border-border p-6 md:p-9 lg:border-s lg:border-t-0">
             <PhaseHeading name={phases.two.name} status={phases.two.status} tone="waiting" />
             <p className="mt-3 text-muted-foreground">{phases.two.body}</p>
             <p className="mt-4">
@@ -243,7 +184,7 @@ function Phases({ lang }: { lang: MarketingLang }) {
             </div>
           </article>
         </div>
-        <p className="mt-3 text-sm text-muted-foreground">{phases.disclaimer}</p>
+        <p className="mt-4 text-center text-sm text-muted-foreground">{phases.disclaimer}</p>
       </div>
     </section>
   )
@@ -260,44 +201,6 @@ function PhaseHeading({ name, status, tone }: { name: string; status: string; to
   )
 }
 
-function Plan({
-  name,
-  price,
-  period,
-  note,
-  features,
-  cta,
-  className,
-}: {
-  name: string
-  price: string
-  period: string
-  note?: string
-  features: string[]
-  cta: React.ReactNode
-  className?: string
-}) {
-  return (
-    <div className={cn('flex flex-col p-5 md:p-7', className)}>
-      <h3 className="font-semibold">{name}</h3>
-      <p className="mt-2 flex flex-wrap items-baseline gap-x-2">
-        <span className="text-4xl font-bold leading-tight text-primary">{price}</span>
-        <span className="text-muted-foreground">{period}</span>
-      </p>
-      <p className="mt-1 min-h-6 text-sm text-muted-foreground">{note}</p>
-      <ul className="mb-6 mt-4 flex flex-col gap-2">
-        {features.map((feature) => (
-          <li key={feature} className="flex gap-2.5">
-            <Check className="mt-1 size-4 shrink-0 text-primary" aria-hidden />
-            {feature}
-          </li>
-        ))}
-      </ul>
-      <div className="mt-auto">{cta}</div>
-    </div>
-  )
-}
-
 function FreeTools({ lang }: { lang: MarketingLang }) {
   const { resources, groups } = getHomeContent(lang)
   const { tools } = getToolsCopy(lang)
@@ -305,24 +208,24 @@ function FreeTools({ lang }: { lang: MarketingLang }) {
   const guides = resources.items.filter((item) => item.group === 'guides')
   return (
     <section id="resources" className="qaftr-section border-t border-border bg-card">
-      <div className="qaftr-wrap">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2">
-          <h2 className="qaftr-h2">{resources.title}</h2>
-          <Link to="/tools" search={search} className={cn('font-semibold', textLink)}>
-            {resources.items.find((item) => item.href === '/tools')?.label}
-          </Link>
-        </div>
-        <ul className="mt-6 grid gap-x-10 border-t border-border sm:grid-cols-2 lg:grid-cols-3">
+      <div className="qaftr-wrap max-w-6xl">
+        <SectionIntro title={resources.title} />
+        <ul className="mt-10 grid gap-x-10 border-t border-border sm:grid-cols-2 lg:grid-cols-3">
           {HOME_TOOLS.map((slug) => (
             <li key={slug} className="border-b border-border">
-              <Link to={`/tools/${slug}` as '/tools'} search={search} className="group block h-full py-4">
+              <Link to={`/tools/${slug}` as '/tools'} search={search} className="group block h-full py-6">
                 <span className="qaftr-h3 block text-primary group-hover:underline group-hover:underline-offset-4">{tools[slug].title}</span>
                 <span className="mt-0.5 block text-sm text-muted-foreground">{tools[slug].subtitle}</span>
               </Link>
             </li>
           ))}
         </ul>
-        <p className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+        <p className="mt-8 text-center">
+          <Link to="/tools" search={search} className={cn('font-semibold', textLink)}>
+            {resources.items.find((item) => item.href === '/tools')?.label}
+          </Link>
+        </p>
+        <p className="mt-6 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm">
           <span className="font-semibold">{groups.guides}</span>
           {guides.map((guide) => (
             <Link key={guide.href} to={guide.href as '/tools'} search={search} className={textLink}>

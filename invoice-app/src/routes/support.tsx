@@ -5,12 +5,7 @@ import { marketingSearchSchema, resolveLang } from '#/lib/marketing/lang'
 import { t, seoCopy } from '#/lib/marketing/i18n'
 import { buildMarketingHead } from '#/lib/marketing/seo'
 import { SUPPORT_EMAIL } from '#/lib/marketing/constants'
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '#/components/ui/accordion'
+import { ToolFaqSection } from '#/components/tools/ToolFaqSection'
 import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
 
 export const Route = createFileRoute('/support')({
@@ -30,7 +25,7 @@ function SupportPage() {
 
   return (
     <MarketingLayout lang={lang}>
-      <div className="mx-auto max-w-3xl px-5 py-16 md:px-8">
+      <div className="mx-auto max-w-3xl px-5 pt-16 md:px-8">
         <header className="mb-10 text-center md:text-start">
           <h1 className="font-[family-name:var(--font-qaftr-display)] text-3xl font-bold text-foreground md:text-4xl">
             {copy.title}
@@ -54,7 +49,7 @@ function SupportPage() {
           </a>
         </Card>
 
-        <div className="mb-12 grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-3">
           {copy.topics.map((topic) => (
             <Card key={topic.title} className="gap-2 py-5 shadow-none">
               <CardHeader className="px-5 pb-0">
@@ -67,22 +62,9 @@ function SupportPage() {
           ))}
         </div>
 
-        <section>
-          <h2 className="mb-6 font-[family-name:var(--font-qaftr-display)] text-xl font-bold text-foreground">
-            {copy.faqTitle}
-          </h2>
-          <Accordion type="single" collapsible className="rounded-xl border border-border bg-card px-5">
-            {copy.faqs.map((faq) => (
-              <AccordionItem key={faq.q} value={faq.q}>
-                <AccordionTrigger className="text-primary hover:no-underline">
-                  {faq.q}
-                </AccordionTrigger>
-                <AccordionContent className="text-muted-foreground">{faq.a}</AccordionContent>
-              </AccordionItem>
-            ))}
-          </Accordion>
-        </section>
       </div>
+
+      <ToolFaqSection title={copy.faqTitle} items={copy.faqs.map((faq) => ({ question: faq.q, answer: faq.a }))} />
     </MarketingLayout>
   )
 }

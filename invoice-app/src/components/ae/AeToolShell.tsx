@@ -13,6 +13,7 @@ type AeToolShellProps = {
   faq?: { question: string; answer: string }[]
   /** UAE 2027 deadline strip (off on the readiness checker itself). */
   deadline?: boolean
+  layout?: 'focus' | 'form'
   children: ReactNode
 }
 
@@ -25,6 +26,7 @@ export function AeToolShell({
   faqTitle,
   faq,
   deadline = true,
+  layout,
   children,
 }: AeToolShellProps) {
   return (
@@ -36,6 +38,7 @@ export function AeToolShell({
       faqTitle={faqTitle}
       faq={faq}
       deadline={deadline}
+      layout={layout}
       disclaimer={getAeCopy(lang).disclaimer}
     >
       {children}

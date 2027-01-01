@@ -20,6 +20,7 @@ function AeInvoiceGeneratorPage() {
 
   return (
     <AeToolShell
+      layout="form"
       lang={lang}
       crumb={getAeCopy(lang).pageNames['invoice-generator']}
       title={copy.title}

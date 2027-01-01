@@ -1,4 +1,5 @@
 import { PRO_PRICE_SAR } from '#/lib/billing/copy'
+import { FREE_INVOICE_LIMIT } from '#/lib/billing/free-plan'
 import { toArabicIndic } from '#/lib/sa/format'
 import type { MarketingLang } from './lang'
 
@@ -26,16 +27,27 @@ type Copy = {
     steps: Array<{ num: string; title: string; body: string }>
     pricingTitle: string
     pricingSubtitle: string
-    /** Under the plans: how to pay and get out. Payment methods as in lib/billing/copy. */
-    paymentNote: string
-    free: { name: string; price: string; period: string; features: string[] }
+    /**
+     * The two plans. Each line is something the app does today: only saving more
+     * than FREE_INVOICE_LIMIT invoices a month is gated to Pro.
+     */
+    free: { name: string; audience: string; price: string; period: string; features: string[] }
     pro: {
       name: string
+      audience: string
       priceMonthly: string
       priceYearly: string
       period: string
+      periodYearly: string
+      cycle: string
+      billMonthly: string
+      billYearly: string
       yearly: (price: string) => string
+      monthlyAlso: (price: string) => string
+      includes: string
       features: string[]
+      /** How to pay and get out. Payment methods as in lib/billing/copy. */
+      billing: string[]
     }
     ctaTitle: string
     ctaBody: string
@@ -96,23 +108,43 @@ const ar: Copy = {
     pricingTitle: 'ابدأ مجاناً، وادفع حين تزيد فواتيرك',
     pricingSubtitle:
       'نزّل PDF مجاناً دون حساب، واحفظ ٣ فواتير شهرياً مجاناً بعد التسجيل. رقِّ اشتراكك إلى برو عندما تحتاج فواتير غير محدودة.',
-    paymentNote: 'الدفع ببطاقات Visa وMastercard أو Apple Pay عبر Polar. ألغِ في أي وقت، ولك ١٤ يوماً لاسترداد أول دفعة.',
     free: {
       name: 'مجاني',
+      audience: `لمنشأة تحفظ حتى ${toArabicIndic(String(FREE_INVOICE_LIMIT))} فواتير شهرياً`,
       // A lone Arabic-Indic zero (٠) reads as a dot, so spell the free price out.
       price: 'مجاناً',
       period: 'دون اشتراك شهري',
-      features: ['٣ فواتير محفوظة شهرياً', 'رمز QR للفاتورة', 'PDF وواتساب'],
+      features: [
+        `${toArabicIndic(String(FREE_INVOICE_LIMIT))} فواتير محفوظة شهرياً`,
+        'فواتير ضريبية وفواتير ضريبية مبسطة',
+        'رمز QR للفاتورة',
+        'العربية على كل فاتورة، وبجانبها الإنجليزية',
+        'PDF وواتساب',
+        'العملاء وعروض الأسعار وتحويلها إلى فواتير',
+        'إشعارات دائنة تذكر الفاتورة الأصلية',
+        'إجماليات الضريبة الشهرية وملف CSV',
+        'صلاحية اطلاع فقط لمحاسبك',
+        'الآيبان على الفواتير المحفوظة',
+      ],
     },
     pro: {
       name: 'برو',
+      audience: `لمنشأة تحفظ أكثر من ${toArabicIndic(String(FREE_INVOICE_LIMIT))} فواتير شهرياً`,
       priceMonthly: toArabicIndic(String(PRO_PRICE_SAR.monthly)),
       priceYearly: toArabicIndic(String(PRO_PRICE_SAR.yearly)),
       period: 'ر.س / شهر',
+      periodYearly: 'ر.س / سنة',
+      cycle: 'دورة الدفع',
+      billMonthly: 'شهرياً',
+      billYearly: 'سنوياً',
       yearly: (price: string) => `أو ${price} ر.س / سنة`,
-      features: [
-        'فواتير غير محدودة',
-        'دعم فني بأولوية',
+      monthlyAlso: (price: string) => `أو ${price} ر.س / شهر`,
+      includes: 'وكل ما في الخطة المجانية:',
+      features: ['فواتير غير محدودة', 'دعم فني بأولوية'],
+      billing: [
+        'ألغِ في أي وقت، وتبقى برو فعّالة حتى نهاية الفترة المدفوعة',
+        'لك ١٤ يوماً لاسترداد أول دفعة',
+        'الدفع ببطاقات Visa وMastercard أو Apple Pay عبر Polar',
       ],
     },
     ctaTitle: 'أصدر فاتورتك القادمة من قافتر',
@@ -310,22 +342,42 @@ const en: Copy = {
     pricingTitle: 'Start free, pay when you invoice more',
     pricingSubtitle:
       'Download PDFs free without an account, and save 3 invoices a month free once you sign up. Upgrade to Pro when you need unlimited invoices.',
-    paymentNote: 'Pay with Visa, Mastercard or Apple Pay through Polar. Cancel any time, and ask for a refund of your first payment within 14 days.',
     free: {
       name: 'Free',
+      audience: `For businesses that save up to ${FREE_INVOICE_LIMIT} invoices a month`,
       price: '0',
       period: 'SAR / month',
-      features: ['3 saved invoices / month', 'Tax invoice QR code', 'PDF & WhatsApp'],
+      features: [
+        `${FREE_INVOICE_LIMIT} saved invoices / month`,
+        'Tax invoices and simplified tax invoices',
+        'Tax invoice QR code',
+        'Arabic on every invoice, with English beside it',
+        'PDF & WhatsApp',
+        'Customers, and quotes that turn into invoices',
+        'Credit notes that cite the original invoice',
+        'Monthly VAT totals and CSV export',
+        'Read-only access for your accountant',
+        'Your IBAN on saved invoices',
+      ],
     },
     pro: {
       name: 'Pro',
+      audience: `For businesses that save more than ${FREE_INVOICE_LIMIT} invoices a month`,
       priceMonthly: String(PRO_PRICE_SAR.monthly),
       priceYearly: String(PRO_PRICE_SAR.yearly),
       period: 'SAR / month',
+      periodYearly: 'SAR / year',
+      cycle: 'Billing cycle',
+      billMonthly: 'Monthly',
+      billYearly: 'Yearly',
       yearly: (price: string) => `or ${price} SAR / year`,
-      features: [
-        'Unlimited invoices',
-        'Priority support',
+      monthlyAlso: (price: string) => `or ${price} SAR / month`,
+      includes: 'And everything in Free:',
+      features: ['Unlimited invoices', 'Priority support'],
+      billing: [
+        'Cancel anytime; Pro stays on until the end of the paid period',
+        'Refund of your first payment within 14 days',
+        'Pay by Visa, Mastercard or Apple Pay through Polar',
       ],
     },
     ctaTitle: 'Send your next invoice from Qaftr',

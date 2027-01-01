@@ -70,7 +70,7 @@ const en = {
     one: {
       status: 'Available now',
       body: 'Issue and store invoices electronically. Every simplified tax invoice carries the QR code.',
-      points: ['Tax invoices and simplified tax invoices', 'Arabic on every invoice, with English beside it', 'Credit and debit notes that cite the original invoice'],
+      points: ['Tax invoices and simplified tax invoices', 'Arabic on every invoice, with English beside it', 'Credit notes that cite the original invoice'],
       href: '/guides/saudi-tax-invoice-requirements',
       linkLabel: 'Tax invoice requirements',
     },
@@ -101,7 +101,7 @@ const en = {
       { id: 'payment', title: 'Put your IBAN on the invoice', body: 'Save your bank details once and they print on every saved invoice.' },
       { id: 'overdue', title: 'Late invoices come first', body: 'Overdue invoices sit at the top of your follow-up list.' },
       { id: 'reminders', title: 'Remind on', body: 'Open a ready message with the invoice number and amount.' },
-      { id: 'notes', title: 'Correct an invoice properly', body: 'Make a free credit or debit note that cites the original invoice number.' },
+      { id: 'notes', title: 'Correct an invoice properly', body: 'Make a free credit note that cites the original invoice number.' },
     ] satisfies Feature[] as Feature[],
   },
   comparisonCta: 'See the full comparison',
@@ -128,7 +128,7 @@ const en = {
     },
     {
       question: 'Is Qaftr accounting software?',
-      answer: 'No. Qaftr does invoicing only: tax invoices, credit and debit notes, customers and monthly totals. Your accountant can take the CSV export into their own system.',
+      answer: 'No. Qaftr does invoicing only: tax invoices, credit notes, customers and monthly totals. Your accountant can take the CSV export into their own system.',
     },
     {
       question: 'Can I send invoices on WhatsApp?',
@@ -144,7 +144,7 @@ const ar: typeof en = {
     one: {
       status: 'متاحة الآن',
       body: 'إصدار الفواتير وحفظها إلكترونياً، مع رمز QR على كل فاتورة ضريبية مبسطة.',
-      points: ['فواتير ضريبية وفواتير ضريبية مبسطة', 'العربية على كل فاتورة، وبجانبها الإنجليزية', 'إشعارات دائن ومدين تذكر الفاتورة الأصلية'],
+      points: ['فواتير ضريبية وفواتير ضريبية مبسطة', 'العربية على كل فاتورة، وبجانبها الإنجليزية', 'إشعارات دائنة تذكر الفاتورة الأصلية'],
       href: '/guides/saudi-tax-invoice-requirements',
       linkLabel: 'متطلبات الفاتورة الضريبية',
     },
@@ -175,7 +175,7 @@ const ar: typeof en = {
       { id: 'payment', title: 'أضف الآيبان إلى الفاتورة', body: 'احفظ بيانات البنك مرة واحدة لتظهر على كل فاتورة محفوظة.' },
       { id: 'overdue', title: 'المتأخرة أولاً', body: 'تظهر الفواتير المتأخرة في أعلى قائمة المتابعة.' },
       { id: 'reminders', title: 'ذكّر عميلك عبر', body: 'افتح رسالة جاهزة فيها رقم الفاتورة ومبلغها.' },
-      { id: 'notes', title: 'صحّح الفاتورة بالطريقة الصحيحة', body: 'أصدر مجاناً إشعاراً دائناً أو مديناً يذكر رقم الفاتورة الأصلية.' },
+      { id: 'notes', title: 'صحّح الفاتورة بالطريقة الصحيحة', body: 'أصدر مجاناً إشعاراً دائناً يذكر رقم الفاتورة الأصلية.' },
     ] satisfies Feature[] as Feature[],
   },
   comparisonCta: 'اطّلع على المقارنة كاملة',
@@ -202,7 +202,7 @@ const ar: typeof en = {
     },
     {
       question: 'هل قافتر برنامج محاسبة؟',
-      answer: 'لا. قافتر للفوترة فقط: الفواتير الضريبية، وإشعارات الدائن والمدين، والعملاء، والإجماليات الشهرية. ويمكن لمحاسبك نقل ملف CSV إلى نظامه.',
+      answer: 'لا. قافتر للفوترة فقط: الفواتير الضريبية، والإشعارات الدائنة، والعملاء، والإجماليات الشهرية. ويمكن لمحاسبك نقل ملف CSV إلى نظامه.',
     },
     {
       question: 'هل يمكن إرسال الفواتير عبر واتساب؟',

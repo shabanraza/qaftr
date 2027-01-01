@@ -27,11 +27,11 @@ export function ComparisonTable({
   return (
     <div>
       {showHeading ? (
-        <div className="mb-8 max-w-2xl">
+        <div className="mx-auto mb-10 max-w-2xl text-center md:mb-12">
           <h2 className="qaftr-h2">
             {c.title}
           </h2>
-          <p className="mt-3 text-muted-foreground">{c.subtitle}</p>
+          <p className="qaftr-lead mt-4 text-muted-foreground">{c.subtitle}</p>
         </div>
       ) : null}
       <div className="relative overflow-x-auto rounded-md border border-border bg-card">

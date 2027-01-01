@@ -22,7 +22,6 @@ import type { MarketingLang } from "#/lib/marketing/lang";
 import { toArabicIndic } from "#/lib/sa/format";
 import { getToolsCopy, TOOL_DEFINITIONS } from "#/lib/tools/copy";
 import type { ToolGroup, ToolId } from "#/lib/tools/copy";
-import { cn } from "#/lib/utils";
 
 const TOOL_ICONS: Record<ToolId, LucideIcon> = {
   fatora: FileTextIcon,
@@ -49,7 +48,7 @@ const AE_TOOLS = [
   ["e-invoicing-readiness", ClipboardCheckIcon],
 ] as const;
 
-/** Every free tool on one screen, grouped by what it is for. */
+/** Every free tool, grouped by what it is for. */
 export function ToolsHub({ lang }: { lang: MarketingLang }) {
   const copy = getToolsCopy(lang);
   const ae = getAeCopy(lang);
@@ -58,10 +57,10 @@ export function ToolsHub({ lang }: { lang: MarketingLang }) {
   const search = lang === "en" ? { lang: "en" as const } : {};
 
   return (
-    <div className="grid gap-4 lg:grid-cols-3 lg:items-start">
+    <div>
       {GROUPS.map((group) => (
         <Group key={group} id={group} title={copy.hub.groups[group]}>
-          <ul className="divide-y divide-border">
+          <ul className="grid gap-x-10 sm:grid-cols-2">
             {TOOL_DEFINITIONS.filter((tool) => tool.group === group).map((tool) => (
               <ToolRow
                 key={tool.id}
@@ -78,14 +77,13 @@ export function ToolsHub({ lang }: { lang: MarketingLang }) {
       <Group
         id="uae"
         title={copy.hub.groups.uae}
-        className="lg:col-span-3"
         action={
-          <Link to={AE_PAGE_PATHS.hub} search={search} className="text-xs font-medium !text-primary hover:!underline">
+          <Link to={AE_PAGE_PATHS.hub} search={search} className="text-sm font-medium !text-primary !underline underline-offset-4">
             {copy.hub.uaeAll}
           </Link>
         }
       >
-        <ul className="grid divide-border max-sm:divide-y sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="grid gap-x-10 sm:grid-cols-2">
           {AE_TOOLS.map(([id, icon]) => (
             <ToolRow key={id} href={AE_PAGE_PATHS[id]} search={search} icon={icon} title={digits(ae.pageNames[id])} />
           ))}
@@ -95,29 +93,28 @@ export function ToolsHub({ lang }: { lang: MarketingLang }) {
   );
 }
 
+/** A group's name in the side column, its tools beside it; a hairline between groups. */
 function Group({
   id,
   title,
   action,
-  className,
   children,
 }: {
   id: string;
   title: string;
   action?: React.ReactNode;
-  className?: string;
   children: React.ReactNode;
 }) {
   return (
     <section
       aria-labelledby={`tools-${id}`}
-      className={cn("min-w-0 overflow-hidden rounded-md border border-border bg-card", className)}
+      className="grid gap-x-10 gap-y-4 border-t border-border py-8 md:py-10 lg:grid-cols-[14rem_minmax(0,1fr)]"
     >
-      <div className="flex items-center justify-between gap-4 border-b border-border bg-muted/50 px-3 py-2">
-        <h2 id={`tools-${id}`} className="text-[0.8125rem] font-semibold text-foreground">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 lg:block lg:pt-3">
+        <h2 id={`tools-${id}`} className="font-[family-name:var(--font-qaftr-display)] text-xl font-bold leading-relaxed text-foreground">
           {title}
         </h2>
-        {action}
+        {action ? <p className="lg:mt-2">{action}</p> : null}
       </div>
       {children}
     </section>
@@ -142,12 +139,12 @@ function ToolRow({
       <Link
         to={href as never}
         search={search as never}
-        className="flex gap-2.5 px-3 py-2.5 !no-underline outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        className="flex h-full gap-4 rounded-md p-3 !no-underline outline-none transition-colors hover:bg-card focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
-        <Icon className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+        <Icon className="mt-1 size-5 shrink-0 text-primary" aria-hidden />
         <span className="min-w-0">
-          <span className="block text-sm font-semibold text-foreground">{title}</span>
-          {subtitle ? <span className="block text-xs leading-relaxed text-muted-foreground">{subtitle}</span> : null}
+          <span className="block font-semibold text-foreground">{title}</span>
+          {subtitle ? <span className="mt-1 block text-sm leading-relaxed text-muted-foreground">{subtitle}</span> : null}
         </span>
       </Link>
     </li>
